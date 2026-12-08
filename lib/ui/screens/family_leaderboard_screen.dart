@@ -317,9 +317,70 @@ class _FamilyLeaderboardScreenState extends State<FamilyLeaderboardScreen> {
       );
     }
 
-    final first = activeScorers.isNotEmpty ? activeScorers[0] : null;
-    final second = activeScorers.length > 1 ? activeScorers[1] : null;
-    final third = activeScorers.length > 2 ? activeScorers[2] : null;
+    // Podyuma girecek üyeleri belirle:
+    // İlk 3 kişi + son dahil edilen puanla aynı puanda (berabere) olan tüm üyeler
+    final List<FamilyMemberScore> podiumItems = [];
+    if (activeScorers.length <= 3) {
+      podiumItems.addAll(activeScorers);
+    } else {
+      final cutoffScore = activeScorers[2].weeklyScore;
+      for (final item in activeScorers) {
+        if (podiumItems.length < 3 || item.weeklyScore == cutoffScore) {
+          podiumItems.add(item);
+        } else {
+          break;
+        }
+      }
+    }
+
+    // Benzersiz puan seviyeleri (0: Altın, 1: Gümüş, 2: Bronz)
+    final distinctScores = <int>[];
+    for (final item in podiumItems) {
+      if (!distinctScores.contains(item.weeklyScore)) {
+        distinctScores.add(item.weeklyScore);
+      }
+    }
+
+    final leaderCount =
+        podiumItems.where((e) => e.weeklyScore == distinctScores.first).length;
+    final hasAnyTie = distinctScores.length < podiumItems.length;
+
+    // Klasik 2-1-3 dizilimi sadece beraberlik yoksa uygulanır;
+    // beraberlik varsa aynı puandakiler aynı seviyede yan yana dizilir.
+    final List<FamilyMemberScore?> orderedSlots;
+    if (!hasAnyTie && podiumItems.length <= 3) {
+      final first = podiumItems.isNotEmpty ? podiumItems[0] : null;
+      final second = podiumItems.length > 1 ? podiumItems[1] : null;
+      final third = podiumItems.length > 2 ? podiumItems[2] : null;
+      orderedSlots = [second, first, third];
+    } else {
+      orderedSlots = podiumItems;
+    }
+
+    final isCompact = orderedSlots.length >= 4;
+    final useHorizontalScroll = orderedSlots.length > 4;
+
+    Widget buildSlotWidget(FamilyMemberScore item) {
+      final tierIndex = distinctScores.indexOf(item.weeklyScore);
+      final bool isGold = tierIndex == 0;
+      final bool isSilver = tierIndex == 1;
+      final double height = isGold ? 125 : (isSilver ? 95 : 75);
+      final Color color = isGold
+          ? Colors.amber
+          : (isSilver ? Colors.blueGrey.shade300 : Colors.brown.shade300);
+      final String badge = isGold ? '👑' : (isSilver ? '🥈' : '🥉');
+
+      return _buildPodiumColumn(
+        context,
+        item: item,
+        rankNumber: '${item.rank}',
+        badge: badge,
+        height: height,
+        color: color,
+        isChampion: isGold,
+        compact: isCompact,
+      );
+    }
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
@@ -346,13 +407,18 @@ class _FamilyLeaderboardScreenState extends State<FamilyLeaderboardScreen> {
             children: [
               const Text('👑', style: TextStyle(fontSize: 22)),
               const SizedBox(width: 8),
-              Text(
-                'HAFTANIN HİJYEN LİDERİ',
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.bold,
-                  letterSpacing: 1.1,
-                  color: goldText,
+              Flexible(
+                child: Text(
+                  leaderCount > 1
+                      ? 'HAFTANIN HİJYEN LİDERLERİ'
+                      : 'HAFTANIN HİJYEN LİDERİ',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: 1.1,
+                    color: goldText,
+                  ),
                 ),
               ),
               const SizedBox(width: 8),
@@ -361,60 +427,40 @@ class _FamilyLeaderboardScreenState extends State<FamilyLeaderboardScreen> {
           ),
           const SizedBox(height: 24),
 
-          // 3'lü Podyum Sütunları
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              // 2. Sıra (Gümüş)
-              if (second != null)
-                Expanded(
-                  child: _buildPodiumColumn(
-                    context,
-                    item: second,
-                    rankNumber: '2',
-                    badge: '🥈',
-                    height: 95,
-                    color: Colors.blueGrey.shade300,
+          // Podyum Sütunları (Beraberlikte aynı seviyede yan yana)
+          if (useHorizontalScroll)
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  for (int i = 0; i < orderedSlots.length; i++) ...[
+                    if (i > 0) const SizedBox(width: 8),
+                    SizedBox(
+                      width: 84,
+                      child: orderedSlots[i] != null
+                          ? buildSlotWidget(orderedSlots[i]!)
+                          : const SizedBox.shrink(),
+                    ),
+                  ],
+                ],
+              ),
+            )
+          else
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                for (int i = 0; i < orderedSlots.length; i++) ...[
+                  if (i > 0) SizedBox(width: isCompact ? 6 : 8),
+                  Expanded(
+                    child: orderedSlots[i] != null
+                        ? buildSlotWidget(orderedSlots[i]!)
+                        : const SizedBox(),
                   ),
-                )
-              else
-                const Expanded(child: SizedBox()),
-
-              const SizedBox(width: 8),
-
-              // 1. Sıra (Altın - Lider)
-              if (first != null)
-                Expanded(
-                  child: _buildPodiumColumn(
-                    context,
-                    item: first,
-                    rankNumber: '1',
-                    badge: '👑',
-                    height: 125,
-                    color: Colors.amber,
-                    isChampion: true,
-                  ),
-                ),
-
-              const SizedBox(width: 8),
-
-              // 3. Sıra (Bronz)
-              if (third != null)
-                Expanded(
-                  child: _buildPodiumColumn(
-                    context,
-                    item: third,
-                    rankNumber: '3',
-                    badge: '🥉',
-                    height: 75,
-                    color: Colors.brown.shade300,
-                  ),
-                )
-              else
-                const Expanded(child: SizedBox()),
-            ],
-          ),
+                ],
+              ],
+            ),
         ],
       ),
     );
@@ -428,7 +474,11 @@ class _FamilyLeaderboardScreenState extends State<FamilyLeaderboardScreen> {
     required double height,
     required Color color,
     bool isChampion = false,
+    bool compact = false,
   }) {
+    final avatarRadius = compact
+        ? (isChampion ? 22.0 : 19.0)
+        : (isChampion ? 28.0 : 22.0);
     return GestureDetector(
       onTap: () {
         Navigator.of(context).push(
@@ -463,7 +513,7 @@ class _FamilyLeaderboardScreenState extends State<FamilyLeaderboardScreen> {
                         : null,
                   ),
                   child: CircleAvatar(
-                    radius: isChampion ? 28 : 22,
+                    radius: avatarRadius,
                     backgroundImage: item.user.avatarUrl.isNotEmpty
                         ? NetworkImage(item.user.avatarUrl)
                         : null,
@@ -475,7 +525,7 @@ class _FamilyLeaderboardScreenState extends State<FamilyLeaderboardScreen> {
                 ),
                 Positioned(
                   top: -14,
-                  child: Text(badge, style: TextStyle(fontSize: isChampion ? 20 : 16)),
+                  child: Text(badge, style: TextStyle(fontSize: isChampion ? (compact ? 17 : 20) : 16)),
                 ),
               ],
             ),
@@ -486,7 +536,7 @@ class _FamilyLeaderboardScreenState extends State<FamilyLeaderboardScreen> {
           Text(
             item.user.name,
             style: TextStyle(
-              fontSize: isChampion ? 13 : 11,
+              fontSize: compact ? 11 : (isChampion ? 13 : 11),
               fontWeight: FontWeight.bold,
               color: isChampion ? _goldTextColor(context) : null,
             ),
