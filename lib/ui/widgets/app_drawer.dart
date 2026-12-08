@@ -104,8 +104,8 @@ class AppDrawer extends StatelessWidget {
                 ),
                 ListTile(
                   leading: const Icon(Icons.account_circle_rounded, color: Color(0xFF059669)),
-                  title: const Text('Kullanıcı Avatarını Düzenle'),
-                  subtitle: const Text('Profil fotoğrafı ve avatar seçimi', style: TextStyle(fontSize: 11)),
+                  title: const Text('Kullanıcı Profilini Düzenle'),
+                  subtitle: const Text('Profil fotoğrafı, rol ve maskot ayarları', style: TextStyle(fontSize: 11)),
                   trailing: const Icon(Icons.chevron_right, size: 20),
                   onTap: () async {
                     Navigator.pop(context); // Close drawer

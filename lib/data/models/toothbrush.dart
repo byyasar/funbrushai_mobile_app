@@ -12,7 +12,12 @@ class Toothbrush {
   final DateTime? expirationDate;
   final String? avatar;
   final String? mascotName;
+  final String? role; // 'ebeveyn' | 'cocuk' | null
+  final bool showMascot;
   final bool isActive;
+
+  bool get isParent => role == 'ebeveyn';
+  bool get isChild => role == 'cocuk';
 
   Toothbrush({
     required this.id,
@@ -26,6 +31,8 @@ class Toothbrush {
     this.expirationDate,
     this.avatar,
     this.mascotName,
+    this.role,
+    this.showMascot = true,
     this.isActive = true,
   });
 
@@ -41,6 +48,9 @@ class Toothbrush {
     DateTime? expirationDate,
     String? avatar,
     String? mascotName,
+    String? role,
+    bool clearRole = false,
+    bool? showMascot,
     bool? isActive,
   }) {
     return Toothbrush(
@@ -55,6 +65,8 @@ class Toothbrush {
       expirationDate: expirationDate ?? this.expirationDate,
       avatar: avatar ?? this.avatar,
       mascotName: mascotName ?? this.mascotName,
+      role: clearRole ? null : (role ?? this.role),
+      showMascot: showMascot ?? this.showMascot,
       isActive: isActive ?? this.isActive,
     );
   }
@@ -124,6 +136,8 @@ class Toothbrush {
       expirationDate: parseOptionalDate(json['son_kullanma_tarihi']),
       avatar: json['avatar']?.toString(),
       mascotName: json['maskot_adi']?.toString(),
+      role: json['rol']?.toString(),
+      showMascot: json['maskot_goster'] != false,
     );
   }
 }

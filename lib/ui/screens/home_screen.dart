@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../core/constants/app_colors.dart';
+import '../../core/constants/kvkk_constants.dart';
+import '../../core/services/device_config_service.dart';
 import '../../core/services/dental_appointment_service.dart';
 import '../../data/models/dental_appointment.dart';
 import '../../data/models/toothbrush.dart';
@@ -24,11 +26,92 @@ class _HomeScreenState extends State<HomeScreen> {
   List<Toothbrush> _toothbrushes = [];
   DentalAppointment? _nextAppointment;
   bool _isLoading = true;
+  bool _kvkkDialogShown = false;
 
   @override
   void initState() {
     super.initState();
+    _checkAndShowKvkkConsent();
     _loadToothbrushes();
+  }
+
+  Future<void> _checkAndShowKvkkConsent() async {
+    final hasConsent = await DeviceConfigService.hasKvkkConsent();
+    if (!hasConsent && mounted && !_kvkkDialogShown) {
+      _kvkkDialogShown = true;
+      _showKvkkConsentDialog();
+    }
+  }
+
+  Future<void> _showKvkkConsentDialog() async {
+    return showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (BuildContext dialogContext) {
+        return AlertDialog(
+          title: Text(
+            KvkkConstants.title,
+            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+          ),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  KvkkConstants.shortDescription,
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Container(
+                  constraints: const BoxConstraints(maxHeight: 300),
+                  child: SingleChildScrollView(
+                    child: Text(
+                      KvkkConstants.fullText,
+                      style: const TextStyle(fontSize: 12, height: 1.5),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.of(dialogContext).pop();
+                // Reddedilse bile uygulama kapanmaz, sadece yazma engellenir
+              },
+              style: TextButton.styleFrom(
+                foregroundColor: AppColors.redMissed,
+              ),
+              child: Text(KvkkConstants.declineButtonText),
+            ),
+            ElevatedButton(
+              onPressed: () async {
+                await DeviceConfigService.setKvkkConsent(true);
+                if (mounted) {
+                  Navigator.of(dialogContext).pop();
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(KvkkConstants.consentGivenMessage),
+                      backgroundColor: AppColors.greenSuccess,
+                    ),
+                  );
+                }
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primary,
+                foregroundColor: Colors.white,
+              ),
+              child: Text(KvkkConstants.acceptButtonText),
+            ),
+          ],
+        );
+      },
+    );
   }
 
   Future<void> _loadNextAppointment() async {

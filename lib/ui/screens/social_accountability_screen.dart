@@ -6,6 +6,7 @@ import '../../data/services/supabase_service.dart';
 import 'friend_history_screen.dart';
 
 import '../widgets/app_banner.dart';
+import '../widgets/user_role_badge.dart';
 
 class SocialAccountabilityScreen extends StatefulWidget {
   const SocialAccountabilityScreen({super.key});
@@ -127,26 +128,40 @@ class _SocialAccountabilityScreenState extends State<SocialAccountabilityScreen>
                   ),
                 ),
                 const SizedBox(width: 12),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      user.name,
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              user.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                          if (UserRoles.normalize(user.role) != null) ...[
+                            const SizedBox(width: 8),
+                            UserRoleBadge(role: user.role, compact: true),
+                          ],
+                        ],
                       ),
-                    ),
-                    Text(
-                      'Son 7 gün',
-                      style: TextStyle(
-                        color: AppColors.secondaryTextLight,
-                        fontSize: 12,
+                      Text(
+                        'Son 7 gün',
+                        style: TextStyle(
+                          color: AppColors.secondaryTextLight,
+                          fontSize: 12,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-                const Spacer(),
+                const SizedBox(width: 8),
                 IconButton(
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints(),

@@ -3,6 +3,7 @@ import '../../core/constants/app_colors.dart';
 import '../../data/models/toothbrush.dart';
 import '../../data/models/social_user.dart';
 import '../screens/friend_history_screen.dart';
+import 'user_role_badge.dart';
 
 class ToothbrushLifespanCard extends StatelessWidget {
   final Toothbrush toothbrush;
@@ -40,6 +41,8 @@ class ToothbrushLifespanCard extends StatelessWidget {
           avatarUrl: toothbrush.avatar ?? '',
           brushId: toothbrush.fircaId,
           mascotName: toothbrush.mascotName,
+          role: toothbrush.role,
+          showMascot: toothbrush.showMascot,
         );
         Navigator.of(context).push(
           MaterialPageRoute(
@@ -143,6 +146,10 @@ class ToothbrushLifespanCard extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
             ),
+            if (UserRoles.normalize(toothbrush.role) != null) ...[
+              const SizedBox(height: 3),
+              UserRoleBadge(role: toothbrush.role, compact: true),
+            ],
             const SizedBox(height: 2),
             Text(
               remainingDays > 0

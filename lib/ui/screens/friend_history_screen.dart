@@ -24,10 +24,12 @@ class _FriendHistoryScreenState extends State<FriendHistoryScreen> {
   DateTime _currentMonth = DateTime.now();
   Map<int, Map<String, dynamic>> _monthData = {};
   bool _isLoading = true;
+  late bool _showMascot;
 
   @override
   void initState() {
     super.initState();
+    _showMascot = widget.user.showMascot;
     _fetchMonthData();
   }
 
@@ -42,12 +44,16 @@ class _FriendHistoryScreenState extends State<FriendHistoryScreen> {
     // Maskotu bu kişinin veritabanındaki fırçalama geçmişiyle senkronize et
     final allRecords = await SupabaseService().getAllRecordsForBrush(widget.user.brushId);
     final brushDetails = await SupabaseService().getToothbrushDetails(widget.user.brushId);
+    final shouldShowMascot = brushDetails?.showMascot ?? widget.user.showMascot;
     if (mounted) {
-      context.read<MascotProvider>().loadForBrush(
-        widget.user.brushId,
-        records: allRecords,
-        initialName: brushDetails?.mascotName ?? widget.user.mascotName,
-      );
+      _showMascot = shouldShowMascot;
+      if (shouldShowMascot) {
+        context.read<MascotProvider>().loadForBrush(
+          widget.user.brushId,
+          records: allRecords,
+          initialName: brushDetails?.mascotName ?? widget.user.mascotName,
+        );
+      }
     }
 
     final Map<int, Map<String, dynamic>> newData = {};
@@ -172,15 +178,17 @@ class _FriendHistoryScreenState extends State<FriendHistoryScreen> {
     return SingleChildScrollView( // Added scroll view to fit content
       child: Column(
         children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 4.0),
-            child: MascotHomeCard(
-              userName: widget.user.name,
-              userAvatarUrl: widget.user.avatarUrl,
-              brushId: widget.user.brushId,
+          if (_showMascot) ...[
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 4.0),
+              child: MascotHomeCard(
+                userName: widget.user.name,
+                userAvatarUrl: widget.user.avatarUrl,
+                brushId: widget.user.brushId,
+              ),
             ),
-          ),
-          const SizedBox(height: 8),
+            const SizedBox(height: 8),
+          ],
           Container(
             margin: const EdgeInsets.symmetric(horizontal: 16),
             padding: const EdgeInsets.all(16),

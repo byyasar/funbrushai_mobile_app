@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../core/constants/app_colors.dart';
+import '../../core/constants/kvkk_constants.dart';
 import '../../core/constants/supabase_constants.dart';
 import '../../core/services/device_config_service.dart';
 import '../../data/models/toothbrush.dart';
@@ -31,6 +32,11 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
   bool _isSaving = false;
   bool _obscureApiKey = true;
 
+  // KVKK Consent state
+  bool _kvkkConsentGiven = false;
+  String? _kvkkConsentDate;
+  bool _isLoadingKvkk = true;
+
   Timer? _debounceTimer;
 
   String? _statusMessage;
@@ -40,6 +46,19 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
   void initState() {
     super.initState();
     _loadInitialSettings();
+    _loadKvkkConsent();
+  }
+
+  Future<void> _loadKvkkConsent() async {
+    final consent = await DeviceConfigService.getKvkkConsent();
+    final date = await DeviceConfigService.getKvkkConsentDate();
+    if (mounted) {
+      setState(() {
+        _kvkkConsentGiven = consent;
+        _kvkkConsentDate = date?.toIso8601String();
+        _isLoadingKvkk = false;
+      });
+    }
   }
 
   @override
@@ -94,6 +113,134 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
     _debounceTimer = Timer(const Duration(milliseconds: 600), () {
       _loadToothbrushesForDevice(val);
     });
+  }
+
+  void _showKvkkConsentDialog() {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => AlertDialog(
+        title: const Text('KVKK ve Çocuk Verisi Gizliliği Onayı'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                KvkkConstants.title,
+                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                KvkkConstants.fullText,
+                style: const TextStyle(fontSize: 13, height: 1.5),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Kapat'),
+          ),
+          if (!_kvkkConsentGiven)
+            ElevatedButton(
+              onPressed: () async {
+                Navigator.of(ctx).pop();
+                await _grantKvkkConsent();
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primary,
+                foregroundColor: Colors.white,
+              ),
+              child: const Text('Onay Ver'),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _grantKvkkConsent() async {
+    try {
+      await DeviceConfigService.setKvkkConsent(true);
+      await _loadKvkkConsent();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('KVKK onayı verildi. Veri tabanı yazma işlemleri etkinleştirildi.'),
+            backgroundColor: AppColors.greenSuccess,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Onay kaydedilemedi: $e'),
+            backgroundColor: AppColors.redMissed,
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> _revokeKvkkConsent() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Onayı Geri Çek'),
+        content: const Text(
+          'KVKK onayını geri çekerseniz veri tabanına yazma işlemleri (kayıt, güncelleme, silme) engellenecektir. Sadece okuma işlemleri çalışacaktır. Devam etmek istiyor musunuz?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('İptal'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.redMissed,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Geri Çek'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true) {
+      try {
+        await DeviceConfigService.setKvkkConsent(false);
+        await _loadKvkkConsent();
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('KVKK onayı geri çekildi. Veri tabanı yazma işlemleri engellendi.'),
+              backgroundColor: AppColors.redMissed,
+            ),
+          );
+        }
+      } catch (e) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Onay geri çekilemedi: $e'),
+              backgroundColor: AppColors.redMissed,
+            ),
+          );
+        }
+      }
+    }
+  }
+
+  String _formatKvkkDate(String isoDate) {
+    try {
+      final date = DateTime.parse(isoDate);
+      return '${date.day.toString().padLeft(2, '0')}.${date.month.toString().padLeft(2, '0')}.${date.year} ${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}';
+    } catch (e) {
+      return isoDate;
+    }
   }
 
   Future<void> _loadInitialSettings() async {
@@ -680,6 +827,171 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
                                       return null;
                                     },
                                   ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 20),
+
+                            // KVKK ve Çocuk Verisi Gizliliği Kartı
+                            Container(
+                              padding: const EdgeInsets.all(18),
+                              decoration: BoxDecoration(
+                                color: cardColor,
+                                borderRadius: BorderRadius.circular(16),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.black.withValues(alpha: 0.04),
+                                    blurRadius: 10,
+                                    offset: const Offset(0, 4),
+                                  ),
+                                ],
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      const Icon(Icons.privacy_tip_outlined, color: AppColors.primary, size: 20),
+                                      const SizedBox(width: 8),
+                                      Text(
+                                        'KVKK ve Çocuk Verisi Gizliliği',
+                                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                                              fontWeight: FontWeight.bold,
+                                            ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 6),
+                                  Text(
+                                    'Kişisel verilerinizin işlenmesi ve çocuk verisi gizliliği için onayınız gereklidir. Onay verilmezse veri tabanına yazma işlemleri engellenir.',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: isDark ? Colors.grey[400] : Colors.grey[600],
+                                    ),
+                                  ),
+                                  const SizedBox(height: 14),
+                                  if (_isLoadingKvkk)
+                                    const Center(child: CircularProgressIndicator())
+                                  else ...[
+                                    Container(
+                                      padding: const EdgeInsets.all(12),
+                                      decoration: BoxDecoration(
+                                        color: _kvkkConsentGiven
+                                            ? AppColors.greenSuccess.withValues(alpha: 0.12)
+                                            : AppColors.redMissed.withValues(alpha: 0.12),
+                                        borderRadius: BorderRadius.circular(12),
+                                        border: Border.all(
+                                          color: _kvkkConsentGiven
+                                              ? AppColors.greenSuccess
+                                              : AppColors.redMissed,
+                                          width: 1.2,
+                                        ),
+                                      ),
+                                      child: Row(
+                                        children: [
+                                          Icon(
+                                            _kvkkConsentGiven
+                                                ? Icons.check_circle
+                                                : Icons.cancel_outlined,
+                                            color: _kvkkConsentGiven
+                                                ? AppColors.greenSuccess
+                                                : AppColors.redMissed,
+                                            size: 24,
+                                          ),
+                                          const SizedBox(width: 12),
+                                          Expanded(
+                                            child: Column(
+                                              crossAxisAlignment: CrossAxisAlignment.start,
+                                              children: [
+                                                Text(
+                                                  _kvkkConsentGiven
+                                                      ? 'Onay Verildi'
+                                                      : 'Onay Verilmedi',
+                                                  style: TextStyle(
+                                                    fontSize: 14,
+                                                    fontWeight: FontWeight.bold,
+                                                    color: _kvkkConsentGiven
+                                                        ? AppColors.greenSuccess
+                                                        : AppColors.redMissed,
+                                                  ),
+                                                ),
+                                                if (_kvkkConsentGiven && _kvkkConsentDate != null)
+                                                  Text(
+                                                    'Onay Tarihi: ${_formatKvkkDate(_kvkkConsentDate!)}',
+                                                    style: TextStyle(
+                                                      fontSize: 12,
+                                                      color: isDark ? Colors.grey[400] : Colors.grey[600],
+                                                    ),
+                                                  ),
+                                              ],
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    const SizedBox(height: 12),
+                                    if (!_kvkkConsentGiven)
+                                      SizedBox(
+                                        width: double.infinity,
+                                        child: ElevatedButton.icon(
+                                          onPressed: _showKvkkConsentDialog,
+                                          icon: const Icon(Icons.privacy_tip_outlined, size: 18),
+                                          label: const Text(
+                                            'KVKK Metnini Gör ve Onayla',
+                                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                                          ),
+                                          style: ElevatedButton.styleFrom(
+                                            backgroundColor: AppColors.primary,
+                                            foregroundColor: Colors.white,
+                                            padding: const EdgeInsets.symmetric(vertical: 14),
+                                            shape: RoundedRectangleBorder(
+                                              borderRadius: BorderRadius.circular(12),
+                                            ),
+                                          ),
+                                        ),
+                                      )
+                                    else
+                                      Row(
+                                        children: [
+                                          Expanded(
+                                            child: OutlinedButton.icon(
+                                              onPressed: _showKvkkConsentDialog,
+                                              icon: const Icon(Icons.description_outlined, size: 18),
+                                              label: const Text(
+                                                'Metni Görüntüle',
+                                                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                                              ),
+                                              style: OutlinedButton.styleFrom(
+                                                padding: const EdgeInsets.symmetric(vertical: 12),
+                                                side: const BorderSide(color: AppColors.primary, width: 1.5),
+                                                shape: RoundedRectangleBorder(
+                                                  borderRadius: BorderRadius.circular(12),
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                          const SizedBox(width: 12),
+                                          Expanded(
+                                            child: ElevatedButton.icon(
+                                              onPressed: _revokeKvkkConsent,
+                                              icon: const Icon(Icons.block_outlined, size: 18),
+                                              label: const Text(
+                                                'Onayı Geri Çek',
+                                                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                                              ),
+                                              style: ElevatedButton.styleFrom(
+                                                backgroundColor: AppColors.redMissed,
+                                                foregroundColor: Colors.white,
+                                                padding: const EdgeInsets.symmetric(vertical: 12),
+                                                shape: RoundedRectangleBorder(
+                                                  borderRadius: BorderRadius.circular(12),
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                  ],
                                 ],
                               ),
                             ),

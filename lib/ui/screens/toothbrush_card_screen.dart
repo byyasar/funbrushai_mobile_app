@@ -9,6 +9,7 @@ import '../../data/models/toothbrush.dart';
 import '../../data/services/supabase_service.dart';
 
 import '../widgets/app_banner.dart';
+import '../widgets/user_role_badge.dart';
 
 class ToothbrushCardScreen extends StatefulWidget {
   const ToothbrushCardScreen({super.key});
@@ -127,28 +128,35 @@ class _ToothbrushCardScreenState extends State<ToothbrushCardScreen> {
         children: [
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    '${toothbrush.fircaId} - ${toothbrush.userName}',
-                    style: const TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                      // color: AppColors.textLight, // Removed for theme
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '${toothbrush.fircaId} - ${toothbrush.userName}',
+                      style: const TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    'Başlangıç: ${DateFormat('dd.MM.yyyy').format(effectiveStartDate)}',
-                    style: const TextStyle(
-                      fontSize: 14,
-                      color: AppColors.secondaryTextLight,
+                    if (UserRoles.normalize(toothbrush.role) != null) ...[
+                      const SizedBox(height: 6),
+                      UserRoleBadge(role: toothbrush.role),
+                    ],
+                    const SizedBox(height: 6),
+                    Text(
+                      'Başlangıç: ${DateFormat('dd.MM.yyyy').format(effectiveStartDate)}',
+                      style: const TextStyle(
+                        fontSize: 14,
+                        color: AppColors.secondaryTextLight,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
+              const SizedBox(width: 12),
               IntrinsicWidth(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -577,54 +585,84 @@ class _ToothbrushCardScreenState extends State<ToothbrushCardScreen> {
     final TextEditingController controller = TextEditingController(
       text: toothbrush.userName,
     );
+    String? selectedRole = UserRoles.normalize(toothbrush.role);
 
     return showDialog(
       context: context,
       builder: (context) {
-        return AlertDialog(
-          title: const Text('Kullanıcı Adını Düzenle'),
-          content: TextField(
-            controller: controller,
-            decoration: const InputDecoration(
-              labelText: 'Kullanıcı Adı',
-              border: OutlineInputBorder(),
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: const Text('İptal'),
-            ),
-            ElevatedButton(
-              onPressed: () async {
-                final newName = controller.text.trim();
-                if (newName.isNotEmpty) {
-                  try {
-                    await SupabaseService().updateToothbrushUserName(
-                      toothbrush.id,
-                      newName,
-                    );
-                    if (context.mounted) {
-                      Navigator.of(context).pop();
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('Kullanıcı adı güncellendi'),
-                        ),
-                      );
-                      _loadData();
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            return AlertDialog(
+              title: const Text('Kullanıcıyı Düzenle'),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  TextField(
+                    controller: controller,
+                    decoration: const InputDecoration(
+                      labelText: 'Kullanıcı Adı',
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  const Text(
+                    'Profil Rolü',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  UserRoleSelector(
+                    selectedRole: selectedRole,
+                    onChanged: (val) {
+                      setDialogState(() {
+                        selectedRole = val;
+                      });
+                    },
+                  ),
+                ],
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: const Text('İptal'),
+                ),
+                ElevatedButton(
+                  onPressed: () async {
+                    final newName = controller.text.trim();
+                    if (newName.isNotEmpty) {
+                      try {
+                        await SupabaseService().updateToothbrushUserProfile(
+                          id: toothbrush.id,
+                          fircaId: toothbrush.fircaId,
+                          newName: newName,
+                          role: selectedRole,
+                        );
+                        if (context.mounted) {
+                          Navigator.of(context).pop();
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('Kullanıcı bilgileri güncellendi'),
+                            ),
+                          );
+                          _loadData();
+                        }
+                      } catch (e) {
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(
+                            context,
+                          ).showSnackBar(SnackBar(content: Text('Hata: $e')));
+                        }
+                      }
                     }
-                  } catch (e) {
-                    if (context.mounted) {
-                      ScaffoldMessenger.of(
-                        context,
-                      ).showSnackBar(SnackBar(content: Text('Hata: $e')));
-                    }
-                  }
-                }
-              },
-              child: const Text('Kaydet'),
-            ),
-          ],
+                  },
+                  child: const Text('Kaydet'),
+                ),
+              ],
+            );
+          },
         );
       },
     );

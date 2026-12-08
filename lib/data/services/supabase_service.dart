@@ -42,6 +42,15 @@ class SupabaseService {
     return _currentDeviceId!.trim();
   }
 
+  /// KVKK onayı kontrolü - yazma işlemlerinden önce çağrılır
+  /// Onay verilmediyse exception fırlatır
+  Future<void> _checkKvkkConsent() async {
+    final hasConsent = await DeviceConfigService.hasKvkkConsent();
+    if (!hasConsent) {
+      throw Exception('KVKK onayı verilmedi. Veri kaydetme işlemleri engellenmiştir.');
+    }
+  }
+
   Future<void> testConnection({String? url, String? anonKey, String? deviceId}) async {
     final clientToTest = (url != null && anonKey != null && url.isNotEmpty && anonKey.isNotEmpty)
         ? SupabaseClient(url, anonKey)
@@ -146,10 +155,32 @@ class SupabaseService {
       final inactiveSet = await DeviceConfigService.getInactiveBrushIds(deviceId);
 
       final List<dynamic> data = response as List<dynamic>;
-      return data
-          .map((json) => SocialUser.fromJson(json))
-          .where((u) => !inactiveSet.contains(u.brushId))
-          .toList();
+      final List<SocialUser> users = [];
+      for (final json in data) {
+        final u = SocialUser.fromJson(json);
+        if (inactiveSet.contains(u.brushId)) continue;
+        String? resolvedRole = u.role;
+        if (resolvedRole != null && resolvedRole.trim().isNotEmpty) {
+          await DeviceConfigService.setBrushRole(deviceId, u.brushId, resolvedRole);
+        } else {
+          resolvedRole = await DeviceConfigService.getBrushRole(deviceId, u.brushId);
+        }
+        bool resolvedShowMascot = u.showMascot;
+        if (json is Map && json['maskot_goster'] is bool) {
+          resolvedShowMascot = json['maskot_goster'] as bool;
+          await DeviceConfigService.setBrushShowMascot(
+            deviceId,
+            u.brushId,
+            resolvedShowMascot,
+          );
+        } else {
+          resolvedShowMascot =
+              await DeviceConfigService.getBrushShowMascot(deviceId, u.brushId) ??
+                  true;
+        }
+        users.add(u.copyWith(role: resolvedRole, showMascot: resolvedShowMascot));
+      }
+      return users;
     } catch (e) {
       debugPrint('Error fetching social users: $e');
       return [];
@@ -265,7 +296,21 @@ class SupabaseService {
       final response = await query.single();
 
       debugPrint('Toothbrush details response: $response');
-      return Toothbrush.fromJson(response);
+      final parsed = Toothbrush.fromJson(response);
+      bool resolvedShowMascot = parsed.showMascot;
+      if (response['maskot_goster'] is bool) {
+        resolvedShowMascot = response['maskot_goster'] as bool;
+        await DeviceConfigService.setBrushShowMascot(
+          deviceId,
+          brushId,
+          resolvedShowMascot,
+        );
+      } else {
+        resolvedShowMascot =
+            await DeviceConfigService.getBrushShowMascot(deviceId, brushId) ??
+                true;
+      }
+      return parsed.copyWith(showMascot: resolvedShowMascot);
     } catch (e) {
       debugPrint('Error fetching toothbrush details: $e');
       return null;
@@ -331,6 +376,7 @@ class SupabaseService {
           };
         }).toList();
 
+        await _checkKvkkConsent();
         await _client.from('dis_fircalari').insert(newRecords);
         debugPrint('Successfully added missing toothbrushes for $cleanDeviceId: $missingBrushes');
       }
@@ -367,6 +413,7 @@ class SupabaseService {
           .toList();
       if (legacyIds.isNotEmpty) {
         try {
+          await _checkKvkkConsent();
           await _client
               .from('dis_fircalari')
               .update({'yenilenme_zamani': '${Toothbrush.defaultRenewalPeriodDays}'})
@@ -376,11 +423,38 @@ class SupabaseService {
         }
       }
 
-      return data.map((json) {
+      final List<Toothbrush> result = [];
+      for (final json in data) {
         final brush = Toothbrush.fromJson(json);
         final isActive = !inactiveSet.contains(brush.fircaId);
-        return brush.copyWith(isActive: isActive);
-      }).toList();
+        String? resolvedRole = brush.role;
+        if (resolvedRole != null && resolvedRole.trim().isNotEmpty) {
+          await DeviceConfigService.setBrushRole(deviceId, brush.fircaId, resolvedRole);
+        } else {
+          resolvedRole = await DeviceConfigService.getBrushRole(deviceId, brush.fircaId);
+        }
+        bool resolvedShowMascot = brush.showMascot;
+        if (json is Map && json['maskot_goster'] is bool) {
+          resolvedShowMascot = json['maskot_goster'] as bool;
+          await DeviceConfigService.setBrushShowMascot(
+            deviceId,
+            brush.fircaId,
+            resolvedShowMascot,
+          );
+        } else {
+          resolvedShowMascot =
+              await DeviceConfigService.getBrushShowMascot(deviceId, brush.fircaId) ??
+                  true;
+        }
+        result.add(
+          brush.copyWith(
+            isActive: isActive,
+            role: resolvedRole,
+            showMascot: resolvedShowMascot,
+          ),
+        );
+      }
+      return result;
     } catch (e) {
       debugPrint('Error fetching all toothbrushes: $e');
       return [];
@@ -389,6 +463,7 @@ class SupabaseService {
 
   Future<void> updateToothbrushRenewalDate(String id, DateTime newDate) async {
     try {
+      await _checkKvkkConsent();
       // Format as DD.MM.YYYY to match existing data format
       final dateStr = '${newDate.day.toString().padLeft(2, '0')}.${newDate.month.toString().padLeft(2, '0')}.${newDate.year}';
       
@@ -409,6 +484,7 @@ class SupabaseService {
 
   Future<void> updateToothbrushUserName(String id, String newName) async {
     try {
+      await _checkKvkkConsent();
       await _client
           .from('dis_fircalari')
           .update({'kullanici_adi': newName})
@@ -421,8 +497,71 @@ class SupabaseService {
     }
   }
 
+  Future<void> updateToothbrushUserRole({
+    required String id,
+    required String fircaId,
+    required String? role,
+  }) async {
+    final deviceId = await _getDeviceId();
+    await DeviceConfigService.setBrushRole(deviceId, fircaId, role);
+    try {
+      await _checkKvkkConsent();
+      await _client
+          .from('dis_fircalari')
+          .update({'rol': role})
+          .eq('id', id);
+      debugPrint('Updated role for brush $id ($fircaId) to $role');
+    } catch (e) {
+      debugPrint('Error updating role in Supabase (cached locally): $e');
+    }
+  }
+
+  Future<void> updateToothbrushShowMascot({
+    required String id,
+    required String fircaId,
+    required bool showMascot,
+  }) async {
+    final deviceId = await _getDeviceId();
+    await DeviceConfigService.setBrushShowMascot(deviceId, fircaId, showMascot);
+    try {
+      await _checkKvkkConsent();
+      await _client
+          .from('dis_fircalari')
+          .update({'maskot_goster': showMascot})
+          .eq('id', id);
+      debugPrint('Updated showMascot for brush $id ($fircaId) to $showMascot');
+    } catch (e) {
+      debugPrint('Error updating showMascot in Supabase (cached locally): $e');
+    }
+  }
+
+  Future<void> updateToothbrushUserProfile({
+    required String id,
+    required String fircaId,
+    required String newName,
+    required String? role,
+  }) async {
+    final deviceId = await _getDeviceId();
+    await DeviceConfigService.setBrushRole(deviceId, fircaId, role);
+    try {
+      await _checkKvkkConsent();
+      await _client
+          .from('dis_fircalari')
+          .update({
+            'kullanici_adi': newName,
+            'rol': role,
+          })
+          .eq('id', id);
+      debugPrint('Updated user profile for brush $id to name=$newName, role=$role');
+    } catch (e) {
+      debugPrint('Role/profile combined update failed, falling back to name only: $e');
+      await updateToothbrushUserName(id, newName);
+    }
+  }
+
   Future<String?> uploadBrushAvatar(File imageFile, String brushId) async {
     try {
+      await _checkKvkkConsent();
       final fileExt = imageFile.path.split('.').last;
       final fileName = '${brushId}_${DateTime.now().millisecondsSinceEpoch}.$fileExt';
       final filePath = 'avatars/$fileName';
@@ -444,6 +583,7 @@ class SupabaseService {
 
   Future<void> updateToothbrushAvatar(String id, String avatarUrl) async {
     try {
+      await _checkKvkkConsent();
       await _client
           .from('dis_fircalari')
           .update({'avatar': avatarUrl})
@@ -463,6 +603,7 @@ class SupabaseService {
   }) async {
     final deviceId = await _getDeviceId();
     try {
+      await _checkKvkkConsent();
       if (id != null && id.isNotEmpty) {
         await _client
             .from('dis_fircalari')
@@ -508,6 +649,7 @@ class SupabaseService {
     DentalAppointment appointment, {
     String? targetDeviceId,
   }) async {
+    await _checkKvkkConsent();
     final deviceId = (targetDeviceId ?? await _getDeviceId()).trim();
     final effectiveDeviceId =
         deviceId.isNotEmpty ? deviceId : DeviceConfigService.defaultDeviceId;
@@ -520,6 +662,7 @@ class SupabaseService {
     String id, {
     String? targetDeviceId,
   }) async {
+    await _checkKvkkConsent();
     final deviceId = (targetDeviceId ?? await _getDeviceId()).trim();
     var query = _client.from('dis_randevulari').delete().eq('id', id);
     if (deviceId.isNotEmpty) {

@@ -3,6 +3,7 @@ import '../../core/constants/app_colors.dart';
 import '../../data/models/family_member_score.dart';
 import '../../data/services/supabase_service.dart';
 import '../widgets/app_banner.dart';
+import '../widgets/user_role_badge.dart';
 import 'friend_history_screen.dart';
 
 class FamilyLeaderboardScreen extends StatefulWidget {
@@ -407,6 +408,10 @@ class _FamilyLeaderboardScreenState extends State<FamilyLeaderboardScreen> {
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
+                      if (UserRoles.normalize(score.user.role) != null) ...[
+                        const SizedBox(width: 6),
+                        UserRoleBadge(role: score.user.role, compact: true),
+                      ],
                       if (score.isLeader) ...[
                         const SizedBox(width: 6),
                         Container(

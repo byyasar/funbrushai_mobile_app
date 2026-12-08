@@ -11,6 +11,7 @@ import '../../core/constants/app_colors.dart';
 import '../../data/models/toothbrush.dart';
 import '../../data/services/supabase_service.dart';
 import '../widgets/app_banner.dart';
+import '../widgets/user_role_badge.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -75,6 +76,76 @@ class _SettingsScreenState extends State<SettingsScreen> {
       if (mounted) {
         setState(() => _isLoading = false);
       }
+    }
+  }
+
+  Future<void> _updateSelectedUserRole(String? newRole) async {
+    final current = _selectedBrush;
+    if (current == null) return;
+
+    final updatedBrush = current.copyWith(
+      role: newRole,
+      clearRole: newRole == null,
+    );
+
+    setState(() {
+      _selectedBrush = updatedBrush;
+      _toothbrushes = _toothbrushes
+          .map((b) => b.id == updatedBrush.id ? updatedBrush : b)
+          .toList();
+    });
+
+    await _supabaseService.updateToothbrushUserRole(
+      id: updatedBrush.id,
+      fircaId: updatedBrush.fircaId,
+      role: newRole,
+    );
+
+    if (mounted) {
+      final roleLabel = UserRoles.labelOf(newRole);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            roleLabel.isNotEmpty
+                ? 'Profil rolü "$roleLabel" olarak güncellendi'
+                : 'Profil rolü kaldırıldı',
+          ),
+          duration: const Duration(seconds: 2),
+        ),
+      );
+    }
+  }
+
+  Future<void> _updateSelectedUserShowMascot(bool showMascot) async {
+    final current = _selectedBrush;
+    if (current == null) return;
+
+    final updatedBrush = current.copyWith(showMascot: showMascot);
+
+    setState(() {
+      _selectedBrush = updatedBrush;
+      _toothbrushes = _toothbrushes
+          .map((b) => b.id == updatedBrush.id ? updatedBrush : b)
+          .toList();
+    });
+
+    await _supabaseService.updateToothbrushShowMascot(
+      id: updatedBrush.id,
+      fircaId: updatedBrush.fircaId,
+      showMascot: showMascot,
+    );
+
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            showMascot
+                ? 'Maskot görünümü açıldı'
+                : 'Maskot görünümü gizlendi',
+          ),
+          duration: const Duration(seconds: 2),
+        ),
+      );
     }
   }
 
@@ -538,6 +609,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                 ? const Icon(Icons.person, color: Colors.grey, size: 28)
                                 : null,
                           ),
+                          if (UserRoles.normalize(brush.role) != null)
+                            Positioned(
+                              top: -2,
+                              right: -2,
+                              child: UserRoleBadge(
+                                role: brush.role,
+                                compact: true,
+                                iconOnly: true,
+                              ),
+                            ),
                           if (isSelected)
                             Positioned(
                               bottom: 0,
@@ -594,7 +675,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         child: Column(
           children: [
             const AppBanner(
-              title: 'Kullanıcı Avatarını Düzenle',
+              title: 'Kullanıcı Profilini Düzenle',
               showBackButton: true,
             ),
             Expanded(
@@ -626,13 +707,26 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               ),
                               child: Column(
                                 children: [
-                                  Text(
-                                    _selectedBrush!.userName.isNotEmpty
-                                        ? _selectedBrush!.userName
-                                        : _selectedBrush!.fircaId,
-                                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                                          fontWeight: FontWeight.bold,
+                                  Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      Flexible(
+                                        child: Text(
+                                          _selectedBrush!.userName.isNotEmpty
+                                              ? _selectedBrush!.userName
+                                              : _selectedBrush!.fircaId,
+                                          style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                                                fontWeight: FontWeight.bold,
+                                              ),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
                                         ),
+                                      ),
+                                      if (UserRoles.normalize(_selectedBrush!.role) != null) ...[
+                                        const SizedBox(width: 8),
+                                        UserRoleBadge(role: _selectedBrush!.role),
+                                      ],
+                                    ],
                                   ),
                                   const SizedBox(height: 4),
                                   Text(
@@ -640,6 +734,76 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                     style: TextStyle(
                                       fontSize: 12,
                                       color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 16),
+                                  Align(
+                                    alignment: Alignment.centerLeft,
+                                    child: Text(
+                                      'Profil Rolü',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w600,
+                                        color: isDark
+                                            ? AppColors.secondaryTextDark
+                                            : AppColors.secondaryTextLight,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  UserRoleSelector(
+                                    selectedRole: _selectedBrush!.role,
+                                    onChanged: _updateSelectedUserRole,
+                                  ),
+                                  const SizedBox(height: 14),
+                                  Material(
+                                    color: isDark
+                                        ? AppColors.inputFillDark
+                                        : AppColors.inputFillLight,
+                                    clipBehavior: Clip.antiAlias,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(14),
+                                      side: BorderSide(
+                                        color: isDark
+                                            ? AppColors.borderDark
+                                                .withValues(alpha: 0.5)
+                                            : AppColors.borderLight,
+                                      ),
+                                    ),
+                                    child: SwitchListTile(
+                                      dense: true,
+                                      contentPadding:
+                                          const EdgeInsets.symmetric(
+                                        horizontal: 12,
+                                        vertical: 2,
+                                      ),
+                                      secondary: Icon(
+                                        Icons.auto_awesome_rounded,
+                                        color: _selectedBrush!.showMascot
+                                            ? AppColors.primary
+                                            : (isDark
+                                                ? AppColors.secondaryTextDark
+                                                : AppColors.secondaryTextLight),
+                                        size: 20,
+                                      ),
+                                      title: const Text(
+                                        'Maskotu Göster',
+                                        style: TextStyle(
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                      subtitle: Text(
+                                        'Aylık görünümde dijital diş maskotunu göster',
+                                        style: TextStyle(
+                                          fontSize: 11,
+                                          color: isDark
+                                              ? AppColors.secondaryTextDark
+                                              : AppColors.secondaryTextLight,
+                                        ),
+                                      ),
+                                      value: _selectedBrush!.showMascot,
+                                      onChanged: _updateSelectedUserShowMascot,
                                     ),
                                   ),
                                   const SizedBox(height: 20),

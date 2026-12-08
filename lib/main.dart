@@ -48,6 +48,11 @@ Future<void> main() async {
     debugPrint('DeviceConfigService error: $e');
   }
 
+  // Check KVKK consent before initializing Supabase
+  // If consent is not given, we still initialize Supabase but write operations will be blocked
+  final hasKvkkConsent = await DeviceConfigService.hasKvkkConsent();
+  debugPrint('KVKK Consent status: $hasKvkkConsent');
+
   try {
     await Supabase.initialize(
       url: dbUrl.isNotEmpty ? dbUrl : SupabaseConstants.url,

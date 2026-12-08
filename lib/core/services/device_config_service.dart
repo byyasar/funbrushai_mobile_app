@@ -6,6 +6,8 @@ class DeviceConfigService {
   static const String _keyDeviceId = 'device_id';
   static const String _keyDbUrl = 'custom_supabase_url';
   static const String _keyApiKey = 'custom_supabase_anon_key';
+  static const String _keyKvkkConsent = 'kvkk_consent_given';
+  static const String _keyKvkkConsentDate = 'kvkk_consent_date';
 
   /// Varsayılan Cihaz ID değeri
   static String get defaultDeviceId => dotenv.env['DEVICE_ID'] ?? 'Cihaz1';
@@ -96,5 +98,87 @@ class DeviceConfigService {
       result[id] = !inactive.contains(id);
     }
     return result;
+  }
+
+  static String _keyBrushRole(String deviceId, String fircaId) =>
+      'brush_role_${deviceId.trim()}_${fircaId.trim()}';
+
+  /// Belirtilen cihaz ve fırça için yerel rol önbelleğini döndürür ('ebeveyn' | 'cocuk' | null)
+  static Future<String?> getBrushRole(String deviceId, String fircaId) async {
+    final prefs = await SharedPreferences.getInstance();
+    final val = prefs.getString(_keyBrushRole(deviceId, fircaId));
+    if (val == null || val.trim().isEmpty) return null;
+    return val.trim();
+  }
+
+  /// Belirtilen cihaz ve fırça için yerel rol önbelleğini günceller
+  static Future<void> setBrushRole(
+    String deviceId,
+    String fircaId,
+    String? role,
+  ) async {
+    final prefs = await SharedPreferences.getInstance();
+    final key = _keyBrushRole(deviceId, fircaId);
+    if (role == null || role.trim().isEmpty) {
+      await prefs.remove(key);
+    } else {
+      await prefs.setString(key, role.trim());
+    }
+  }
+
+  static String _keyBrushShowMascot(String deviceId, String fircaId) =>
+      'brush_show_mascot_${deviceId.trim()}_${fircaId.trim()}';
+
+  /// Belirtilen cihaz ve fırça için yerel maskot görünürlük tercihini döndürür
+  static Future<bool?> getBrushShowMascot(
+    String deviceId,
+    String fircaId,
+  ) async {
+    final prefs = await SharedPreferences.getInstance();
+    final key = _keyBrushShowMascot(deviceId, fircaId);
+    if (!prefs.containsKey(key)) return null;
+    return prefs.getBool(key);
+  }
+
+  /// Belirtilen cihaz ve fırça için yerel maskot görünürlük tercihini kaydeder
+  static Future<void> setBrushShowMascot(
+    String deviceId,
+    String fircaId,
+    bool showMascot,
+  ) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_keyBrushShowMascot(deviceId, fircaId), showMascot);
+  }
+
+  /// KVKK onayı verilip verilmediğini kontrol eder
+  static Future<bool> getKvkkConsent() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getBool(_keyKvkkConsent) ?? false;
+  }
+
+  /// KVKK onay durumunu kaydeder
+  static Future<void> setKvkkConsent(bool given) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_keyKvkkConsent, given);
+    if (given) {
+      await prefs.setString(_keyKvkkConsentDate, DateTime.now().toIso8601String());
+    } else {
+      await prefs.remove(_keyKvkkConsentDate);
+    }
+  }
+
+  /// KVKK onay tarihini döndürür
+  static Future<DateTime?> getKvkkConsentDate() async {
+    final prefs = await SharedPreferences.getInstance();
+    final dateStr = prefs.getString(_keyKvkkConsentDate);
+    if (dateStr != null && dateStr.isNotEmpty) {
+      return DateTime.tryParse(dateStr);
+    }
+    return null;
+  }
+
+  /// KVKK onayı verilmiş mi kontrol eder (kolay erişim için)
+  static Future<bool> hasKvkkConsent() async {
+    return await getKvkkConsent();
   }
 }
