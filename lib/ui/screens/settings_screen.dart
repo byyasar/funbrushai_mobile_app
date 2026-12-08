@@ -1,5 +1,4 @@
 import 'dart:io';
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -7,10 +6,14 @@ import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:provider/provider.dart';
 import '../../core/constants/app_colors.dart';
+import '../../core/providers/mascot_provider.dart';
 import '../../data/models/toothbrush.dart';
 import '../../data/services/supabase_service.dart';
+import '../../features/avatar_editor/presentation/screens/avatar_editor_screen.dart';
 import '../widgets/app_banner.dart';
+import '../widgets/preset_avatar_picker.dart';
 import '../widgets/user_role_badge.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -149,6 +152,60 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
+  Future<void> _confirmResetSelectedUserLevel() async {
+    final current = _selectedBrush;
+    if (current == null) return;
+
+    final displayName =
+        current.userName.isNotEmpty ? current.userName : current.fircaId;
+    final mascotProvider = context.read<MascotProvider>();
+    final mascot = mascotProvider.getMascotForBrush(current.fircaId);
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Row(
+          children: [
+            Icon(Icons.restart_alt_rounded, color: AppColors.redMissed),
+            SizedBox(width: 8),
+            Expanded(child: Text('Seviyeyi Sıfırla')),
+          ],
+        ),
+        content: Text(
+          '"$displayName" kullanıcısının maskot seviyesi (Seviye ${mascot.level} • ${mascot.xp} XP), serisi ve kilidi açılan eşyaları Seviye 1\'e sıfırlanacak.\n\nGeçmiş diş fırçalama kayıtlarınız silinmez. Devam etmek istiyor musunuz?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('İptal'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.redMissed,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Sıfırla'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !mounted) return;
+
+    await mascotProvider.resetLevel(brushId: current.fircaId);
+
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('"$displayName" kullanıcısının seviyesi Seviye 1\'e sıfırlandı'),
+          backgroundColor: AppColors.greenSuccess,
+          duration: const Duration(seconds: 2),
+        ),
+      );
+    }
+  }
+
   Future<void> _pickImage(ImageSource source) async {
     try {
       final XFile? photo = await _picker.pickImage(
@@ -201,30 +258,166 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
+  Future<void> _pickPresetAvatar() async {
+    if (_selectedBrush == null) return;
+    final selected = await showPresetAvatarPickerSheet(context);
+    if (selected == null || !mounted) return;
+
+    setState(() => _isUploading = true);
+    final targetBrushId = _selectedBrush!.id;
+    final fircaId = _selectedBrush!.fircaId;
+
+    try {
+      final pngBytes = await PresetAvatar.renderToPngBytes(selected, size: 512);
+      final tempDir = await getTemporaryDirectory();
+      final tempFile = File(
+        '${tempDir.path}/preset_${selected.id}_${DateTime.now().millisecondsSinceEpoch}.png',
+      );
+      await tempFile.writeAsBytes(pngBytes, flush: true);
+
+      final imageUrl = await _supabaseService.uploadBrushAvatar(
+        tempFile,
+        fircaId,
+      );
+
+      if (imageUrl != null) {
+        await _supabaseService.updateToothbrushAvatar(
+          targetBrushId,
+          imageUrl,
+        );
+
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Row(
+                children: [
+                  const Icon(Icons.check_circle, color: Colors.white),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text('${selected.label} avatarı kaydedildi!'),
+                  ),
+                ],
+              ),
+              backgroundColor: AppColors.greenSuccess,
+            ),
+          );
+          await _loadToothbrushes(keepBrushId: targetBrushId);
+          setState(() {
+            _imageFile = null;
+          });
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Hazır avatar kaydedilemedi: $e'),
+            backgroundColor: AppColors.redMissed,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isUploading = false);
+      }
+    }
+  }
+
+  Future<void> _openAvatarEditor() async {
+    if (_selectedBrush == null) return;
+    final targetId = _selectedBrush!.id;
+    final savedUrl = await Navigator.of(context).push<String>(
+      MaterialPageRoute(
+        builder: (_) => AvatarEditorScreen(targetBrush: _selectedBrush),
+      ),
+    );
+    if (savedUrl != null && mounted) {
+      await _loadToothbrushes(keepBrushId: targetId);
+      setState(() {
+        _imageFile = null;
+      });
+    }
+  }
+
   void _showImageSourceActionSheet(BuildContext context) {
     showModalBottomSheet(
       context: context,
-      builder: (BuildContext context) {
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (BuildContext sheetContext) {
         return SafeArea(
-          child: Wrap(
-            children: <Widget>[
-              ListTile(
-                leading: const Icon(Icons.photo_library),
-                title: const Text('Galeri'),
-                onTap: () {
-                  Navigator.of(context).pop();
-                  _pickImage(ImageSource.gallery);
-                },
-              ),
-              ListTile(
-                leading: const Icon(Icons.photo_camera),
-                title: const Text('Kamera'),
-                onTap: () {
-                  Navigator.of(context).pop();
-                  _pickImage(ImageSource.camera);
-                },
-              ),
-            ],
+          child: Padding(
+            padding: const EdgeInsets.only(top: 10, bottom: 8),
+            child: Wrap(
+              children: <Widget>[
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    margin: const EdgeInsets.only(bottom: 10),
+                    decoration: BoxDecoration(
+                      color: Theme.of(sheetContext).dividerColor,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+                ListTile(
+                  leading: const Icon(
+                    Icons.brush_rounded,
+                    color: Color(0xFFEC4899),
+                  ),
+                  title: const Text(
+                    'Kendi Avatarını Oluştur',
+                    style: TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  subtitle: const Text(
+                    'Yüz, saç, göz, kıyafet ve aksesuar tasarla',
+                    style: TextStyle(fontSize: 12),
+                  ),
+                  onTap: () {
+                    Navigator.of(sheetContext).pop();
+                    _openAvatarEditor();
+                  },
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(
+                    Icons.face_retouching_natural_rounded,
+                    color: AppColors.primary,
+                  ),
+                  title: const Text(
+                    'Hazır Avatar Seç',
+                    style: TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  subtitle: const Text(
+                    'Anne, baba ve çocuklar için 10 seçenek',
+                    style: TextStyle(fontSize: 12),
+                  ),
+                  onTap: () {
+                    Navigator.of(sheetContext).pop();
+                    _pickPresetAvatar();
+                  },
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.photo_library_rounded),
+                  title: const Text('Galeri'),
+                  onTap: () {
+                    Navigator.of(sheetContext).pop();
+                    _pickImage(ImageSource.gallery);
+                  },
+                ),
+                ListTile(
+                  leading: const Icon(Icons.photo_camera_rounded),
+                  title: const Text('Kamera'),
+                  onTap: () {
+                    Navigator.of(sheetContext).pop();
+                    _pickImage(ImageSource.camera);
+                  },
+                ),
+              ],
+            ),
           ),
         );
       },
@@ -536,14 +729,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
           ],
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 8),
         SizedBox(
-          height: 110,
+          height: 88,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             physics: const BouncingScrollPhysics(),
             itemCount: _toothbrushes.length,
-            separatorBuilder: (_, __) => const SizedBox(width: 14),
+            separatorBuilder: (_, __) => const SizedBox(width: 10),
             itemBuilder: (context, index) {
               final brush = _toothbrushes[index];
               final isSelected = _selectedBrush?.id == brush.id;
@@ -558,15 +751,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     });
                   }
                 },
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(14),
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 200),
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
                   decoration: BoxDecoration(
                     color: isSelected
                         ? AppColors.primary.withValues(alpha: isDark ? 0.25 : 0.08)
                         : Theme.of(context).cardColor,
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(14),
                     border: Border.all(
                       color: isSelected
                           ? AppColors.primary
@@ -577,7 +770,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         ? [
                             BoxShadow(
                               color: AppColors.primary.withValues(alpha: 0.2),
-                              blurRadius: 8,
+                              blurRadius: 6,
                               offset: const Offset(0, 2),
                             ),
                           ]
@@ -589,8 +782,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       Stack(
                         children: [
                           Container(
-                            width: 52,
-                            height: 52,
+                            width: 44,
+                            height: 44,
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
                               border: Border.all(
@@ -606,7 +799,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               color: isDark ? Colors.grey.shade800 : Colors.grey.shade200,
                             ),
                             child: (brush.avatar == null || brush.avatar!.isEmpty)
-                                ? const Icon(Icons.person, color: Colors.grey, size: 28)
+                                ? const Icon(Icons.person, color: Colors.grey, size: 24)
                                 : null,
                           ),
                           if (UserRoles.normalize(brush.role) != null)
@@ -631,23 +824,23 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                 ),
                                 child: const Icon(
                                   Icons.check,
-                                  size: 12,
+                                  size: 10,
                                   color: Colors.white,
                                 ),
                               ),
                             ),
                         ],
                       ),
-                      const SizedBox(height: 6),
+                      const SizedBox(height: 4),
                       SizedBox(
-                        width: 70,
+                        width: 64,
                         child: Text(
                           displayName,
                           textAlign: TextAlign.center,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            fontSize: 12,
+                            fontSize: 11.5,
                             fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
                             color: isSelected
                                 ? AppColors.primary
@@ -672,6 +865,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
     return Scaffold(
       body: SafeArea(
+        top: false,
         child: Column(
           children: [
             const AppBanner(
@@ -682,18 +876,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
               child: _isLoading && _toothbrushes.isEmpty
                   ? const Center(child: CircularProgressIndicator())
                   : SingleChildScrollView(
-                      padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 16.0),
+                      padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           _buildUserSelector(context),
-                          const SizedBox(height: 24),
+                          const SizedBox(height: 12),
                           if (_selectedBrush != null) ...[
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+                              padding: const EdgeInsets.all(14),
                               decoration: BoxDecoration(
                                 color: Theme.of(context).cardColor,
-                                borderRadius: BorderRadius.circular(20),
+                                borderRadius: BorderRadius.circular(18),
                                 border: Border.all(
                                   color: isDark ? Colors.grey.shade800 : Colors.grey.shade200,
                                 ),
@@ -706,218 +900,334 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                 ],
                               ),
                               child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: [
-                                  Row(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      Flexible(
-                                        child: Text(
-                                          _selectedBrush!.userName.isNotEmpty
-                                              ? _selectedBrush!.userName
-                                              : _selectedBrush!.fircaId,
-                                          style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                                                fontWeight: FontWeight.bold,
+                                  if (_imageFile != null) ...[
+                                    _buildAvatarCropper(context),
+                                    const SizedBox(height: 12),
+                                    Row(
+                                      children: [
+                                        Expanded(
+                                          child: OutlinedButton(
+                                            onPressed: _isUploading
+                                                ? null
+                                                : () {
+                                                    setState(() {
+                                                      _imageFile = null;
+                                                    });
+                                                  },
+                                            style: OutlinedButton.styleFrom(
+                                              minimumSize: const Size.fromHeight(44),
+                                              shape: RoundedRectangleBorder(
+                                                borderRadius: BorderRadius.circular(12),
                                               ),
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
+                                            ),
+                                            child: const Text('İptal'),
+                                          ),
                                         ),
-                                      ),
-                                      if (UserRoles.normalize(_selectedBrush!.role) != null) ...[
-                                        const SizedBox(width: 8),
-                                        UserRoleBadge(role: _selectedBrush!.role),
+                                        const SizedBox(width: 10),
+                                        Expanded(
+                                          flex: 2,
+                                          child: ElevatedButton(
+                                            onPressed: _isUploading ? null : _uploadAvatar,
+                                            style: ElevatedButton.styleFrom(
+                                              backgroundColor: AppColors.primary,
+                                              minimumSize: const Size.fromHeight(44),
+                                              shape: RoundedRectangleBorder(
+                                                borderRadius: BorderRadius.circular(12),
+                                              ),
+                                            ),
+                                            child: _isUploading
+                                                ? const SizedBox(
+                                                    height: 20,
+                                                    width: 20,
+                                                    child: CircularProgressIndicator(
+                                                      color: Colors.white,
+                                                      strokeWidth: 2,
+                                                    ),
+                                                  )
+                                                : const Text(
+                                                    'Avatarı Kaydet',
+                                                    style: TextStyle(
+                                                      fontSize: 14,
+                                                      fontWeight: FontWeight.bold,
+                                                      color: Colors.white,
+                                                    ),
+                                                  ),
+                                          ),
+                                        ),
                                       ],
-                                    ],
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    'Fırça ID: ${_selectedBrush!.fircaId}',
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
                                     ),
-                                  ),
-                                  const SizedBox(height: 16),
-                                  Align(
-                                    alignment: Alignment.centerLeft,
-                                    child: Text(
-                                      'Profil Rolü',
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w600,
-                                        color: isDark
-                                            ? AppColors.secondaryTextDark
-                                            : AppColors.secondaryTextLight,
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(height: 8),
-                                  UserRoleSelector(
-                                    selectedRole: _selectedBrush!.role,
-                                    onChanged: _updateSelectedUserRole,
-                                  ),
-                                  const SizedBox(height: 14),
-                                  Material(
-                                    color: isDark
-                                        ? AppColors.inputFillDark
-                                        : AppColors.inputFillLight,
-                                    clipBehavior: Clip.antiAlias,
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(14),
-                                      side: BorderSide(
-                                        color: isDark
-                                            ? AppColors.borderDark
-                                                .withValues(alpha: 0.5)
-                                            : AppColors.borderLight,
-                                      ),
-                                    ),
-                                    child: SwitchListTile(
-                                      dense: true,
-                                      contentPadding:
-                                          const EdgeInsets.symmetric(
-                                        horizontal: 12,
-                                        vertical: 2,
-                                      ),
-                                      secondary: Icon(
-                                        Icons.auto_awesome_rounded,
-                                        color: _selectedBrush!.showMascot
-                                            ? AppColors.primary
-                                            : (isDark
-                                                ? AppColors.secondaryTextDark
-                                                : AppColors.secondaryTextLight),
-                                        size: 20,
-                                      ),
-                                      title: const Text(
-                                        'Maskotu Göster',
-                                        style: TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                      ),
-                                      subtitle: Text(
-                                        'Aylık görünümde dijital diş maskotunu göster',
-                                        style: TextStyle(
-                                          fontSize: 11,
-                                          color: isDark
-                                              ? AppColors.secondaryTextDark
-                                              : AppColors.secondaryTextLight,
-                                        ),
-                                      ),
-                                      value: _selectedBrush!.showMascot,
-                                      onChanged: _updateSelectedUserShowMascot,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 20),
-                                  Center(
-                                    child: _imageFile != null
-                                        ? _buildAvatarCropper(context)
-                                        : Column(
+                                  ] else ...[
+                                    // Kompakt yatay profil başlığı + avatar
+                                    Row(
+                                      children: [
+                                        GestureDetector(
+                                          onTap: () => _showImageSourceActionSheet(context),
+                                          child: Stack(
                                             children: [
-                                              GestureDetector(
-                                                onTap: () => _showImageSourceActionSheet(context),
-                                                child: Stack(
-                                                  children: [
-                                                    Container(
-                                                      width: 150,
-                                                      height: 150,
-                                                      decoration: BoxDecoration(
-                                                        shape: BoxShape.circle,
-                                                        color: isDark ? Colors.grey.shade800 : Colors.grey.shade200,
-                                                        border: Border.all(color: AppColors.primary, width: 3),
-                                                        image: _selectedBrush!.avatar != null && _selectedBrush!.avatar!.isNotEmpty
-                                                            ? DecorationImage(
-                                                                image: NetworkImage(_selectedBrush!.avatar!),
-                                                                fit: BoxFit.cover,
-                                                              )
-                                                            : null,
-                                                      ),
-                                                      child: (_selectedBrush!.avatar == null || _selectedBrush!.avatar!.isEmpty)
-                                                          ? Icon(Icons.person, size: 75, color: Colors.grey.shade400)
-                                                          : null,
-                                                    ),
-                                                    Positioned(
-                                                      bottom: 0,
-                                                      right: 0,
-                                                      child: Container(
-                                                        padding: const EdgeInsets.all(10),
-                                                        decoration: BoxDecoration(
-                                                          color: AppColors.primary,
-                                                          shape: BoxShape.circle,
-                                                          border: Border.all(color: Colors.white, width: 3),
-                                                          boxShadow: [
-                                                            BoxShadow(
-                                                              color: Colors.black.withValues(alpha: 0.2),
-                                                              blurRadius: 6,
-                                                              offset: const Offset(0, 2),
-                                                            ),
-                                                          ],
-                                                        ),
-                                                        child: const Icon(
-                                                          Icons.camera_alt,
-                                                          color: Colors.white,
-                                                          size: 20,
-                                                        ),
-                                                      ),
-                                                    ),
-                                                  ],
+                                              Container(
+                                                width: 82,
+                                                height: 82,
+                                                decoration: BoxDecoration(
+                                                  shape: BoxShape.circle,
+                                                  color: isDark ? Colors.grey.shade800 : Colors.grey.shade200,
+                                                  border: Border.all(color: AppColors.primary, width: 2.5),
+                                                  image: _selectedBrush!.avatar != null && _selectedBrush!.avatar!.isNotEmpty
+                                                      ? DecorationImage(
+                                                          image: NetworkImage(_selectedBrush!.avatar!),
+                                                          fit: BoxFit.cover,
+                                                        )
+                                                      : null,
                                                 ),
+                                                child: (_selectedBrush!.avatar == null || _selectedBrush!.avatar!.isEmpty)
+                                                    ? Icon(Icons.person, size: 42, color: Colors.grey.shade400)
+                                                    : null,
                                               ),
-                                              const SizedBox(height: 14),
-                                              OutlinedButton.icon(
-                                                onPressed: () => _showImageSourceActionSheet(context),
-                                                icon: const Icon(Icons.photo_camera, size: 18),
-                                                label: const Text('Fotoğrafı Değiştir'),
-                                                style: OutlinedButton.styleFrom(
-                                                  foregroundColor: AppColors.primary,
-                                                  side: const BorderSide(color: AppColors.primary),
-                                                  shape: RoundedRectangleBorder(
-                                                    borderRadius: BorderRadius.circular(12),
+                                              Positioned(
+                                                bottom: 0,
+                                                right: 0,
+                                                child: Container(
+                                                  padding: const EdgeInsets.all(6),
+                                                  decoration: BoxDecoration(
+                                                    color: AppColors.primary,
+                                                    shape: BoxShape.circle,
+                                                    border: Border.all(color: Colors.white, width: 2),
+                                                  ),
+                                                  child: const Icon(
+                                                    Icons.camera_alt,
+                                                    color: Colors.white,
+                                                    size: 14,
                                                   ),
                                                 ),
                                               ),
                                             ],
                                           ),
-                                  ),
-                                  if (_imageFile != null) ...[
-                                    const SizedBox(height: 24),
-                                    ElevatedButton(
-                                      onPressed: _isUploading ? null : _uploadAvatar,
-                                      style: ElevatedButton.styleFrom(
-                                        backgroundColor: AppColors.primary,
-                                        minimumSize: const Size.fromHeight(50),
-                                        shape: RoundedRectangleBorder(
-                                          borderRadius: BorderRadius.circular(12),
                                         ),
-                                      ),
-                                      child: _isUploading
-                                          ? const SizedBox(
-                                              height: 24,
-                                              width: 24,
-                                              child: CircularProgressIndicator(
-                                                color: Colors.white,
-                                                strokeWidth: 2,
+                                        const SizedBox(width: 14),
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                            children: [
+                                              Row(
+                                                children: [
+                                                  Flexible(
+                                                    child: Text(
+                                                      _selectedBrush!.userName.isNotEmpty
+                                                          ? _selectedBrush!.userName
+                                                          : _selectedBrush!.fircaId,
+                                                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                                                            fontWeight: FontWeight.bold,
+                                                          ),
+                                                      maxLines: 1,
+                                                      overflow: TextOverflow.ellipsis,
+                                                    ),
+                                                  ),
+                                                  if (UserRoles.normalize(_selectedBrush!.role) != null) ...[
+                                                    const SizedBox(width: 6),
+                                                    UserRoleBadge(
+                                                      role: _selectedBrush!.role,
+                                                      compact: true,
+                                                    ),
+                                                  ],
+                                                ],
                                               ),
-                                            )
-                                          : const Text(
-                                              'Avatarı Kaydet',
-                                              style: TextStyle(
-                                                fontSize: 16,
-                                                fontWeight: FontWeight.bold,
-                                                color: Colors.white,
+                                              const SizedBox(height: 2),
+                                              Text(
+                                                'Fırça ID: ${_selectedBrush!.fircaId}',
+                                                style: TextStyle(
+                                                  fontSize: 11.5,
+                                                  color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
+                                                ),
                                               ),
-                                            ),
-                                    ),
-                                    const SizedBox(height: 8),
-                                    TextButton(
-                                      onPressed: _isUploading
-                                          ? null
-                                          : () {
-                                              setState(() {
-                                                _imageFile = null;
-                                              });
-                                            },
-                                      child: const Text('İptal'),
+                                              const SizedBox(height: 8),
+                                              SizedBox(
+                                                height: 32,
+                                                child: OutlinedButton.icon(
+                                                  onPressed: () => _showImageSourceActionSheet(context),
+                                                  icon: const Icon(Icons.photo_camera, size: 15),
+                                                  label: const Text(
+                                                    'Fotoğrafı Değiştir',
+                                                    style: TextStyle(fontSize: 12),
+                                                  ),
+                                                  style: OutlinedButton.styleFrom(
+                                                    foregroundColor: AppColors.primary,
+                                                    side: const BorderSide(color: AppColors.primary),
+                                                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                                                    shape: RoundedRectangleBorder(
+                                                      borderRadius: BorderRadius.circular(10),
+                                                    ),
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ],
                                     ),
                                   ],
+                                  Divider(
+                                    height: 22,
+                                    color: isDark
+                                        ? AppColors.borderDark.withValues(alpha: 0.45)
+                                        : AppColors.borderLight,
+                                  ),
+                                  Text(
+                                    'Profil Rolü',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                      color: isDark
+                                          ? AppColors.secondaryTextDark
+                                          : AppColors.secondaryTextLight,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 6),
+                                  UserRoleSelector(
+                                    selectedRole: _selectedBrush!.role,
+                                    onChanged: _updateSelectedUserRole,
+                                  ),
+                                  const SizedBox(height: 12),
+                                  // Maskot ayarları (tek kompakt kutu)
+                                  Builder(
+                                    builder: (context) {
+                                      final mascot = context
+                                          .watch<MascotProvider>()
+                                          .getMascotForBrush(
+                                              _selectedBrush!.fircaId);
+                                      return Material(
+                                        color: isDark
+                                            ? AppColors.inputFillDark
+                                            : AppColors.inputFillLight,
+                                        clipBehavior: Clip.antiAlias,
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius:
+                                              BorderRadius.circular(14),
+                                          side: BorderSide(
+                                            color: isDark
+                                                ? AppColors.borderDark
+                                                    .withValues(alpha: 0.5)
+                                                : AppColors.borderLight,
+                                          ),
+                                        ),
+                                        child: Column(
+                                          children: [
+                                            SwitchListTile(
+                                              dense: true,
+                                              visualDensity:
+                                                  VisualDensity.compact,
+                                              contentPadding:
+                                                  const EdgeInsets.symmetric(
+                                                horizontal: 12,
+                                                vertical: 0,
+                                              ),
+                                              secondary: Icon(
+                                                Icons.auto_awesome_rounded,
+                                                color:
+                                                    _selectedBrush!.showMascot
+                                                        ? AppColors.primary
+                                                        : (isDark
+                                                            ? AppColors
+                                                                .secondaryTextDark
+                                                            : AppColors
+                                                                .secondaryTextLight),
+                                                size: 19,
+                                              ),
+                                              title: const Text(
+                                                'Maskotu Göster',
+                                                style: TextStyle(
+                                                  fontSize: 13,
+                                                  fontWeight: FontWeight.w600,
+                                                ),
+                                              ),
+                                              subtitle: Text(
+                                                'Aylık görünümde maskotu göster',
+                                                style: TextStyle(
+                                                  fontSize: 11,
+                                                  color: isDark
+                                                      ? AppColors
+                                                          .secondaryTextDark
+                                                      : AppColors
+                                                          .secondaryTextLight,
+                                                ),
+                                              ),
+                                              value: _selectedBrush!.showMascot,
+                                              onChanged:
+                                                  _updateSelectedUserShowMascot,
+                                            ),
+                                            Divider(
+                                              height: 1,
+                                              indent: 12,
+                                              endIndent: 12,
+                                              color: isDark
+                                                  ? AppColors.borderDark
+                                                      .withValues(alpha: 0.5)
+                                                  : AppColors.borderLight,
+                                            ),
+                                            ListTile(
+                                              dense: true,
+                                              visualDensity:
+                                                  VisualDensity.compact,
+                                              contentPadding:
+                                                  const EdgeInsets.symmetric(
+                                                horizontal: 12,
+                                                vertical: 0,
+                                              ),
+                                              leading: const Icon(
+                                                Icons.restart_alt_rounded,
+                                                color: AppColors.redMissed,
+                                                size: 19,
+                                              ),
+                                              title: const Text(
+                                                'Seviyeyi Sıfırla',
+                                                style: TextStyle(
+                                                  fontSize: 13,
+                                                  fontWeight: FontWeight.w600,
+                                                ),
+                                              ),
+                                              subtitle: Text(
+                                                'Seviye ${mascot.level} • ${mascot.xp} XP',
+                                                style: TextStyle(
+                                                  fontSize: 11,
+                                                  color: isDark
+                                                      ? AppColors
+                                                          .secondaryTextDark
+                                                      : AppColors
+                                                          .secondaryTextLight,
+                                                ),
+                                              ),
+                                              trailing: TextButton(
+                                                onPressed:
+                                                    _confirmResetSelectedUserLevel,
+                                                style: TextButton.styleFrom(
+                                                  foregroundColor:
+                                                      AppColors.redMissed,
+                                                  padding: const EdgeInsets
+                                                      .symmetric(
+                                                    horizontal: 10,
+                                                    vertical: 4,
+                                                  ),
+                                                  minimumSize: Size.zero,
+                                                  tapTargetSize:
+                                                      MaterialTapTargetSize
+                                                          .shrinkWrap,
+                                                ),
+                                                child: const Text(
+                                                  'Sıfırla',
+                                                  style: TextStyle(
+                                                    fontSize: 12,
+                                                    fontWeight: FontWeight.bold,
+                                                  ),
+                                                ),
+                                              ),
+                                              onTap:
+                                                  _confirmResetSelectedUserLevel,
+                                            ),
+                                          ],
+                                        ),
+                                      );
+                                    },
+                                  ),
                                 ],
                               ),
                             ),

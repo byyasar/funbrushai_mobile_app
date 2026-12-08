@@ -8,8 +8,10 @@ import '../../data/models/dental_appointment.dart';
 import '../../data/models/toothbrush.dart';
 import '../../data/services/supabase_service.dart';
 import '../widgets/app_banner.dart';
+import '../widgets/app_state_view.dart';
 import '../widgets/toothbrush_lifespan_card.dart';
 import 'dental_appointments_screen.dart';
+import 'device_settings_screen.dart';
 import 'social_accountability_screen.dart';
 import 'family_leaderboard_screen.dart';
 import '../widgets/app_drawer.dart';
@@ -26,6 +28,7 @@ class _HomeScreenState extends State<HomeScreen> {
   List<Toothbrush> _toothbrushes = [];
   DentalAppointment? _nextAppointment;
   bool _isLoading = true;
+  String? _loadError;
   bool _kvkkDialogShown = false;
 
   @override
@@ -123,7 +126,10 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _loadToothbrushes() async {
     if (mounted) {
-      setState(() => _isLoading = true);
+      setState(() {
+        _isLoading = true;
+        _loadError = null;
+      });
     }
     try {
       final brushes = await SupabaseService().getAllToothbrushes();
@@ -134,15 +140,20 @@ class _HomeScreenState extends State<HomeScreen> {
           _toothbrushes = brushes;
           _nextAppointment = nextApt;
           _isLoading = false;
+          _loadError = null;
         });
       }
     } catch (e) {
       if (mounted) {
         setState(() {
           _isLoading = false;
+          _loadError = 'Kullanıcı ve fırça bilgileri yüklenemedi.';
         });
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error loading toothbrushes: $e')),
+          const SnackBar(
+            content: Text('Veriler yüklenirken bir sorun oluştu. Lütfen bağlantınızı kontrol edin.'),
+            backgroundColor: AppColors.redMissed,
+          ),
         );
       }
     }
@@ -152,37 +163,64 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       key: _scaffoldKey,
+      extendBody: true,
+      resizeToAvoidBottomInset: false,
       drawer: AppDrawer(
         onRefreshNeeded: _loadToothbrushes,
       ),
-      body: SafeArea(
-        child: Column(
-          children: [
-            AppBanner(
-              onMenuPressed: () {
-                _scaffoldKey.currentState?.openDrawer();
-              },
-            ),
-            Expanded(
+      body: Column(
+        children: [
+          AppBanner(
+            onMenuPressed: () {
+              _scaffoldKey.currentState?.openDrawer();
+            },
+          ),
+          Expanded(
+            child: MediaQuery.removePadding(
+              context: context,
+              removeTop: true,
+              removeBottom: true,
               child: RefreshIndicator(
                 onRefresh: _loadToothbrushes,
-                child: SingleChildScrollView(
+                child: ListView(
                   physics: const AlwaysScrollableScrollPhysics(),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 12.0),
-                    child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
+                  padding: const EdgeInsets.fromLTRB(16.0, 10.0, 16.0, 18.0),
+                  children: [
                       // Üst Bölüm: Kullanıcılar ve Diş Fırçaları Durumları
                       if (_isLoading)
                         const SizedBox(
-                          height: 100,
+                          height: 120,
                           child: Center(child: CircularProgressIndicator()),
                         )
-                      else if (_toothbrushes.isNotEmpty) ...[
+                      else if (_loadError != null && _toothbrushes.isEmpty)
+                        AppStateView.error(
+                          title: 'Bağlantı Kurulamadı',
+                          message: _loadError,
+                          onRetry: _loadToothbrushes,
+                          compact: true,
+                        )
+                      else ...[
                         Builder(
                           builder: (context) {
                             final activeBrushes = _toothbrushes.where((b) => b.isActive).toList();
+                            if (activeBrushes.isEmpty) {
+                              return AppStateView.empty(
+                                icon: Icons.people_outline_rounded,
+                                title: 'Aktif kullanıcı bulunamadı',
+                                message: 'Cihaz ayarlarından kullanıcı ekleyebilir veya mevcut kullanıcıları aktif edebilirsiniz.',
+                                actionLabel: 'Cihaz Ayarları',
+                                actionIcon: Icons.settings_input_composite_rounded,
+                                compact: true,
+                                onAction: () async {
+                                  await Navigator.of(context).push(
+                                    MaterialPageRoute(
+                                      builder: (_) => const DeviceSettingsScreen(),
+                                    ),
+                                  );
+                                  _loadToothbrushes();
+                                },
+                              );
+                            }
                             return Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
@@ -194,18 +232,18 @@ class _HomeScreenState extends State<HomeScreen> {
                                   color: const Color(0xFF2563EB),
                                   count: activeBrushes.length,
                                 ),
-                                const SizedBox(height: 12),
+                                const SizedBox(height: 10),
                                 _buildToothbrushGrid(activeBrushes),
                               ],
                             );
                           },
                         ),
                       ],
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 14),
 
                       // Alt Bölüm: Navigasyon Kartları
-                      SizedBox(
-                        height: 74,
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: 74),
                         child: _buildNavigationCard(
                           context,
                           title: 'Diş Randevularım',
@@ -225,14 +263,14 @@ class _HomeScreenState extends State<HomeScreen> {
                           },
                         ),
                       ),
-                      const SizedBox(height: 12),
-                      SizedBox(
-                        height: 74,
+                      const SizedBox(height: 10),
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: 74),
                         child: _buildNavigationCard(
                           context,
                           title: 'Sorumluluk Duvarı',
-                          subtitle: 'Fırçalama fotoğrafları ve geçmiş',
-                          icon: Icons.photo_library_rounded,
+                          subtitle: 'Son 7 günlük fırçalama takibi',
+                          icon: Icons.fact_check_rounded,
                           color: const Color(0xFF7C3AED),
                           onTap: () {
                             Navigator.of(context).push(
@@ -243,9 +281,9 @@ class _HomeScreenState extends State<HomeScreen> {
                           },
                         ),
                       ),
-                      const SizedBox(height: 12),
-                      SizedBox(
-                        height: 74,
+                      const SizedBox(height: 10),
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: 74),
                         child: _buildNavigationCard(
                           context,
                           title: 'Aile Skor Tablosu',
@@ -261,15 +299,13 @@ class _HomeScreenState extends State<HomeScreen> {
                           },
                         ),
                       ),
-                      const SizedBox(height: 16),
-                    ],
-                  ),
+                      const SizedBox(height: 10),
+                  ],
                 ),
               ),
             ),
           ),
-          ],
-        ),
+        ],
       ),
     );
   }
@@ -509,91 +545,39 @@ class _HomeScreenState extends State<HomeScreen> {
       return const SizedBox.shrink();
     }
 
-    if (brushes.length == 4) {
-      // Aile 4 kişi olduğunda 2x2 düzeni
-      final row1 = brushes.take(2).toList();
-      final row2 = brushes.skip(2).take(2).toList();
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final maxWidth = constraints.maxWidth;
+        const double spacing = 10;
+        final int columns;
+        if (brushes.length == 1) {
+          columns = 1;
+        } else if (brushes.length == 2 || brushes.length == 4) {
+          columns = 2;
+        } else {
+          columns = maxWidth < 330 ? 2 : 3;
+        }
 
-      return Column(
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: row1.map((brush) {
-              return Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 6.0),
-                child: ToothbrushLifespanCard(
-                  toothbrush: brush,
-                  width: 155,
-                ),
-              );
-            }).toList(),
-          ),
-          const SizedBox(height: 10),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: row2.map((brush) {
-              return Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 6.0),
-                child: ToothbrushLifespanCard(
-                  toothbrush: brush,
-                  width: 155,
-                ),
-              );
-            }).toList(),
-          ),
-        ],
-      );
-    } else if (brushes.length <= 3) {
-      // 1, 2 veya 3 kişi tek satır
-      final cardWidth = brushes.length == 3 ? 106.0 : (brushes.length == 2 ? 155.0 : 180.0);
-      return Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: brushes.map((brush) {
-          return Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 5.0),
-            child: ToothbrushLifespanCard(
-              toothbrush: brush,
-              width: cardWidth,
-            ),
-          );
-        }).toList(),
-      );
-    } else {
-      // 5 veya daha fazla fırça: 3 + 2 düzeni
-      final row1 = brushes.take(3).toList();
-      final row2 = brushes.skip(3).take(3).toList();
+        final double rawItemWidth =
+            (maxWidth - spacing * (columns - 1)) / columns;
+        final double itemWidth = brushes.length == 1
+            ? rawItemWidth.clamp(140.0, 210.0)
+            : rawItemWidth;
 
-      return Column(
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: row1.map((brush) {
-              return Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4.0),
-                child: ToothbrushLifespanCard(
-                  toothbrush: brush,
-                  width: 106,
-                ),
+        return Center(
+          child: Wrap(
+            alignment: WrapAlignment.center,
+            spacing: spacing,
+            runSpacing: spacing,
+            children: brushes.map((brush) {
+              return ToothbrushLifespanCard(
+                toothbrush: brush,
+                width: itemWidth,
               );
             }).toList(),
           ),
-          if (row2.isNotEmpty) ...[
-            const SizedBox(height: 10),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: row2.map((brush) {
-                return Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 4.0),
-                  child: ToothbrushLifespanCard(
-                    toothbrush: brush,
-                    width: 106,
-                  ),
-                );
-              }).toList(),
-            ),
-          ],
-        ],
-      );
-    }
+        );
+      },
+    );
   }
 }

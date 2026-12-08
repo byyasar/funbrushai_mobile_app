@@ -168,7 +168,7 @@ class _DentalAppointmentDetailScreenState
     setState(() => _isGeneratingPdf = true);
     try {
       int totalBrushings30d = 0;
-      int avgDurationSec = 0;
+      String lastBrushingTimeStr = '-';
       int activeDays = 0;
 
       if (_appointment.brushId != null && _appointment.brushId!.isNotEmpty) {
@@ -179,9 +179,9 @@ class _DentalAppointmentDetailScreenState
             records.where((r) => r.createdAt.isAfter(cutoff)).toList();
         totalBrushings30d = recent.length;
         if (recent.isNotEmpty) {
-          final totalDur =
-              recent.fold<int>(0, (sum, r) => sum + r.durationSeconds);
-          avgDurationSec = (totalDur / recent.length).round();
+          recent.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+          lastBrushingTimeStr =
+              DateFormat('dd.MM HH:mm').format(recent.first.createdAt.toLocal());
           final uniqueDays = recent
               .map((r) =>
                   '${r.createdAt.year}-${r.createdAt.month}-${r.createdAt.day}')
@@ -276,7 +276,7 @@ class _DentalAppointmentDetailScreenState
                     children: [
                       _pdfMetricBox('Toplam Fircalama', '$totalBrushings30d kez'),
                       _pdfMetricBox('Aktif Gun', '$activeDays / 30 gun'),
-                      _pdfMetricBox('Ort. Sure', '$avgDurationSec sn'),
+                      _pdfMetricBox('Son Fircalama', lastBrushingTimeStr),
                     ],
                   ),
                 ],
@@ -352,6 +352,7 @@ class _DentalAppointmentDetailScreenState
       },
       child: Scaffold(
         body: SafeArea(
+          top: false,
           child: Column(
             children: [
               AppBanner(

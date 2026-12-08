@@ -3,21 +3,25 @@ import '../../core/constants/app_colors.dart';
 import '../../data/models/brushing_record.dart';
 import '../../data/models/social_user.dart';
 import '../../data/services/supabase_service.dart';
-import 'friend_history_screen.dart';
-
 import '../widgets/app_banner.dart';
+import '../widgets/app_state_view.dart';
 import '../widgets/user_role_badge.dart';
+import 'friend_history_screen.dart';
 
 class SocialAccountabilityScreen extends StatefulWidget {
   const SocialAccountabilityScreen({super.key});
 
   @override
-  State<SocialAccountabilityScreen> createState() => _SocialAccountabilityScreenState();
+  State<SocialAccountabilityScreen> createState() =>
+      _SocialAccountabilityScreenState();
 }
 
-class _SocialAccountabilityScreenState extends State<SocialAccountabilityScreen> {
+class _SocialAccountabilityScreenState
+    extends State<SocialAccountabilityScreen> {
   List<SocialUser> _users = [];
+  Map<String, List<BrushingRecord>> _recordsByBrushId = {};
   bool _isLoading = true;
+  String? _errorMessage;
 
   @override
   void initState() {
@@ -26,12 +30,40 @@ class _SocialAccountabilityScreenState extends State<SocialAccountabilityScreen>
   }
 
   Future<void> _fetchUsers() async {
-    final users = await SupabaseService().getSocialUsers();
     if (mounted) {
       setState(() {
-        _users = users;
-        _isLoading = false;
+        _isLoading = true;
+        _errorMessage = null;
       });
+    }
+    try {
+      final service = SupabaseService();
+      final users = await service.getSocialUsers();
+      final recordsEntries = await Future.wait(
+        users.map((u) async {
+          try {
+            final recs = await service.getLast7DaysRecords(u.brushId);
+            return MapEntry(u.brushId, recs);
+          } catch (_) {
+            return MapEntry(u.brushId, <BrushingRecord>[]);
+          }
+        }),
+      );
+      if (mounted) {
+        setState(() {
+          _users = users;
+          _recordsByBrushId = Map.fromEntries(recordsEntries);
+          _isLoading = false;
+          _errorMessage = null;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+          _errorMessage = 'Fırçalama geçmişi yüklenemedi.';
+        });
+      }
     }
   }
 
@@ -39,255 +71,295 @@ class _SocialAccountabilityScreenState extends State<SocialAccountabilityScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       body: SafeArea(
+        top: false,
         child: Column(
           children: [
-            AppBanner(
+            const AppBanner(
               title: 'Sorumluluk Duvarı',
+              subtitle: 'Son 7 günlük fırçalama takibi',
               showBackButton: true,
             ),
             Expanded(
               child: _isLoading
                   ? const Center(child: CircularProgressIndicator())
-                  : _buildUserGrid(),
+                  : _errorMessage != null && _users.isEmpty
+                      ? AppStateView.error(
+                          message: _errorMessage,
+                          onRetry: _fetchUsers,
+                        )
+                      : _users.isEmpty
+                          ? AppStateView.empty(
+                              icon: Icons.fact_check_outlined,
+                              title: 'Henüz kullanıcı bulunamadı',
+                              message:
+                                  'Aktif diş fırçaları eklendiğinde son 7 günlük takip burada görünür.',
+                              actionLabel: 'Yenile',
+                              onAction: _fetchUsers,
+                            )
+                          : RefreshIndicator(
+                              onRefresh: _fetchUsers,
+                              child: ListView.separated(
+                                physics: const AlwaysScrollableScrollPhysics(),
+                                padding: const EdgeInsets.all(16),
+                                itemCount: _users.length,
+                                separatorBuilder: (_, __) =>
+                                    const SizedBox(height: 14),
+                                itemBuilder: (context, index) {
+                                  return _buildUserCard(_users[index]);
+                                },
+                              ),
+                            ),
             ),
           ],
         ),
       ),
-    );
-  }
-
-  Widget _buildUserGrid() {
-    return GridView.builder(
-      padding: const EdgeInsets.all(16),
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 1, // Mobile first, maybe 2 for tablet but 1 is safe for detailed cards
-        mainAxisSpacing: 16,
-        childAspectRatio: 2, // Adjust based on card content
-      ),
-      itemCount: _users.length,
-      itemBuilder: (context, index) {
-        return _buildUserCard(_users[index]);
-      },
     );
   }
 
   Widget _buildUserCard(SocialUser user) {
-    return GestureDetector(
-      onTap: () {
-        Navigator.of(context).push(
-          MaterialPageRoute(
-            builder: (_) => FriendHistoryScreen(
-              user: user,
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final mutedColor =
+        isDark ? AppColors.secondaryTextDark : AppColors.secondaryTextLight;
+    final records = _recordsByBrushId[user.brushId] ?? const [];
+
+    return Material(
+      color: Theme.of(context).cardColor,
+      borderRadius: BorderRadius.circular(20),
+      elevation: 0,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: () {
+          Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) => FriendHistoryScreen(user: user),
             ),
+          );
+        },
+        child: Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: isDark
+                  ? AppColors.borderDark.withValues(alpha: 0.45)
+                  : AppColors.borderLight,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: isDark ? 0.22 : 0.05),
+                blurRadius: 10,
+                offset: const Offset(0, 4),
+              ),
+            ],
           ),
-        );
-      },
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        decoration: BoxDecoration(
-          color: Theme.of(context).cardColor,
-          borderRadius: BorderRadius.circular(16),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.05),
-              blurRadius: 10,
-              offset: const Offset(0, 4),
-            ),
-          ],
-        ),
-        child: Column(
-          children: [
-            Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(2), // Border width
-                  decoration: BoxDecoration(
-                    color: AppColors.primary,
-                    shape: BoxShape.circle,
-                  ),
-                  child: CircleAvatar(
-                    radius: 20,
-                    backgroundColor: Colors.grey.shade200,
-                    backgroundImage: user.avatarUrl.isNotEmpty
-                        ? NetworkImage(user.avatarUrl)
-                        : null,
-                    child: user.avatarUrl.isEmpty
-                        ? Text(
-                            user.name.isNotEmpty ? user.name[0].toUpperCase() : '?',
-                            style: const TextStyle(
-                              fontWeight: FontWeight.bold,
-                              color: AppColors.primary,
-                            ),
-                          )
-                        : null,
-                    onBackgroundImageError: user.avatarUrl.isNotEmpty
-                        ? (_, __) {
-                            // Handle error silently, child will be shown
-                          }
-                        : null,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Flexible(
-                            child: Text(
-                              user.name,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(2),
+                    decoration: const BoxDecoration(
+                      color: AppColors.primary,
+                      shape: BoxShape.circle,
+                    ),
+                    child: CircleAvatar(
+                      radius: 20,
+                      backgroundColor: isDark
+                          ? AppColors.cardDark
+                          : Colors.grey.shade200,
+                      backgroundImage: user.avatarUrl.isNotEmpty
+                          ? NetworkImage(user.avatarUrl)
+                          : null,
+                      onBackgroundImageError:
+                          user.avatarUrl.isNotEmpty ? (_, __) {} : null,
+                      child: user.avatarUrl.isEmpty
+                          ? Text(
+                              user.name.isNotEmpty
+                                  ? user.name[0].toUpperCase()
+                                  : '?',
                               style: const TextStyle(
-                                fontSize: 16,
                                 fontWeight: FontWeight.bold,
+                                color: AppColors.primary,
+                              ),
+                            )
+                          : null,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Flexible(
+                              child: Text(
+                                user.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.bold,
+                                ),
                               ),
                             ),
-                          ),
-                          if (UserRoles.normalize(user.role) != null) ...[
-                            const SizedBox(width: 8),
-                            UserRoleBadge(role: user.role, compact: true),
+                            if (UserRoles.normalize(user.role) != null) ...[
+                              const SizedBox(width: 8),
+                              UserRoleBadge(role: user.role, compact: true),
+                            ],
                           ],
-                        ],
-                      ),
-                      Text(
-                        'Son 7 gün',
-                        style: TextStyle(
-                          color: AppColors.secondaryTextLight,
-                          fontSize: 12,
                         ),
-                      ),
-                    ],
+                        const SizedBox(height: 2),
+                        Text(
+                          'Son 7 gün',
+                          style: TextStyle(
+                            color: mutedColor,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-                const SizedBox(width: 8),
-                IconButton(
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(),
-                  onPressed: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => FriendHistoryScreen(
-                          user: user,
-                        ),
-                      ),
-                    );
-                  },
-                  icon: const Icon(Icons.calendar_month, color: AppColors.primary, size: 20),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            _buildMiniCalendar(user),
-          ],
+                  const SizedBox(width: 8),
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: AppColors.primary.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: const Icon(
+                      Icons.calendar_month_rounded,
+                      color: AppColors.primary,
+                      size: 20,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              _buildMiniCalendar(records, mutedColor),
+            ],
+          ),
         ),
       ),
     );
   }
 
-  Widget _buildMiniCalendar(SocialUser user) {
-    return FutureBuilder<List<BrushingRecord>>(
-      future: SupabaseService().getLast7DaysRecords(user.brushId),
-      builder: (context, snapshot) {
-        if (!snapshot.hasData) {
-          return const SizedBox(
-            height: 50,
-            child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
-          );
-        }
+  Widget _buildMiniCalendar(List<BrushingRecord> records, Color mutedColor) {
+    final now = DateTime.now();
+    final last7Days = List.generate(7, (index) {
+      return now.subtract(Duration(days: 6 - index));
+    });
+    final days = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
 
-        final records = snapshot.data!;
-        final now = DateTime.now();
-        // Generate last 7 days including today
-        final last7Days = List.generate(7, (index) {
-          return now.subtract(Duration(days: 6 - index));
-        });
+    return Column(
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: last7Days.map((date) {
+            final dayName = days[date.weekday - 1];
+            return Expanded(
+              child: Center(
+                child: Text(
+                  dayName,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                    color: mutedColor,
+                  ),
+                ),
+              ),
+            );
+          }).toList(),
+        ),
+        const SizedBox(height: 8),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: last7Days.map((date) {
+            final dayCount = records.where((r) {
+              final rDate = r.createdAt.toLocal();
+              return rDate.year == date.year &&
+                  rDate.month == date.month &&
+                  rDate.day == date.day;
+            }).length;
 
-        final days = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
+            final isPast =
+                date.isBefore(DateTime(now.year, now.month, now.day));
 
-        return Column(
+            Color bgColor;
+            Color iconColor;
+            IconData? icon;
+
+            if (dayCount >= 2) {
+              bgColor = AppColors.greenSuccess.withValues(alpha: 0.18);
+              iconColor = AppColors.greenSuccess;
+              icon = Icons.check_circle_rounded;
+            } else if (dayCount == 1) {
+              bgColor = AppColors.amberAccent.withValues(alpha: 0.18);
+              iconColor = AppColors.amberAccent;
+              icon = Icons.star_half_rounded;
+            } else if (isPast) {
+              bgColor = AppColors.redMissed.withValues(alpha: 0.18);
+              iconColor = AppColors.redMissed;
+              icon = Icons.cancel_rounded;
+            } else {
+              bgColor = Colors.grey.withValues(alpha: 0.18);
+              iconColor = Colors.transparent;
+              icon = null;
+            }
+
+            return Expanded(
+              child: AspectRatio(
+                aspectRatio: 1,
+                child: Container(
+                  margin: const EdgeInsets.symmetric(horizontal: 2.5),
+                  decoration: BoxDecoration(
+                    color: bgColor,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: icon != null
+                      ? Icon(
+                          icon,
+                          color: iconColor,
+                          size: 18,
+                        )
+                      : null,
+                ),
+              ),
+            );
+          }).toList(),
+        ),
+        const SizedBox(height: 8),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.end,
           children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: last7Days.map((date) {
-                // weekday is 1-7 (Mon-Sun), array index 0-6
-                final dayName = days[date.weekday - 1];
-                return Expanded(
-                  child: Center(
-                    child: Text(
-                      dayName,
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: AppColors.secondaryTextLight,
-                      ),
-                    ),
-                  ),
-                );
-              }).toList(),
+            const Icon(
+              Icons.check_circle_rounded,
+              size: 12,
+              color: AppColors.greenSuccess,
             ),
-            const SizedBox(height: 8),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: last7Days.map((date) {
-                // Check if there is a record for this date
-                // Simple check: match year, month, day
-                final hasRecord = records.any((r) {
-                  final rDate = r.createdAt.toLocal();
-                  return rDate.year == date.year && 
-                         rDate.month == date.month && 
-                         rDate.day == date.day;
-                });
-
-                // Logic: 
-                // - If hasRecord -> Success (Green check)
-                // - If no record AND date is in the past -> Missed (Red cancel)
-                // - If no record AND date is today -> Neutral/Pending (Grey)
-                
-                // Note: "date is in the past" means strictly before today's start of day
-                final isPast = date.isBefore(DateTime(now.year, now.month, now.day));
-
-                Color bgColor;
-                Color iconColor;
-                IconData icon;
-
-                if (hasRecord) {
-                  bgColor = AppColors.greenSuccess.withOpacity(0.2);
-                  iconColor = AppColors.greenSuccess;
-                  icon = Icons.check_circle;
-                } else if (isPast) {
-                  bgColor = AppColors.redMissed.withOpacity(0.2);
-                  iconColor = AppColors.redMissed;
-                  icon = Icons.cancel;
-                } else {
-                  // Today or future (though we only generate up to today)
-                  bgColor = Colors.grey.withOpacity(0.2);
-                  iconColor = Colors.transparent;
-                  icon = Icons.circle; // Placeholder
-                }
-
-                return Expanded(
-                  child: AspectRatio(
-                    aspectRatio: 1,
-                    child: Container(
-                      margin: const EdgeInsets.symmetric(horizontal: 2),
-                      decoration: BoxDecoration(
-                        color: bgColor,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: hasRecord || isPast ? Icon(
-                        icon,
-                        color: iconColor,
-                        size: 16,
-                      ) : null,
-                    ),
-                  ),
-                );
-              }).toList(),
+            const SizedBox(width: 3),
+            Text('2x Tam', style: TextStyle(fontSize: 10.5, color: mutedColor)),
+            const SizedBox(width: 10),
+            const Icon(
+              Icons.star_half_rounded,
+              size: 13,
+              color: AppColors.amberAccent,
             ),
+            const SizedBox(width: 3),
+            Text('1x Tek', style: TextStyle(fontSize: 10.5, color: mutedColor)),
+            const SizedBox(width: 10),
+            const Icon(
+              Icons.cancel_rounded,
+              size: 12,
+              color: AppColors.redMissed,
+            ),
+            const SizedBox(width: 3),
+            Text('Yok', style: TextStyle(fontSize: 10.5, color: mutedColor)),
           ],
-        );
-      },
+        ),
+      ],
     );
   }
 }

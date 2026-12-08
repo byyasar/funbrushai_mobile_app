@@ -130,27 +130,13 @@ class _DentalAppointmentsScreenState extends State<DentalAppointmentsScreen> {
         ),
       ),
       body: SafeArea(
+        top: false,
         child: Column(
           children: [
             AppBanner(
               title: 'Diş Randevularım',
               subtitle: DateFormat('MMMM yyyy', 'tr').format(DateTime.now()),
               showBackButton: true,
-              trailing: Container(
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.2),
-                  shape: BoxShape.circle,
-                ),
-                child: IconButton(
-                  icon: const Icon(
-                    Icons.add_rounded,
-                    color: Colors.white,
-                    size: 24,
-                  ),
-                  tooltip: 'Yeni Randevu',
-                  onPressed: _openAddForm,
-                ),
-              ),
             ),
             Expanded(
               child: _isLoading
@@ -317,44 +303,46 @@ class _DentalAppointmentsScreenState extends State<DentalAppointmentsScreen> {
           final hasApt = hasAppointmentOn(day);
           final dayShort = DateFormat('E', 'tr').format(day);
 
-          return Container(
-            width: 40,
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            decoration: BoxDecoration(
-              color: isToday ? AppColors.primary : Colors.transparent,
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: Column(
-              children: [
-                Text(
-                  dayShort.length > 3 ? dayShort.substring(0, 3) : dayShort,
-                  style: TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w500,
-                    color: isToday ? Colors.white70 : mutedColor,
+          return Expanded(
+            child: Container(
+              margin: const EdgeInsets.symmetric(horizontal: 2),
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              decoration: BoxDecoration(
+                color: isToday ? AppColors.primary : Colors.transparent,
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Column(
+                children: [
+                  Text(
+                    dayShort.length > 3 ? dayShort.substring(0, 3) : dayShort,
+                    style: TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w500,
+                      color: isToday ? Colors.white70 : mutedColor,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  '${day.day}',
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.bold,
-                    color: isToday ? Colors.white : null,
+                  const SizedBox(height: 4),
+                  Text(
+                    '${day.day}',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.bold,
+                      color: isToday ? Colors.white : null,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 4),
-                Container(
-                  width: 6,
-                  height: 6,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: hasApt
-                        ? (isToday ? Colors.amberAccent : AppColors.primary)
-                        : Colors.transparent,
+                  const SizedBox(height: 4),
+                  Container(
+                    width: 6,
+                    height: 6,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: hasApt
+                          ? (isToday ? Colors.amberAccent : AppColors.primary)
+                          : Colors.transparent,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           );
         }).toList(),
@@ -367,6 +355,9 @@ class _DentalAppointmentsScreenState extends State<DentalAppointmentsScreen> {
     required bool active,
     required VoidCallback onTap,
   }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final inactiveColor =
+        isDark ? AppColors.secondaryTextDark : AppColors.secondaryTextLight;
     return GestureDetector(
       onTap: onTap,
       child: AnimatedContainer(
@@ -382,7 +373,7 @@ class _DentalAppointmentsScreenState extends State<DentalAppointmentsScreen> {
           style: TextStyle(
             fontSize: 13,
             fontWeight: FontWeight.bold,
-            color: active ? Colors.white : AppColors.secondaryTextLight,
+            color: active ? Colors.white : inactiveColor,
           ),
         ),
       ),

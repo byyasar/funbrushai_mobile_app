@@ -3,13 +3,21 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/providers/mascot_provider.dart';
+import '../../core/services/brushing_report_pdf_service.dart';
+import '../../data/models/brushing_record.dart';
+import '../../data/models/mascot_item.dart';
 import '../../data/models/social_user.dart';
+import '../../data/models/toothbrush.dart';
 import '../../data/services/supabase_service.dart';
 import '../widgets/calendar_day_tile.dart';
 import '../widgets/day_detail_drawer.dart';
 import '../widgets/weekly_stars_table.dart';
 import '../widgets/app_banner.dart';
+import '../widgets/app_state_view.dart';
 import '../widgets/mascot/mascot_home_card.dart';
+import '../widgets/user_role_badge.dart';
+import 'mascot_wardrobe_screen.dart';
+import 'pdf_preview_screen.dart';
 
 class FriendHistoryScreen extends StatefulWidget {
   final SocialUser user;
@@ -23,7 +31,10 @@ class FriendHistoryScreen extends StatefulWidget {
 class _FriendHistoryScreenState extends State<FriendHistoryScreen> {
   DateTime _currentMonth = DateTime.now();
   Map<int, Map<String, dynamic>> _monthData = {};
+  List<BrushingRecord> _monthRecords = [];
+  Toothbrush? _brushDetails;
   bool _isLoading = true;
+  String? _errorMessage;
   late bool _showMascot;
 
   @override
@@ -34,66 +45,97 @@ class _FriendHistoryScreenState extends State<FriendHistoryScreen> {
   }
 
   Future<void> _fetchMonthData() async {
-    setState(() => _isLoading = true);
-
-    final records = await SupabaseService().getBrushingRecords(
-      brushId: widget.user.brushId,
-      month: _currentMonth,
-    );
-
-    // Maskotu bu kişinin veritabanındaki fırçalama geçmişiyle senkronize et
-    final allRecords = await SupabaseService().getAllRecordsForBrush(widget.user.brushId);
-    final brushDetails = await SupabaseService().getToothbrushDetails(widget.user.brushId);
-    final shouldShowMascot = brushDetails?.showMascot ?? widget.user.showMascot;
-    if (mounted) {
-      _showMascot = shouldShowMascot;
-      if (shouldShowMascot) {
-        context.read<MascotProvider>().loadForBrush(
-          widget.user.brushId,
-          records: allRecords,
-          initialName: brushDetails?.mascotName ?? widget.user.mascotName,
-        );
-      }
-    }
-
-    final Map<int, Map<String, dynamic>> newData = {};
-
-    final daysInMonth = DateTime(_currentMonth.year, _currentMonth.month + 1, 0).day;
-    for (int i = 1; i <= daysInMonth; i++) {
-      newData[i] = {
-        'morning': {'status': 'missed', 'time': '-'},
-        'evening': {'status': 'missed', 'time': '-', 'duration': '0:00'},
-        'notes': 'Kayıt bulunamadı.',
-        'hasJournal': false,
-      };
-    }
-
-    for (var record in records) {
-      final localTime = record.createdAt.toLocal();
-      final day = localTime.day;
-      final hour = localTime.hour;
-      final isMorning = hour < 12;
-      
-      final sessionKey = isMorning ? 'morning' : 'evening';
-      final timeStr = DateFormat('HH:mm').format(localTime);
-      final durationStr = '${(record.durationSeconds / 60).floor()}:${(record.durationSeconds % 60).toString().padLeft(2, '0')}';
-
-      if (newData[day] != null) {
-        newData[day]![sessionKey] = {
-          'status': 'success',
-          'time': timeStr,
-          'duration': durationStr,
-        };
-        newData[day]!['notes'] = 'Fırçalama kaydı alındı.';
-        newData[day]!['hasJournal'] = true; 
-      }
-    }
-
     if (mounted) {
       setState(() {
-        _monthData = newData;
-        _isLoading = false;
+        _isLoading = true;
+        _errorMessage = null;
       });
+    }
+
+    try {
+      final records = await SupabaseService().getBrushingRecords(
+        brushId: widget.user.brushId,
+        month: _currentMonth,
+      );
+
+      // Maskotu bu kişinin veritabanındaki fırçalama geçmişiyle senkronize et
+      final allRecords =
+          await SupabaseService().getAllRecordsForBrush(widget.user.brushId);
+      final brushDetails =
+          await SupabaseService().getToothbrushDetails(widget.user.brushId);
+      final shouldShowMascot =
+          brushDetails?.showMascot ?? widget.user.showMascot;
+      if (mounted) {
+        _showMascot = shouldShowMascot;
+        if (shouldShowMascot) {
+          final mascotProvider = context.read<MascotProvider>();
+          await mascotProvider.loadForBrush(
+            widget.user.brushId,
+            records: allRecords,
+            initialName: brushDetails?.mascotName ?? widget.user.mascotName,
+          );
+          final unlocked = mascotProvider.consumeRecentUnlockedItems();
+          if (unlocked.isNotEmpty && mounted) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted) _showUnlockedItemsDialog(unlocked);
+            });
+          }
+        }
+      }
+
+      final Map<int, Map<String, dynamic>> newData = {};
+      final now = DateTime.now();
+      final todayStart = DateTime(now.year, now.month, now.day);
+
+      final daysInMonth =
+          DateTime(_currentMonth.year, _currentMonth.month + 1, 0).day;
+      for (int i = 1; i <= daysInMonth; i++) {
+        final dayDate = DateTime(_currentMonth.year, _currentMonth.month, i);
+        final isPastDay = dayDate.isBefore(todayStart);
+        final defaultStatus = isPastDay ? 'missed' : 'none';
+        newData[i] = {
+          'morning': {'status': defaultStatus, 'time': '-'},
+          'evening': {'status': defaultStatus, 'time': '-'},
+          'notes': isPastDay ? 'Kayıt bulunamadı.' : 'Henüz kayıt yok.',
+          'hasJournal': false,
+        };
+      }
+
+      for (var record in records) {
+        final localTime = record.createdAt.toLocal();
+        final day = localTime.day;
+        final hour = localTime.hour;
+        final isMorning = hour < 12;
+
+        final sessionKey = isMorning ? 'morning' : 'evening';
+        final timeStr = DateFormat('HH:mm').format(localTime);
+
+        if (newData[day] != null) {
+          newData[day]![sessionKey] = {
+            'status': 'success',
+            'time': timeStr,
+          };
+          newData[day]!['notes'] = 'Fırçalama kaydı alındı.';
+          newData[day]!['hasJournal'] = true;
+        }
+      }
+
+      if (mounted) {
+        setState(() {
+          _monthData = newData;
+          _monthRecords = records;
+          _brushDetails = brushDetails;
+          _isLoading = false;
+          _errorMessage = null;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+          _errorMessage = 'Aylık fırçalama verileri yüklenemedi.';
+        });
+      }
     }
   }
 
@@ -104,6 +146,107 @@ class _FriendHistoryScreenState extends State<FriendHistoryScreen> {
     _fetchMonthData();
   }
 
+  void _showUnlockedItemsDialog(List<MascotItem> items) {
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
+          title: const Row(
+            children: [
+              Text('🎉', style: TextStyle(fontSize: 24)),
+              SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Yeni Aksesuar Kazandın!',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+                ),
+              ),
+            ],
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Text(
+                'Harika fırçalama düzenin sayesinde maskotun için yeni eşyalar açıldı:',
+                style: TextStyle(fontSize: 13),
+              ),
+              const SizedBox(height: 12),
+              ...items.map(
+                (item) => Container(
+                  margin: const EdgeInsets.only(bottom: 8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 10,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.primary.withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Row(
+                    children: [
+                      Text(item.icon, style: const TextStyle(fontSize: 24)),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              item.name,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 14,
+                              ),
+                            ),
+                            Text(
+                              item.description,
+                              style: const TextStyle(fontSize: 11.5),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('Harika!'),
+            ),
+            ElevatedButton.icon(
+              onPressed: () {
+                Navigator.of(dialogContext).pop();
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => MascotWardrobeScreen(
+                      brushId: widget.user.brushId,
+                      userName: widget.user.name,
+                    ),
+                  ),
+                );
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primary,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              icon: const Icon(Icons.checkroom_rounded, size: 18),
+              label: const Text('Gardıroba Git'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
   void _openDayDrawer(int day) {
     showModalBottomSheet(
       context: context,
@@ -111,7 +254,58 @@ class _FriendHistoryScreenState extends State<FriendHistoryScreen> {
       backgroundColor: Colors.transparent,
       builder: (context) => DayDetailDrawer(
         day: day,
+        date: DateTime(_currentMonth.year, _currentMonth.month, day),
         data: _monthData[day] ?? {},
+      ),
+    );
+  }
+
+  void _openMonthlyReportPreview() {
+    final effectiveName = _brushDetails?.userName.trim().isNotEmpty == true
+        ? _brushDetails!.userName
+        : widget.user.name;
+    final effectiveRole = _brushDetails?.role ?? widget.user.role;
+    final effectiveAvatar =
+        (_brushDetails?.avatar != null && _brushDetails!.avatar!.isNotEmpty)
+            ? _brushDetails!.avatar
+            : widget.user.avatarUrl;
+    final effectiveStartDate =
+        _brushDetails?.renewalDate ?? _brushDetails?.startDate;
+    final monthLabel = DateFormat('MMMM yyyy', 'tr').format(_currentMonth);
+    final fileName = BrushingReportPdfService.buildSafeFileName(
+      'aylik_fircalama_raporu',
+      effectiveName,
+      _currentMonth,
+    );
+    final plainTextSummary =
+        BrushingReportPdfService.buildMonthlyPlainTextSummary(
+      userName: effectiveName,
+      month: _currentMonth,
+      records: _monthRecords,
+      brushId: widget.user.brushId,
+      role: effectiveRole,
+    );
+
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => PdfPreviewScreen(
+          title: 'Aylık Fırçalama Raporu',
+          subtitle: '$effectiveName • $monthLabel',
+          fileName: fileName,
+          plainTextSummary: plainTextSummary,
+          buildPdf: (format) =>
+              BrushingReportPdfService.generateMonthlyBrushingReportPdf(
+            userName: effectiveName,
+            month: _currentMonth,
+            records: _monthRecords,
+            avatarUrl: effectiveAvatar,
+            brushId: widget.user.brushId,
+            role: effectiveRole,
+            brushStartDate: effectiveStartDate,
+            renewalPeriodDays: _brushDetails?.renewalPeriodDays,
+            pageFormat: format,
+          ),
+        ),
       ),
     );
   }
@@ -120,6 +314,7 @@ class _FriendHistoryScreenState extends State<FriendHistoryScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: SafeArea(
+        top: false,
         child: Column(
           children: [
             const AppBanner(
@@ -130,7 +325,15 @@ class _FriendHistoryScreenState extends State<FriendHistoryScreen> {
             Expanded(
               child: _isLoading
                   ? const Center(child: CircularProgressIndicator())
-                  : _buildCalendar(),
+                  : _errorMessage != null && _monthData.isEmpty
+                      ? AppStateView.error(
+                          message: _errorMessage,
+                          onRetry: _fetchMonthData,
+                        )
+                      : RefreshIndicator(
+                          onRefresh: _fetchMonthData,
+                          child: _buildCalendar(),
+                        ),
             ),
           ],
         ),
@@ -139,31 +342,43 @@ class _FriendHistoryScreenState extends State<FriendHistoryScreen> {
   }
 
   Widget _buildHeader() {
+    final effectiveRole = _brushDetails?.role ?? widget.user.role;
     return Padding(
       padding: const EdgeInsets.all(16.0),
       child: Row(
         children: [
           CircleAvatar(
             radius: 30,
-            backgroundImage: NetworkImage(widget.user.avatarUrl),
-            onBackgroundImageError: (_, __) {},
-            child: widget.user.avatarUrl.isEmpty 
-                ? const Icon(Icons.person) 
+            backgroundImage: widget.user.avatarUrl.isNotEmpty
+                ? NetworkImage(widget.user.avatarUrl)
+                : null,
+            onBackgroundImageError:
+                widget.user.avatarUrl.isNotEmpty ? (_, __) {} : null,
+            child: widget.user.avatarUrl.isEmpty
+                ? const Icon(Icons.person)
                 : null,
           ),
-          const SizedBox(width: 16),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                widget.user.name,
-                style: const TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 20,
-                  color: AppColors.primary,
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  widget.user.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 20,
+                    color: AppColors.primary,
+                  ),
                 ),
-              ),
-            ],
+                if (UserRoles.normalize(effectiveRole) != null) ...[
+                  const SizedBox(height: 4),
+                  UserRoleBadge(role: effectiveRole, compact: true),
+                ],
+              ],
+            ),
           ),
         ],
       ),
@@ -175,7 +390,8 @@ class _FriendHistoryScreenState extends State<FriendHistoryScreen> {
     final firstWeekday = DateTime(_currentMonth.year, _currentMonth.month, 1).weekday;
     final offset = firstWeekday - 1; 
 
-    return SingleChildScrollView( // Added scroll view to fit content
+    return SingleChildScrollView(
+      physics: const AlwaysScrollableScrollPhysics(),
       child: Column(
         children: [
           if (_showMascot) ...[
@@ -197,7 +413,7 @@ class _FriendHistoryScreenState extends State<FriendHistoryScreen> {
               borderRadius: BorderRadius.circular(24),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.05),
+                  color: Colors.black.withValues(alpha: 0.05),
                   blurRadius: 20,
                   offset: const Offset(0, 10),
                 ),
@@ -210,7 +426,8 @@ class _FriendHistoryScreenState extends State<FriendHistoryScreen> {
                 _buildWeekDaysHeader(),
                 const SizedBox(height: 8),
                 GridView.builder(
-                  shrinkWrap: true, // Allow it to be inside Column
+                  shrinkWrap: true,
+                  padding: EdgeInsets.zero,
                   physics: const NeverScrollableScrollPhysics(),
                   gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                     crossAxisCount: 7,
@@ -224,6 +441,10 @@ class _FriendHistoryScreenState extends State<FriendHistoryScreen> {
                       return const SizedBox();
                     }
                     final day = index - offset + 1;
+                    final now = DateTime.now();
+                    final isToday = _currentMonth.year == now.year &&
+                        _currentMonth.month == now.month &&
+                        day == now.day;
                     final data = _monthData[day] ?? {
                       'morning': {'status': 'none'},
                       'evening': {'status': 'none'},
@@ -234,6 +455,7 @@ class _FriendHistoryScreenState extends State<FriendHistoryScreen> {
                       morningStatus: data['morning']['status'],
                       eveningStatus: data['evening']['status'],
                       hasJournalEntry: data['hasJournal'],
+                      isToday: isToday,
                       onTap: () => _openDayDrawer(day),
                     );
                   },
@@ -243,11 +465,13 @@ class _FriendHistoryScreenState extends State<FriendHistoryScreen> {
           ),
           const SizedBox(height: 16),
           WeeklyStarsTable(
-          month: _currentMonth,
-          monthData: _monthData,
-          userName: widget.user.name,
-          avatarUrl: widget.user.avatarUrl,
-        ),
+            month: _currentMonth,
+            monthData: _monthData,
+            userName: widget.user.name,
+            avatarUrl: widget.user.avatarUrl,
+            brushId: widget.user.brushId,
+            role: _brushDetails?.role ?? widget.user.role,
+          ),
           const SizedBox(height: 24),
         ],
       ),
@@ -258,25 +482,31 @@ class _FriendHistoryScreenState extends State<FriendHistoryScreen> {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(
-          DateFormat('MMMM yyyy', 'tr').format(_currentMonth),
-          style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontSize: 18),
+        Expanded(
+          child: Text(
+            DateFormat('MMMM yyyy', 'tr').format(_currentMonth),
+            style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontSize: 18),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
         ),
         Row(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            InkWell(
-              onTap: () => _changeMonth(-1),
-              child: const Padding(
-                padding: EdgeInsets.all(8.0),
-                child: Icon(Icons.chevron_left, color: AppColors.primary),
-              ),
+            IconButton(
+              onPressed: () => _changeMonth(-1),
+              icon: const Icon(Icons.chevron_left_rounded, color: AppColors.primary),
+              tooltip: 'Önceki Ay',
             ),
-            InkWell(
-              onTap: () => _changeMonth(1),
-              child: const Padding(
-                padding: EdgeInsets.all(8.0),
-                child: Icon(Icons.chevron_right, color: AppColors.primary),
-              ),
+            IconButton(
+              onPressed: () => _changeMonth(1),
+              icon: const Icon(Icons.chevron_right_rounded, color: AppColors.primary),
+              tooltip: 'Sonraki Ay',
+            ),
+            IconButton(
+              onPressed: _isLoading ? null : _openMonthlyReportPreview,
+              icon: const Icon(Icons.picture_as_pdf_rounded, color: AppColors.primary),
+              tooltip: 'Aylık Rapor',
             ),
           ],
         ),

@@ -286,38 +286,24 @@ class AppTheme {
     required Color textColor,
     required Color secondaryColor,
   }) {
-    return TextTheme(
-      displayLarge: GoogleFonts.poppins(
-        color: textColor,
-        fontWeight: FontWeight.bold,
-      ),
-      displayMedium: GoogleFonts.poppins(
-        color: textColor,
-        fontWeight: FontWeight.bold,
-      ),
-      displaySmall: GoogleFonts.poppins(
-        color: textColor,
-        fontWeight: FontWeight.bold,
-      ),
-      headlineMedium: GoogleFonts.poppins(
-        color: textColor,
-        fontWeight: FontWeight.w600,
-      ),
-      headlineSmall: GoogleFonts.poppins(
-        color: textColor,
-        fontWeight: FontWeight.w600,
-      ),
-      titleLarge: GoogleFonts.poppins(
-        color: textColor,
-        fontWeight: FontWeight.w600,
-      ),
-      titleMedium: GoogleFonts.poppins(
-        color: textColor,
-        fontWeight: FontWeight.w600,
-      ),
-      bodyLarge: GoogleFonts.poppins(color: textColor),
-      bodyMedium: GoogleFonts.poppins(color: textColor),
-      labelSmall: GoogleFonts.poppins(color: secondaryColor),
+    final base = GoogleFonts.poppinsTextTheme().apply(
+      bodyColor: textColor,
+      displayColor: textColor,
+    );
+    return base.copyWith(
+      displayLarge: base.displayLarge?.copyWith(fontWeight: FontWeight.bold),
+      displayMedium: base.displayMedium?.copyWith(fontWeight: FontWeight.bold),
+      displaySmall: base.displaySmall?.copyWith(fontWeight: FontWeight.bold),
+      headlineMedium:
+          base.headlineMedium?.copyWith(fontWeight: FontWeight.w600),
+      headlineSmall: base.headlineSmall?.copyWith(fontWeight: FontWeight.w600),
+      titleLarge: base.titleLarge?.copyWith(fontWeight: FontWeight.w600),
+      titleMedium: base.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+      titleSmall: base.titleSmall?.copyWith(fontWeight: FontWeight.w600),
+      bodySmall: base.bodySmall?.copyWith(color: secondaryColor),
+      labelLarge: base.labelLarge?.copyWith(fontWeight: FontWeight.w600),
+      labelMedium: base.labelMedium?.copyWith(color: secondaryColor),
+      labelSmall: base.labelSmall?.copyWith(color: secondaryColor),
     );
   }
 }

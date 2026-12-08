@@ -523,6 +523,7 @@ class _MusicEditorScreenState extends State<MusicEditorScreen> {
 
     return Scaffold(
       body: SafeArea(
+        top: false,
         child: Column(
           children: [
             const AppBanner(

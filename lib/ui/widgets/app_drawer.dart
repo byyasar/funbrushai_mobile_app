@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/providers/theme_provider.dart';
+import '../../features/avatar_editor/presentation/screens/avatar_editor_screen.dart';
 import '../screens/device_settings_screen.dart';
 import '../screens/music_editor_screen.dart';
 import '../screens/settings_screen.dart';
@@ -50,7 +51,7 @@ class AppDrawer extends StatelessWidget {
                   ),
                   const SizedBox(height: 12),
                   const Text(
-                    'FunBrushBoxApp',
+                    'FunBrush AI',
                     style: TextStyle(
                       color: Colors.white,
                       fontSize: 20,
@@ -66,7 +67,7 @@ class AppDrawer extends StatelessWidget {
               padding: EdgeInsets.zero,
               children: [
                 ListTile(
-                  leading: const Icon(Icons.home, color: AppColors.primary),
+                  leading: const Icon(Icons.home_rounded, color: AppColors.primary),
                   title: const Text('Ana Sayfa'),
                   onTap: () {
                     Navigator.pop(context); // Close drawer
@@ -76,7 +77,7 @@ class AppDrawer extends StatelessWidget {
                   leading: const Icon(Icons.cleaning_services_rounded, color: Color(0xFF2563EB)),
                   title: const Text('Diş Fırçalarım'),
                   subtitle: const Text('Fırça durumları ve kullanım ömürleri', style: TextStyle(fontSize: 11)),
-                  trailing: const Icon(Icons.chevron_right, size: 20),
+                  trailing: const Icon(Icons.chevron_right_rounded, size: 20),
                   onTap: () async {
                     Navigator.pop(context); // Close drawer
                     await Navigator.of(context).push(
@@ -88,10 +89,10 @@ class AppDrawer extends StatelessWidget {
                   },
                 ),
                 ListTile(
-                  leading: const Icon(Icons.settings_input_composite, color: AppColors.primary),
+                  leading: const Icon(Icons.settings_input_composite_rounded, color: AppColors.primary),
                   title: const Text('Cihaz Ayarları'),
                   subtitle: const Text('Cihaz ID & Veritabanı', style: TextStyle(fontSize: 11)),
-                  trailing: const Icon(Icons.chevron_right, size: 20),
+                  trailing: const Icon(Icons.chevron_right_rounded, size: 20),
                   onTap: () async {
                     Navigator.pop(context); // Close drawer
                     await Navigator.of(context).push(
@@ -106,7 +107,7 @@ class AppDrawer extends StatelessWidget {
                   leading: const Icon(Icons.account_circle_rounded, color: Color(0xFF059669)),
                   title: const Text('Kullanıcı Profilini Düzenle'),
                   subtitle: const Text('Profil fotoğrafı, rol ve maskot ayarları', style: TextStyle(fontSize: 11)),
-                  trailing: const Icon(Icons.chevron_right, size: 20),
+                  trailing: const Icon(Icons.chevron_right_rounded, size: 20),
                   onTap: () async {
                     Navigator.pop(context); // Close drawer
                     await Navigator.of(context).push(
@@ -118,10 +119,25 @@ class AppDrawer extends StatelessWidget {
                   },
                 ),
                 ListTile(
+                  leading: const Icon(Icons.face_retouching_natural_rounded, color: Color(0xFFEC4899)),
+                  title: const Text('Avatar Oluşturucu'),
+                  subtitle: const Text('Kendi özel aile avatarını tasarla', style: TextStyle(fontSize: 11)),
+                  trailing: const Icon(Icons.chevron_right_rounded, size: 20),
+                  onTap: () async {
+                    Navigator.pop(context);
+                    await Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const AvatarEditorScreen(),
+                      ),
+                    );
+                    onRefreshNeeded?.call();
+                  },
+                ),
+                ListTile(
                   leading: const Icon(Icons.music_note_rounded, color: Colors.purple),
                   title: const Text('Müzik Düzenleme'),
                   subtitle: const Text('30 sn aralıklı fırçalama müziği', style: TextStyle(fontSize: 11)),
-                  trailing: const Icon(Icons.chevron_right, size: 20),
+                  trailing: const Icon(Icons.chevron_right_rounded, size: 20),
                   onTap: () async {
                     Navigator.pop(context); // Close drawer
                     await Navigator.of(context).push(
@@ -136,9 +152,11 @@ class AppDrawer extends StatelessWidget {
                 Consumer<ThemeProvider>(
                   builder: (context, themeProvider, child) {
                     return SwitchListTile(
-                      title: const Text('Karanlık Mod'),
+                      title: const Text('Koyu Tema'),
                       secondary: Icon(
-                        themeProvider.isDarkMode ? Icons.dark_mode : Icons.light_mode,
+                        themeProvider.isDarkMode
+                            ? Icons.dark_mode_rounded
+                            : Icons.light_mode_rounded,
                         color: AppColors.primary,
                       ),
                       value: themeProvider.isDarkMode,
@@ -153,18 +171,24 @@ class AppDrawer extends StatelessWidget {
               ],
             ),
           ),
-          const Divider(height: 1),
-          ListTile(
-            leading: const Icon(Icons.exit_to_app_rounded, color: AppColors.redMissed),
-            title: const Text(
-              'Uygulamadan Çıkış',
-              style: TextStyle(
+          if (Platform.isAndroid) ...[
+            const Divider(height: 1),
+            ListTile(
+              leading: const Icon(
+                Icons.exit_to_app_rounded,
                 color: AppColors.redMissed,
-                fontWeight: FontWeight.w600,
               ),
+              title: const Text(
+                'Uygulamadan Çıkış',
+                style: TextStyle(
+                  color: AppColors.redMissed,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              onTap: () => _confirmExit(context),
             ),
-            onTap: () => _confirmExit(context),
-          ),
+          ] else
+            const Divider(height: 1),
           Padding(
             padding: const EdgeInsets.only(bottom: 12.0, top: 4.0),
             child: Text(

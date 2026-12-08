@@ -9,6 +9,7 @@ import '../../data/models/toothbrush.dart';
 import '../../data/services/supabase_service.dart';
 
 import '../widgets/app_banner.dart';
+import '../widgets/app_state_view.dart';
 import '../widgets/user_role_badge.dart';
 
 class ToothbrushCardScreen extends StatefulWidget {
@@ -20,6 +21,7 @@ class ToothbrushCardScreen extends StatefulWidget {
 
 class _ToothbrushCardScreenState extends State<ToothbrushCardScreen> {
   bool _isLoading = true;
+  String? _errorMessage;
   List<Toothbrush> _toothbrushes = [];
   final FlutterTts _flutterTts = FlutterTts();
   String? _speakingBrushId;
@@ -57,13 +59,29 @@ class _ToothbrushCardScreenState extends State<ToothbrushCardScreen> {
   }
 
   Future<void> _loadData() async {
-    final toothbrushes = await SupabaseService().getAllToothbrushes();
-    final activeToothbrushes = toothbrushes.where((b) => b.isActive).toList();
     if (mounted) {
       setState(() {
-        _toothbrushes = activeToothbrushes;
-        _isLoading = false;
+        _isLoading = true;
+        _errorMessage = null;
       });
+    }
+    try {
+      final toothbrushes = await SupabaseService().getAllToothbrushes();
+      final activeToothbrushes = toothbrushes.where((b) => b.isActive).toList();
+      if (mounted) {
+        setState(() {
+          _toothbrushes = activeToothbrushes;
+          _isLoading = false;
+          _errorMessage = null;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+          _errorMessage = 'Diş fırçaları yüklenemedi.';
+        });
+      }
     }
   }
 
@@ -71,23 +89,42 @@ class _ToothbrushCardScreenState extends State<ToothbrushCardScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: SafeArea(
+        top: false,
         child: Column(
           children: [
-            AppBanner(title: 'Diş Fırçalarım', showBackButton: true),
+            const AppBanner(title: 'Diş Fırçalarım', showBackButton: true),
             Expanded(
               child: _isLoading
                   ? const Center(child: CircularProgressIndicator())
-                  : _toothbrushes.isEmpty
-                  ? const Center(child: Text('No toothbrushes found.'))
-                  : ListView.separated(
-                      padding: const EdgeInsets.all(16.0),
-                      itemCount: _toothbrushes.length,
-                      separatorBuilder: (context, index) =>
-                          const SizedBox(height: 16),
-                      itemBuilder: (context, index) {
-                        return _buildToothbrushCard(_toothbrushes[index]);
-                      },
-                    ),
+                  : _errorMessage != null && _toothbrushes.isEmpty
+                      ? AppStateView.error(
+                          message: _errorMessage,
+                          onRetry: _loadData,
+                        )
+                      : _toothbrushes.isEmpty
+                          ? AppStateView.empty(
+                              icon: Icons.cleaning_services_outlined,
+                              title: 'Aktif diş fırçası bulunamadı',
+                              message:
+                                  'Cihaz ayarlarından kullanıcı ve fırça ekleyebilirsiniz.',
+                              actionLabel: 'Yenile',
+                              onAction: _loadData,
+                            )
+                          : RefreshIndicator(
+                              onRefresh: _loadData,
+                              child: ListView.separated(
+                                physics: const AlwaysScrollableScrollPhysics(),
+                                padding: const EdgeInsets.all(16.0),
+                                itemCount: _toothbrushes.length,
+                                separatorBuilder: (context, index) =>
+                                    const SizedBox(height: 16),
+                                itemBuilder: (context, index) {
+                                  return _buildToothbrushCard(
+                                    _toothbrushes[index],
+                                  );
+                                },
+                              ),
+                            ),
             ),
           ],
         ),
@@ -100,6 +137,8 @@ class _ToothbrushCardScreenState extends State<ToothbrushCardScreen> {
     // Use renewalDate as the effective start date if available, otherwise startDate
     final effectiveStartDate = toothbrush.renewalDate ?? toothbrush.startDate;
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final mutedTextColor =
+        isDark ? AppColors.secondaryTextDark : AppColors.secondaryTextLight;
 
     final usageDays = now.difference(effectiveStartDate).inDays;
     // Total days is the renewal period
@@ -116,7 +155,7 @@ class _ToothbrushCardScreenState extends State<ToothbrushCardScreen> {
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -148,9 +187,9 @@ class _ToothbrushCardScreenState extends State<ToothbrushCardScreen> {
                     const SizedBox(height: 6),
                     Text(
                       'Başlangıç: ${DateFormat('dd.MM.yyyy').format(effectiveStartDate)}',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 14,
-                        color: AppColors.secondaryTextLight,
+                        color: mutedTextColor,
                       ),
                     ),
                   ],
@@ -261,7 +300,7 @@ class _ToothbrushCardScreenState extends State<ToothbrushCardScreen> {
                         elevation: 4,
                         shadowColor:
                             (isDark ? AppColors.primaryDark : AppColors.primary)
-                                .withOpacity(0.3),
+                                .withValues(alpha: 0.3),
                       ),
                       icon: const Icon(Icons.restart_alt, size: 20),
                       label: const Text('Sıfırla'),
@@ -290,17 +329,17 @@ class _ToothbrushCardScreenState extends State<ToothbrushCardScreen> {
             children: [
               Text(
                 '%${(progress * 100).toInt()} Kullanıldı',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 12,
-                  color: AppColors.secondaryTextLight,
+                  color: mutedTextColor,
                   fontWeight: FontWeight.bold,
                 ),
               ),
               Text(
                 '${totalDays - usageDays} gün kaldı',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 12,
-                  color: AppColors.secondaryTextLight,
+                  color: mutedTextColor,
                 ),
               ),
             ],
@@ -317,7 +356,7 @@ class _ToothbrushCardScreenState extends State<ToothbrushCardScreen> {
                       : () => _speakWelcome(toothbrush),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: isSpeakingThis
-                        ? AppColors.primary.withOpacity(0.6)
+                        ? AppColors.primary.withValues(alpha: 0.6)
                         : AppColors.primary,
                     foregroundColor: Colors.white,
                     minimumSize: const Size(0, 44),
@@ -363,7 +402,7 @@ class _ToothbrushCardScreenState extends State<ToothbrushCardScreen> {
                       child: ElevatedButton.icon(
                         onPressed: () => _saveWelcomeAsMp3(toothbrush),
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.successBright,
+                          backgroundColor: AppColors.tealAccent,
                           foregroundColor: Colors.white,
                           minimumSize: const Size(0, 44),
                           shape: RoundedRectangleBorder(

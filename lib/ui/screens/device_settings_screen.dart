@@ -447,8 +447,12 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
         (isDark ? AppColors.cardDark : AppColors.cardLight);
 
     return Scaffold(
-      body: SafeArea(
-        child: Column(
+      body: GestureDetector(
+        onTap: () => FocusScope.of(context).unfocus(),
+        behavior: HitTestBehavior.translucent,
+        child: SafeArea(
+          top: false,
+          child: Column(
           children: [
             const AppBanner(
               title: 'Cihaz Ayarları',
@@ -590,9 +594,8 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
                             ),
                             const SizedBox(height: 18),
 
-                            // Kullanıcı / Fırça Yönetimi (Aktif / Pasif)
+                            // Kullanıcı / Fırça Yönetimi (Aktif / Pasif - Katlanabilir)
                             Container(
-                              padding: const EdgeInsets.all(18),
                               decoration: BoxDecoration(
                                 color: cardColor,
                                 borderRadius: BorderRadius.circular(16),
@@ -604,38 +607,57 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
                                   ),
                                 ],
                               ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Row(
-                                    children: [
-                                      const Icon(Icons.people_alt_outlined, color: AppColors.primary, size: 20),
-                                      const SizedBox(width: 8),
-                                      Expanded(
-                                        child: Text(
-                                          'Kullanıcı Yönetimi (${_deviceIdController.text.trim().isNotEmpty ? _deviceIdController.text.trim() : "Cihaz"})',
-                                          style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                                                fontWeight: FontWeight.bold,
-                                              ),
-                                        ),
-                                      ),
-                                      if (_isLoadingBrushes)
-                                        const SizedBox(
-                                          width: 14,
-                                          height: 14,
-                                          child: CircularProgressIndicator(strokeWidth: 2),
-                                        ),
-                                    ],
+                              child: Theme(
+                                data: Theme.of(context).copyWith(
+                                  dividerColor: Colors.transparent,
+                                ),
+                                child: ExpansionTile(
+                                  maintainState: true,
+                                  tilePadding: const EdgeInsets.symmetric(
+                                    horizontal: 18,
+                                    vertical: 4,
                                   ),
-                                  const SizedBox(height: 6),
-                                  Text(
-                                    'Bu cihaza bağlı kullanıcıları aktif/pasif yapın. 4 kullanıcı aktif olduğunda 2x2 düzeninde listelenir.',
+                                  childrenPadding: const EdgeInsets.fromLTRB(
+                                    18,
+                                    0,
+                                    18,
+                                    18,
+                                  ),
+                                  leading: const Icon(
+                                    Icons.people_alt_outlined,
+                                    color: AppColors.primary,
+                                    size: 20,
+                                  ),
+                                  title: Text(
+                                    'Kullanıcı Yönetimi (${_deviceIdController.text.trim().isNotEmpty ? _deviceIdController.text.trim() : "Cihaz"})',
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .titleSmall
+                                        ?.copyWith(fontWeight: FontWeight.bold),
+                                  ),
+                                  subtitle: Text(
+                                    _isLoadingBrushes
+                                        ? 'Kullanıcılar yükleniyor...'
+                                        : '${_toothbrushes.where((b) => _activeStatusMap[b.fircaId] ?? true).length} / ${_toothbrushes.length} aktif kullanıcı',
                                     style: TextStyle(
                                       fontSize: 12,
-                                      color: isDark ? Colors.grey[400] : Colors.grey[600],
+                                      color: isDark
+                                          ? AppColors.secondaryTextDark
+                                          : AppColors.secondaryTextLight,
                                     ),
                                   ),
-                                  const SizedBox(height: 14),
+                                  children: [
+                                    const SizedBox(height: 6),
+                                    Text(
+                                      'Bu cihaza bağlı kullanıcıları aktif/pasif yapın. 4 kullanıcı aktif olduğunda 2x2 düzeninde listelenir.',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: isDark
+                                            ? AppColors.secondaryTextDark
+                                            : AppColors.secondaryTextLight,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 14),
                                   if (_isLoadingBrushes && _toothbrushes.isEmpty)
                                     const Padding(
                                       padding: EdgeInsets.symmetric(vertical: 24),
@@ -720,7 +742,7 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
                                             ),
                                             Switch.adaptive(
                                               value: isBrushActive,
-                                              activeColor: AppColors.primary,
+                                              activeThumbColor: AppColors.primary,
                                               onChanged: (val) async {
                                                 setState(() {
                                                   _activeStatusMap[brush.fircaId] = val;
@@ -739,14 +761,14 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
                                         ),
                                       );
                                     }),
-                                ],
+                                  ],
+                                ),
                               ),
                             ),
                             const SizedBox(height: 18),
 
-                            // Veritabanı ve API Key Kartı
+                            // Veritabanı ve API Key Kartı (Gelişmiş / Katlanabilir)
                             Container(
-                              padding: const EdgeInsets.all(18),
                               decoration: BoxDecoration(
                                 color: cardColor,
                                 borderRadius: BorderRadius.circular(16),
@@ -758,83 +780,296 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
                                   ),
                                 ],
                               ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Row(
-                                    children: [
-                                      const Icon(Icons.dns, color: AppColors.primary, size: 20),
-                                      const SizedBox(width: 8),
-                                      Text(
-                                        'Veritabanı Bağlantısı',
-                                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                                              fontWeight: FontWeight.bold,
+                              child: Theme(
+                                data: Theme.of(context).copyWith(
+                                  dividerColor: Colors.transparent,
+                                ),
+                                child: ExpansionTile(
+                                  maintainState: true,
+                                  tilePadding: const EdgeInsets.symmetric(
+                                    horizontal: 18,
+                                    vertical: 4,
+                                  ),
+                                  childrenPadding: const EdgeInsets.fromLTRB(
+                                    18,
+                                    0,
+                                    18,
+                                    18,
+                                  ),
+                                  leading: const Icon(
+                                    Icons.dns_rounded,
+                                    color: AppColors.primary,
+                                    size: 20,
+                                  ),
+                                  title: Text(
+                                    'Gelişmiş Bağlantı Ayarları',
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .titleSmall
+                                        ?.copyWith(fontWeight: FontWeight.bold),
+                                  ),
+                                  subtitle: Text(
+                                    'Supabase URL ve API anahtarı',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: isDark
+                                          ? AppColors.secondaryTextDark
+                                          : AppColors.secondaryTextLight,
+                                    ),
+                                  ),
+                                  children: [
+                                    const SizedBox(height: 8),
+                                    TextFormField(
+                                      controller: _dbUrlController,
+                                      keyboardType: TextInputType.url,
+                                      textInputAction: TextInputAction.next,
+                                      decoration: InputDecoration(
+                                        labelText:
+                                            'Veritabanı Bağlantı Adresi (URL)',
+                                        hintText: 'https://xxxx.supabase.co',
+                                        prefixIcon:
+                                            const Icon(Icons.cloud_outlined),
+                                        border: OutlineInputBorder(
+                                          borderRadius:
+                                              BorderRadius.circular(12),
+                                        ),
+                                      ),
+                                      validator: (val) {
+                                        if (val == null || val.trim().isEmpty) {
+                                          return 'Veritabanı adresi boş bırakılamaz';
+                                        }
+                                        if (!val
+                                                .trim()
+                                                .startsWith('http://') &&
+                                            !val
+                                                .trim()
+                                                .startsWith('https://')) {
+                                          return 'Geçerli bir URL giriniz (https://...)';
+                                        }
+                                        return null;
+                                      },
+                                    ),
+                                    const SizedBox(height: 16),
+                                    TextFormField(
+                                      controller: _apiKeyController,
+                                      obscureText: _obscureApiKey,
+                                      textInputAction: TextInputAction.done,
+                                      decoration: InputDecoration(
+                                        labelText:
+                                            'API Key (Anon / Public Key)',
+                                        hintText: 'eyJhbGciOi...',
+                                        prefixIcon:
+                                            const Icon(Icons.key_outlined),
+                                        suffixIcon: IconButton(
+                                          icon: Icon(
+                                            _obscureApiKey
+                                                ? Icons.visibility_outlined
+                                                : Icons.visibility_off_outlined,
+                                          ),
+                                          onPressed: () {
+                                            setState(() {
+                                              _obscureApiKey = !_obscureApiKey;
+                                            });
+                                          },
+                                        ),
+                                        border: OutlineInputBorder(
+                                          borderRadius:
+                                              BorderRadius.circular(12),
+                                        ),
+                                      ),
+                                      validator: (val) {
+                                        if (val == null || val.trim().isEmpty) {
+                                          return 'API Key boş bırakılamaz';
+                                        }
+                                        return null;
+                                      },
+                                    ),
+                                    if (_statusMessage != null) ...[
+                                      const SizedBox(height: 14),
+                                      Container(
+                                        padding: const EdgeInsets.all(12),
+                                        decoration: BoxDecoration(
+                                          color: _isStatusSuccess == true
+                                              ? AppColors.greenSuccess
+                                                  .withValues(alpha: 0.12)
+                                              : AppColors.redMissed
+                                                  .withValues(alpha: 0.12),
+                                          borderRadius:
+                                              BorderRadius.circular(12),
+                                          border: Border.all(
+                                            color: _isStatusSuccess == true
+                                                ? AppColors.greenSuccess
+                                                : AppColors.redMissed,
+                                            width: 1.2,
+                                          ),
+                                        ),
+                                        child: Row(
+                                          children: [
+                                            Icon(
+                                              _isStatusSuccess == true
+                                                  ? Icons.check_circle
+                                                  : Icons.error_outline,
+                                              color: _isStatusSuccess == true
+                                                  ? AppColors.greenSuccess
+                                                  : AppColors.redMissed,
                                             ),
+                                            const SizedBox(width: 10),
+                                            Expanded(
+                                              child: Text(
+                                                _statusMessage!,
+                                                style: TextStyle(
+                                                  fontSize: 13,
+                                                  fontWeight: FontWeight.w600,
+                                                  color:
+                                                      _isStatusSuccess == true
+                                                          ? AppColors
+                                                              .greenSuccess
+                                                          : AppColors.redMissed,
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
                                       ),
                                     ],
-                                  ),
-                                  const SizedBox(height: 14),
-                                  TextFormField(
-                                    controller: _dbUrlController,
-                                    keyboardType: TextInputType.url,
-                                    decoration: InputDecoration(
-                                      labelText: 'Veritabanı Bağlantı Adresi (URL)',
-                                      hintText: 'https://xxxx.supabase.co',
-                                      prefixIcon: const Icon(Icons.cloud_outlined),
-                                      border: OutlineInputBorder(
-                                        borderRadius: BorderRadius.circular(12),
-                                      ),
-                                    ),
-                                    validator: (val) {
-                                      if (val == null || val.trim().isEmpty) {
-                                        return 'Veritabanı adresi boş bırakılamaz';
-                                      }
-                                      if (!val.trim().startsWith('http://') &&
-                                          !val.trim().startsWith('https://')) {
-                                        return 'Geçerli bir URL giriniz (https://...)';
-                                      }
-                                      return null;
-                                    },
-                                  ),
-                                  const SizedBox(height: 16),
-                                  TextFormField(
-                                    controller: _apiKeyController,
-                                    obscureText: _obscureApiKey,
-                                    decoration: InputDecoration(
-                                      labelText: 'API Key (Anon / Public Key)',
-                                      hintText: 'eyJhbGciOi...',
-                                      prefixIcon: const Icon(Icons.key_outlined),
-                                      suffixIcon: IconButton(
-                                        icon: Icon(
-                                          _obscureApiKey
-                                              ? Icons.visibility_outlined
-                                              : Icons.visibility_off_outlined,
+                                    const SizedBox(height: 16),
+                                    Row(
+                                      children: [
+                                        // Bağlantıyı Test Et Butonu
+                                        Expanded(
+                                          child: OutlinedButton(
+                                            onPressed: (_isTesting || _isSaving)
+                                                ? null
+                                                : _testConnectionInternal,
+                                            style: OutlinedButton.styleFrom(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                vertical: 14,
+                                              ),
+                                              side: const BorderSide(
+                                                color: AppColors.primary,
+                                                width: 1.5,
+                                              ),
+                                              shape: RoundedRectangleBorder(
+                                                borderRadius:
+                                                    BorderRadius.circular(12),
+                                              ),
+                                            ),
+                                            child: _isTesting
+                                                ? const SizedBox(
+                                                    height: 20,
+                                                    width: 20,
+                                                    child:
+                                                        CircularProgressIndicator(
+                                                      strokeWidth: 2,
+                                                    ),
+                                                  )
+                                                : const Row(
+                                                    mainAxisAlignment:
+                                                        MainAxisAlignment
+                                                            .center,
+                                                    children: [
+                                                      Icon(
+                                                        Icons.network_check,
+                                                        size: 18,
+                                                      ),
+                                                      SizedBox(width: 6),
+                                                      Text(
+                                                        'Test Et',
+                                                        style: TextStyle(
+                                                          fontWeight:
+                                                              FontWeight.bold,
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                          ),
                                         ),
-                                        onPressed: () {
-                                          setState(() {
-                                            _obscureApiKey = !_obscureApiKey;
-                                          });
-                                        },
-                                      ),
-                                      border: OutlineInputBorder(
-                                        borderRadius: BorderRadius.circular(12),
+                                        const SizedBox(width: 12),
+
+                                        // Kaydet ve Bağlan Butonu
+                                        Expanded(
+                                          flex: 2,
+                                          child: ElevatedButton(
+                                            onPressed: (_isTesting || _isSaving)
+                                                ? null
+                                                : _handleSaveAndConnect,
+                                            style: ElevatedButton.styleFrom(
+                                              backgroundColor:
+                                                  AppColors.primary,
+                                              foregroundColor: Colors.white,
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                vertical: 14,
+                                              ),
+                                              elevation: 2,
+                                              shape: RoundedRectangleBorder(
+                                                borderRadius:
+                                                    BorderRadius.circular(12),
+                                              ),
+                                            ),
+                                            child: _isSaving
+                                                ? const SizedBox(
+                                                    height: 20,
+                                                    width: 20,
+                                                    child:
+                                                        CircularProgressIndicator(
+                                                      strokeWidth: 2,
+                                                      color: Colors.white,
+                                                    ),
+                                                  )
+                                                : const Row(
+                                                    mainAxisAlignment:
+                                                        MainAxisAlignment
+                                                            .center,
+                                                    children: [
+                                                      Icon(
+                                                        Icons.save_outlined,
+                                                        size: 20,
+                                                      ),
+                                                      SizedBox(width: 6),
+                                                      Text(
+                                                        'Kaydet ve Bağlan',
+                                                        style: TextStyle(
+                                                          fontWeight:
+                                                              FontWeight.bold,
+                                                          fontSize: 15,
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 8),
+                                    Center(
+                                      child: TextButton.icon(
+                                        onPressed: (_isTesting || _isSaving)
+                                            ? null
+                                            : _handleResetDefaults,
+                                        icon: const Icon(
+                                          Icons.restore,
+                                          size: 18,
+                                          color: Colors.grey,
+                                        ),
+                                        label: const Text(
+                                          'Varsayılan Ayarlara Dön (.env)',
+                                          style: TextStyle(
+                                            color: Colors.grey,
+                                            fontSize: 13,
+                                          ),
+                                        ),
                                       ),
                                     ),
-                                    validator: (val) {
-                                      if (val == null || val.trim().isEmpty) {
-                                        return 'API Key boş bırakılamaz';
-                                      }
-                                      return null;
-                                    },
-                                  ),
-                                ],
+                                  ],
+                                ),
                               ),
                             ),
                             const SizedBox(height: 20),
 
-                            // KVKK ve Çocuk Verisi Gizliliği Kartı
+                            // KVKK ve Çocuk Verisi Gizliliği Kartı (Katlanabilir)
                             Container(
-                              padding: const EdgeInsets.all(18),
                               decoration: BoxDecoration(
                                 color: cardColor,
                                 borderRadius: BorderRadius.circular(16),
@@ -846,30 +1081,64 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
                                   ),
                                 ],
                               ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Row(
-                                    children: [
-                                      const Icon(Icons.privacy_tip_outlined, color: AppColors.primary, size: 20),
-                                      const SizedBox(width: 8),
-                                      Text(
-                                        'KVKK ve Çocuk Verisi Gizliliği',
-                                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                                              fontWeight: FontWeight.bold,
-                                            ),
-                                      ),
-                                    ],
+                              child: Theme(
+                                data: Theme.of(context).copyWith(
+                                  dividerColor: Colors.transparent,
+                                ),
+                                child: ExpansionTile(
+                                  maintainState: true,
+                                  tilePadding: const EdgeInsets.symmetric(
+                                    horizontal: 18,
+                                    vertical: 4,
                                   ),
-                                  const SizedBox(height: 6),
-                                  Text(
-                                    'Kişisel verilerinizin işlenmesi ve çocuk verisi gizliliği için onayınız gereklidir. Onay verilmezse veri tabanına yazma işlemleri engellenir.',
+                                  childrenPadding: const EdgeInsets.fromLTRB(
+                                    18,
+                                    0,
+                                    18,
+                                    18,
+                                  ),
+                                  leading: const Icon(
+                                    Icons.privacy_tip_outlined,
+                                    color: AppColors.primary,
+                                    size: 20,
+                                  ),
+                                  title: Text(
+                                    'KVKK ve Çocuk Verisi Gizliliği',
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .titleSmall
+                                        ?.copyWith(fontWeight: FontWeight.bold),
+                                  ),
+                                  subtitle: Text(
+                                    _isLoadingKvkk
+                                        ? 'Durum kontrol ediliyor...'
+                                        : (_kvkkConsentGiven
+                                            ? 'Onay Verildi'
+                                            : 'Onay Verilmedi'),
                                     style: TextStyle(
                                       fontSize: 12,
-                                      color: isDark ? Colors.grey[400] : Colors.grey[600],
+                                      fontWeight: FontWeight.w600,
+                                      color: _isLoadingKvkk
+                                          ? (isDark
+                                              ? AppColors.secondaryTextDark
+                                              : AppColors.secondaryTextLight)
+                                          : (_kvkkConsentGiven
+                                              ? AppColors.greenSuccess
+                                              : AppColors.redMissed),
                                     ),
                                   ),
-                                  const SizedBox(height: 14),
+                                  children: [
+                                    const SizedBox(height: 6),
+                                    Text(
+                                      'Kişisel verilerinizin işlenmesi ve çocuk verisi gizliliği için onayınız gereklidir. Onay verilmezse veri tabanına yazma işlemleri engellenir.',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: isDark
+                                            ? AppColors.secondaryTextDark
+                                            : AppColors.secondaryTextLight,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 14),
                                   if (_isLoadingKvkk)
                                     const Center(child: CircularProgressIndicator())
                                   else ...[
@@ -995,150 +1264,8 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
                                 ],
                               ),
                             ),
-                            const SizedBox(height: 20),
-
-                            // Bağlantı Durumu Kartı (Varsa)
-                            if (_statusMessage != null) ...[
-                              Container(
-                                padding: const EdgeInsets.all(14),
-                                decoration: BoxDecoration(
-                                  color: _isStatusSuccess == true
-                                      ? AppColors.greenSuccess.withValues(alpha: 0.12)
-                                      : AppColors.redMissed.withValues(alpha: 0.12),
-                                  borderRadius: BorderRadius.circular(12),
-                                  border: Border.all(
-                                    color: _isStatusSuccess == true
-                                        ? AppColors.greenSuccess
-                                        : AppColors.redMissed,
-                                    width: 1.2,
-                                  ),
-                                ),
-                                child: Row(
-                                  children: [
-                                    Icon(
-                                      _isStatusSuccess == true
-                                          ? Icons.check_circle
-                                          : Icons.error_outline,
-                                      color: _isStatusSuccess == true
-                                          ? AppColors.greenSuccess
-                                          : AppColors.redMissed,
-                                    ),
-                                    const SizedBox(width: 10),
-                                    Expanded(
-                                      child: Text(
-                                        _statusMessage!,
-                                        style: TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.w600,
-                                          color: _isStatusSuccess == true
-                                              ? AppColors.greenSuccess
-                                              : AppColors.redMissed,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(height: 20),
-                            ],
-
-                            // Butonlar
-                            Row(
-                              children: [
-                                // Bağlantıyı Test Et Butonu
-                                Expanded(
-                                  child: OutlinedButton(
-                                    onPressed: (_isTesting || _isSaving)
-                                        ? null
-                                        : _testConnectionInternal,
-                                    style: OutlinedButton.styleFrom(
-                                      padding: const EdgeInsets.symmetric(vertical: 14),
-                                      side: const BorderSide(color: AppColors.primary, width: 1.5),
-                                      shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(12),
-                                      ),
-                                    ),
-                                    child: _isTesting
-                                        ? const SizedBox(
-                                            height: 20,
-                                            width: 20,
-                                            child: CircularProgressIndicator(
-                                              strokeWidth: 2,
-                                            ),
-                                          )
-                                        : const Row(
-                                            mainAxisAlignment: MainAxisAlignment.center,
-                                            children: [
-                                              Icon(Icons.network_check, size: 18),
-                                              SizedBox(width: 6),
-                                              Text(
-                                                'Test Et',
-                                                style: TextStyle(fontWeight: FontWeight.bold),
-                                              ),
-                                            ],
-                                          ),
-                                  ),
-                                ),
-                                const SizedBox(width: 12),
-
-                                // Kaydet ve Bağlan Butonu
-                                Expanded(
-                                  flex: 2,
-                                  child: ElevatedButton(
-                                    onPressed: (_isTesting || _isSaving)
-                                        ? null
-                                        : _handleSaveAndConnect,
-                                    style: ElevatedButton.styleFrom(
-                                      backgroundColor: AppColors.primary,
-                                      foregroundColor: Colors.white,
-                                      padding: const EdgeInsets.symmetric(vertical: 14),
-                                      elevation: 2,
-                                      shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(12),
-                                      ),
-                                    ),
-                                    child: _isSaving
-                                        ? const SizedBox(
-                                            height: 20,
-                                            width: 20,
-                                            child: CircularProgressIndicator(
-                                              strokeWidth: 2,
-                                              color: Colors.white,
-                                            ),
-                                          )
-                                        : const Row(
-                                            mainAxisAlignment: MainAxisAlignment.center,
-                                            children: [
-                                              Icon(Icons.save_outlined, size: 20),
-                                              SizedBox(width: 6),
-                                              Text(
-                                                'Kaydet ve Bağlan',
-                                                style: TextStyle(
-                                                  fontWeight: FontWeight.bold,
-                                                  fontSize: 15,
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                  ),
-                                ),
-                              ],
                             ),
                             const SizedBox(height: 16),
-
-                            // Varsayılana Dön Butonu
-                            Center(
-                              child: TextButton.icon(
-                                onPressed: (_isTesting || _isSaving)
-                                    ? null
-                                    : _handleResetDefaults,
-                                icon: const Icon(Icons.restore, size: 18, color: Colors.grey),
-                                label: const Text(
-                                  'Varsayılan Ayarlara Dön (.env)',
-                                  style: TextStyle(color: Colors.grey, fontSize: 13),
-                                ),
-                              ),
-                            ),
                           ],
                         ),
                       ),
@@ -1146,6 +1273,7 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
             ),
           ],
         ),
+      ),
       ),
     );
   }

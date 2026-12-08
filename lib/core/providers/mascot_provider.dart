@@ -17,6 +17,13 @@ class MascotProvider extends ChangeNotifier {
   MascotModel get mascot => getMascotForBrush(_activeBrushId);
   List<MascotItem> get recentUnlockedItems => _recentUnlockedItems;
 
+  List<MascotItem> consumeRecentUnlockedItems() {
+    if (_recentUnlockedItems.isEmpty) return const [];
+    final items = List<MascotItem>.from(_recentUnlockedItems);
+    _recentUnlockedItems = [];
+    return items;
+  }
+
   MascotProvider() {
     _loadFromPrefs();
   }
@@ -154,9 +161,10 @@ class MascotProvider extends ChangeNotifier {
       calculatedHygiene = (33.0 - ((elapsedHours - 20.0) * 1.0)).clamp(10.0, 33.0);
     }
 
-    double calculatedHappiness = targetMascot.happiness.toDouble();
+    // Kümülatif düşüşü önlemek için sabit taban (90) üzerinden hesapla
+    double calculatedHappiness = 90.0;
     if (elapsedHours > 8.0) {
-      calculatedHappiness = calculatedHappiness - ((elapsedHours - 8.0) * 2.5);
+      calculatedHappiness -= (elapsedHours - 8.0) * 2.5;
     }
     if (calculatedHygiene < 30.0) {
       calculatedHappiness -= 10.0;
@@ -179,6 +187,10 @@ class MascotProvider extends ChangeNotifier {
     final currentMascot = getMascotForBrush(targetBrushId);
 
     if (records.isEmpty) {
+      _mascotsByBrush[key] = currentMascot.copyWith(
+        xp: 0,
+        streakDays: 0,
+      );
       _recalculateStats(brushId: targetBrushId);
       notifyListeners();
       return;
@@ -192,19 +204,37 @@ class MascotProvider extends ChangeNotifier {
     final lastBrushedAt = lastRecord.createdAt.toLocal();
     final now = DateTime.now();
 
-    // Benzersiz fırçalama günlerini bul
-    final uniqueDays = sortedRecords
-        .map((r) => DateTime(r.createdAt.toLocal().year, r.createdAt.toLocal().month, r.createdAt.toLocal().day))
-        .toSet()
-        .toList()
-      ..sort();
+    // Gün bazında fırçalama sayılarını grupla (mutluluk için tüm kayıtlar)
+    final Map<DateTime, int> dailyCounts = {};
+    for (final r in sortedRecords) {
+      final local = r.createdAt.toLocal();
+      final dayOnly = DateTime(local.year, local.month, local.day);
+      dailyCounts[dayOnly] = (dailyCounts[dayOnly] ?? 0) + 1;
+    }
 
-    // Streak (ardışık gün) hesapla
+    // Seviye, XP ve seri hesabı: sıfırlama tarihi varsa sadece sonrasındaki kayıtları say
+    final resetAt = currentMascot.levelResetAt;
+    final levelRecords = resetAt == null
+        ? sortedRecords
+        : sortedRecords
+            .where((r) => r.createdAt.toLocal().isAfter(resetAt))
+            .toList();
+
+    final Map<DateTime, int> levelDailyCounts = {};
+    for (final r in levelRecords) {
+      final local = r.createdAt.toLocal();
+      final dayOnly = DateTime(local.year, local.month, local.day);
+      levelDailyCounts[dayOnly] = (levelDailyCounts[dayOnly] ?? 0) + 1;
+    }
+
+    final uniqueDays = levelDailyCounts.keys.toList()..sort();
+
+    // Güncel ardışık seri (streak) hesapla
     int streak = 0;
     if (uniqueDays.isNotEmpty) {
       final today = DateTime(now.year, now.month, now.day);
       final yesterday = today.subtract(const Duration(days: 1));
-      
+
       final lastDay = uniqueDays.last;
       if (lastDay == today || lastDay == yesterday) {
         streak = 1;
@@ -219,41 +249,61 @@ class MascotProvider extends ChangeNotifier {
       }
     }
 
-    // Her fırçalama 100 XP kazandırır
-    final totalXp = sortedRecords.length * 100;
+    // Tüm zamanların en uzun ardışık serisini (maxStreak) hesapla
+    int bestStreak = uniqueDays.isNotEmpty ? 1 : 0;
+    int runningStreak = uniqueDays.isNotEmpty ? 1 : 0;
+    for (int i = 1; i < uniqueDays.length; i++) {
+      final diff = uniqueDays[i].difference(uniqueDays[i - 1]).inDays;
+      if (diff == 1) {
+        runningStreak++;
+        if (runningStreak > bestStreak) bestStreak = runningStreak;
+      } else {
+        runningStreak = 1;
+      }
+    }
+    final int maxStreak = bestStreak > currentMascot.maxStreak
+        ? bestStreak
+        : currentMascot.maxStreak;
 
-    // Kilit açma kontrolü
+    // Adil XP hesabı: Günde en fazla 2 fırçalama XP kazandırır (100 XP / seans)
+    int totalXp = 0;
+    for (final count in levelDailyCounts.values) {
+      final effective = count > 2 ? 2 : count;
+      totalXp += effective * 100;
+    }
+
+    // Kilit açma kontrolü (geçmişte kazanılan rekor seri korunur)
+    final int effectiveStreakForUnlock = maxStreak > streak ? maxStreak : streak;
     final List<String> currentUnlocked = List.from(currentMascot.unlockedItemIds);
+    final List<MascotItem> newlyUnlocked = [];
     for (final item in MascotItem.allItems) {
       if (!currentUnlocked.contains(item.id)) {
-        final streakCondition = item.requiredStreak == 0 || streak >= item.requiredStreak;
+        final streakCondition =
+            item.requiredStreak == 0 || effectiveStreakForUnlock >= item.requiredStreak;
         final xpCondition = item.requiredXp == 0 || totalXp >= item.requiredXp;
         if (streakCondition && xpCondition) {
           currentUnlocked.add(item.id);
+          newlyUnlocked.add(item);
         }
       }
     }
-
-    // --- TEMİZLİK (HİJYEN) HESABI ---
-    final elapsedMinutes = now.difference(lastBrushedAt).inMinutes;
-    final elapsedHours = elapsedMinutes / 60.0;
-
-    double baseHygiene = 100.0;
-    if (lastRecord.durationSeconds > 0 && lastRecord.durationSeconds < 60) {
-      baseHygiene = 70.0;
-    } else if (lastRecord.durationSeconds > 0 && lastRecord.durationSeconds < 120) {
-      baseHygiene = 88.0;
+    if (newlyUnlocked.isNotEmpty) {
+      _recentUnlockedItems = newlyUnlocked;
     }
+
+    // --- TEMİZLİK (HİJYEN) HESABI (Pürüzsüz sürekli eğri) ---
+    final elapsedMinutes = now.difference(lastBrushedAt).inMinutes;
+    final elapsedHours = (elapsedMinutes < 0 ? 0 : elapsedMinutes) / 60.0;
 
     double calculatedHygiene;
     if (elapsedHours <= 2.0) {
-      calculatedHygiene = baseHygiene;
+      calculatedHygiene = 100.0;
     } else if (elapsedHours <= 10.0) {
-      calculatedHygiene = baseHygiene - ((elapsedHours - 2.0) * 4.0);
+      calculatedHygiene = 100.0 - ((elapsedHours - 2.0) * 4.0); // 100 -> 68
     } else if (elapsedHours <= 20.0) {
-      calculatedHygiene = 68.0 - ((elapsedHours - 10.0) * 3.5);
+      calculatedHygiene = 68.0 - ((elapsedHours - 10.0) * 3.5); // 68 -> 33
     } else if (elapsedHours <= 36.0) {
-      calculatedHygiene = 33.0 - ((elapsedHours - 20.0) * 1.0);
+      calculatedHygiene = 33.0 - ((elapsedHours - 20.0) * 1.4375); // 33 -> 10
     } else {
       calculatedHygiene = 10.0;
     }
@@ -261,12 +311,7 @@ class MascotProvider extends ChangeNotifier {
 
     // --- MUTLULUK HESABI ---
     final today = DateTime(now.year, now.month, now.day);
-    final todayRecords = sortedRecords.where((r) {
-      final d = r.createdAt.toLocal();
-      return d.year == today.year && d.month == today.month && d.day == today.day;
-    }).toList();
-
-    final int todayCount = todayRecords.length;
+    final int todayCount = dailyCounts[today] ?? 0;
     double calculatedHappiness = 40.0;
 
     if (todayCount >= 2) {
@@ -292,10 +337,6 @@ class MascotProvider extends ChangeNotifier {
       calculatedHappiness += 5.0;
     }
 
-    if (lastRecord.durationSeconds >= 120) {
-      calculatedHappiness += 5.0;
-    }
-
     if (finalHygiene <= 25) {
       calculatedHappiness -= 20.0;
     } else if (finalHygiene <= 45) {
@@ -307,7 +348,8 @@ class MascotProvider extends ChangeNotifier {
     // Kişiye özel customName korunur
     _mascotsByBrush[key] = currentMascot.copyWith(
       lastBrushedAt: lastBrushedAt,
-      streakDays: streak > 0 ? streak : 1,
+      streakDays: streak,
+      maxStreak: maxStreak,
       xp: totalXp,
       hygiene: finalHygiene,
       happiness: finalHappiness,
@@ -422,6 +464,42 @@ class MascotProvider extends ChangeNotifier {
         debugPrint('Supabase mascot name update skipped or failed: $e');
       }
     }
+  }
+
+  /// Seçili fırça/kullanıcı için maskot seviyesini, XP'sini, serisini ve açılan eşyaları sıfırlar.
+  /// Gerçek diş fırçalama geçmişi korunur; sadece sıfırlama anından sonraki kayıtlar yeni XP kazandırır.
+  Future<void> resetLevel({String? brushId}) async {
+    final targetBrushId = brushId ?? _activeBrushId;
+    final key = _sanitizeKey(targetBrushId);
+
+    if (!_mascotsByBrush.containsKey(key)) {
+      await loadForBrush(targetBrushId);
+    }
+
+    final currentMascot = getMascotForBrush(targetBrushId);
+    const defaultUnlocked = [
+      'hat_none',
+      'hat_cap',
+      'costume_none',
+      'costume_cape',
+      'tool_none',
+      'tool_sparkle_brush',
+    ];
+
+    _mascotsByBrush[key] = currentMascot.copyWith(
+      xp: 0,
+      streakDays: 0,
+      maxStreak: 0,
+      equippedHatId: 'hat_cap',
+      equippedCostumeId: 'costume_cape',
+      equippedToolId: 'tool_sparkle_brush',
+      unlockedItemIds: defaultUnlocked,
+      levelResetAt: DateTime.now(),
+    );
+
+    _recentUnlockedItems = [];
+    await _saveToPrefs(key);
+    notifyListeners();
   }
 
   void clearRecentUnlocked() {

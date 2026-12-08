@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/providers/mascot_provider.dart';
 import '../../data/models/mascot_item.dart';
+import '../../data/models/mascot_model.dart';
 import '../../data/services/supabase_service.dart';
 import '../widgets/app_banner.dart';
 import '../widgets/mascot/mascot_view.dart';
@@ -63,6 +64,7 @@ class _MascotWardrobeScreenState extends State<MascotWardrobeScreen> with Single
 
     return Scaffold(
       body: SafeArea(
+        top: false,
         child: Column(
           children: [
             AppBanner(
@@ -250,7 +252,7 @@ class _MascotWardrobeScreenState extends State<MascotWardrobeScreen> with Single
             ),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(0.04),
+                color: Colors.black.withValues(alpha: 0.04),
                 blurRadius: 8,
                 offset: const Offset(0, 3),
               ),
@@ -292,12 +294,10 @@ class _MascotWardrobeScreenState extends State<MascotWardrobeScreen> with Single
                   Text(
                     isUnlocked
                         ? item.description
-                        : (item.requiredStreak > 0
-                            ? '${item.requiredStreak} Gün Seri Gerekli'
-                            : '${item.requiredXp} XP Gerekli'),
+                        : _buildUnlockRequirementText(item, mascot),
                     style: TextStyle(
                       fontSize: 10,
-                      color: isUnlocked ? Colors.grey : Colors.orange,
+                      color: isUnlocked ? Colors.grey : AppColors.amberAccent,
                       fontWeight: isUnlocked ? FontWeight.normal : FontWeight.bold,
                     ),
                     maxLines: 2,
@@ -333,6 +333,21 @@ class _MascotWardrobeScreenState extends State<MascotWardrobeScreen> with Single
         );
       },
     );
+  }
+
+  String _buildUnlockRequirementText(MascotItem item, MascotModel mascot) {
+    final bestStreak = mascot.maxStreak > mascot.streakDays
+        ? mascot.maxStreak
+        : mascot.streakDays;
+    final parts = <String>[];
+    if (item.requiredStreak > 0) {
+      parts.add('${item.requiredStreak} Gün Seri ($bestStreak/${item.requiredStreak})');
+    }
+    if (item.requiredXp > 0) {
+      parts.add('${item.requiredXp} XP (${mascot.xp}/${item.requiredXp})');
+    }
+    if (parts.isEmpty) return item.description;
+    return parts.join(' • ');
   }
 
   Widget _buildWardrobeStatBar({

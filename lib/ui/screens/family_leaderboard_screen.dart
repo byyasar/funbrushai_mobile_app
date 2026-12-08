@@ -3,6 +3,7 @@ import '../../core/constants/app_colors.dart';
 import '../../data/models/family_member_score.dart';
 import '../../data/services/supabase_service.dart';
 import '../widgets/app_banner.dart';
+import '../widgets/app_state_view.dart';
 import '../widgets/user_role_badge.dart';
 import 'friend_history_screen.dart';
 
@@ -16,6 +17,7 @@ class FamilyLeaderboardScreen extends StatefulWidget {
 class _FamilyLeaderboardScreenState extends State<FamilyLeaderboardScreen> {
   List<FamilyMemberScore> _leaderboard = [];
   bool _isLoading = true;
+  String? _errorMessage;
 
   @override
   void initState() {
@@ -24,14 +26,34 @@ class _FamilyLeaderboardScreenState extends State<FamilyLeaderboardScreen> {
   }
 
   Future<void> _loadLeaderboard() async {
-    setState(() => _isLoading = true);
-    final data = await SupabaseService().getWeeklyFamilyLeaderboard();
     if (mounted) {
       setState(() {
-        _leaderboard = data;
-        _isLoading = false;
+        _isLoading = true;
+        _errorMessage = null;
       });
     }
+    try {
+      final data = await SupabaseService().getWeeklyFamilyLeaderboard();
+      if (mounted) {
+        setState(() {
+          _leaderboard = data;
+          _isLoading = false;
+          _errorMessage = null;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+          _errorMessage = 'Skor tablosu yüklenemedi.';
+        });
+      }
+    }
+  }
+
+  Color _goldTextColor(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return isDark ? Colors.amber : AppColors.amberAccent;
   }
 
   @override
@@ -40,6 +62,7 @@ class _FamilyLeaderboardScreenState extends State<FamilyLeaderboardScreen> {
 
     return Scaffold(
       body: SafeArea(
+        top: false,
         child: Column(
           children: [
             const AppBanner(
@@ -49,9 +72,21 @@ class _FamilyLeaderboardScreenState extends State<FamilyLeaderboardScreen> {
             Expanded(
               child: _isLoading
                   ? const Center(child: CircularProgressIndicator())
-                  : _leaderboard.isEmpty
-                      ? const Center(child: Text('Henüz fırçalama kaydı bulunamadı.'))
-                      : RefreshIndicator(
+                  : _errorMessage != null && _leaderboard.isEmpty
+                      ? AppStateView.error(
+                          message: _errorMessage,
+                          onRetry: _loadLeaderboard,
+                        )
+                      : _leaderboard.isEmpty
+                          ? AppStateView.empty(
+                              icon: Icons.emoji_events_outlined,
+                              title: 'Henüz fırçalama kaydı bulunamadı',
+                              message:
+                                  'Aile üyeleri dişlerini fırçaladıkça haftalık sıralama burada oluşur.',
+                              actionLabel: 'Yenile',
+                              onAction: _loadLeaderboard,
+                            )
+                          : RefreshIndicator(
                           onRefresh: _loadLeaderboard,
                           child: SingleChildScrollView(
                             physics: const AlwaysScrollableScrollPhysics(),
@@ -59,13 +94,17 @@ class _FamilyLeaderboardScreenState extends State<FamilyLeaderboardScreen> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
+                                // Haftalık Aile Ortak Hedefi Kartı
+                                _buildFamilyGoalCard(context, isDark),
+                                const SizedBox(height: 16),
+
                                 // Podyum (1., 2., 3. Sıralar)
                                 _buildPodium(context),
-                                const SizedBox(height: 20),
+                                const SizedBox(height: 16),
 
                                 // Puanlama Bilgi Kartı
                                 _buildInfoCard(context, isDark),
-                                const SizedBox(height: 20),
+                                const SizedBox(height: 18),
 
                                 // Tüm Aile Sıralaması Başlığı
                                 Row(
@@ -85,6 +124,7 @@ class _FamilyLeaderboardScreenState extends State<FamilyLeaderboardScreen> {
                                 // Sıralama Listesi
                                 ListView.separated(
                                   shrinkWrap: true,
+                                  padding: EdgeInsets.zero,
                                   physics: const NeverScrollableScrollPhysics(),
                                   itemCount: _leaderboard.length,
                                   separatorBuilder: (_, __) => const SizedBox(height: 10),
@@ -103,46 +143,220 @@ class _FamilyLeaderboardScreenState extends State<FamilyLeaderboardScreen> {
     );
   }
 
+  Widget _buildFamilyGoalCard(BuildContext context, bool isDark) {
+    final totalBrushings = _leaderboard.fold<int>(
+      0,
+      (sum, item) => sum + item.weeklyBrushingCount,
+    );
+    final goalTarget = (_leaderboard.length * 10).clamp(10, 999);
+    final progress = (totalBrushings / goalTarget).clamp(0.0, 1.0);
+    final isGoalReached = totalBrushings >= goalTarget;
+    final mutedColor =
+        isDark ? AppColors.secondaryTextDark : AppColors.secondaryTextLight;
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Theme.of(context).cardColor,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: isGoalReached
+              ? AppColors.greenSuccess.withValues(alpha: 0.45)
+              : AppColors.primary.withValues(alpha: 0.2),
+          width: 1.2,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: isDark ? 0.22 : 0.04),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: (isGoalReached
+                          ? AppColors.greenSuccess
+                          : AppColors.primary)
+                      .withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(
+                  isGoalReached
+                      ? Icons.celebration_rounded
+                      : Icons.groups_rounded,
+                  color: isGoalReached
+                      ? AppColors.greenSuccess
+                      : AppColors.primary,
+                  size: 20,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      isGoalReached
+                          ? 'Haftalık Aile Hedefi Tamamlandı!'
+                          : 'Haftalık Aile Hedefi',
+                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.bold,
+                            color: isGoalReached
+                                ? AppColors.greenSuccess
+                                : null,
+                          ),
+                    ),
+                    Text(
+                      isGoalReached
+                          ? 'Harika takım çalışması! Tüm aile hedefe ulaştı.'
+                          : 'Ailece haftada $goalTarget fırçalamaya ulaşalım',
+                      style: TextStyle(fontSize: 11.5, color: mutedColor),
+                    ),
+                  ],
+                ),
+              ),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: (isGoalReached
+                          ? AppColors.greenSuccess
+                          : AppColors.primary)
+                      .withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Text(
+                  '$totalBrushings / $goalTarget',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                    color: isGoalReached
+                        ? AppColors.greenSuccess
+                        : AppColors.primary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: LinearProgressIndicator(
+              value: progress,
+              minHeight: 8,
+              backgroundColor: isDark
+                  ? Colors.white.withValues(alpha: 0.1)
+                  : AppColors.borderLight,
+              valueColor: AlwaysStoppedAnimation<Color>(
+                isGoalReached ? AppColors.greenSuccess : AppColors.primary,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildPodium(BuildContext context) {
     if (_leaderboard.isEmpty) return const SizedBox.shrink();
 
-    final first = _leaderboard.isNotEmpty ? _leaderboard[0] : null;
-    final second = _leaderboard.length > 1 ? _leaderboard[1] : null;
-    final third = _leaderboard.length > 2 ? _leaderboard[2] : null;
+    final activeScorers =
+        _leaderboard.where((e) => e.weeklyScore > 0).toList();
+    final goldText = _goldTextColor(context);
+
+    if (activeScorers.isEmpty) {
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 20),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            colors: [
+              AppColors.primary.withValues(alpha: 0.08),
+              Colors.amber.withValues(alpha: 0.08),
+            ],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(
+            color: AppColors.primary.withValues(alpha: 0.25),
+            width: 1.2,
+          ),
+        ),
+        child: Column(
+          children: [
+            const Text('👑', style: TextStyle(fontSize: 28)),
+            const SizedBox(height: 8),
+            Text(
+              'Bu Haftanın Yarışı Henüz Başlamadı',
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'İlk diş fırçalamasını yapan aile üyesi haftanın hijyen lideri olur!',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 12.5,
+                color: Theme.of(context).brightness == Brightness.dark
+                    ? AppColors.secondaryTextDark
+                    : AppColors.secondaryTextLight,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    final first = activeScorers.isNotEmpty ? activeScorers[0] : null;
+    final second = activeScorers.length > 1 ? activeScorers[1] : null;
+    final third = activeScorers.length > 2 ? activeScorers[2] : null;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
       decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: [
-            AppColors.primary.withOpacity(0.08),
-            Colors.amber.withOpacity(0.08),
+            AppColors.primary.withValues(alpha: 0.08),
+            Colors.amber.withValues(alpha: 0.08),
           ],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: Colors.amber.withOpacity(0.3), width: 1.5),
+        border: Border.all(
+          color: Colors.amber.withValues(alpha: 0.3),
+          width: 1.5,
+        ),
       ),
       child: Column(
         children: [
           // Şampiyon Başlığı
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
-            children: const [
-              Text('👑', style: TextStyle(fontSize: 22)),
-              SizedBox(width: 8),
+            children: [
+              const Text('👑', style: TextStyle(fontSize: 22)),
+              const SizedBox(width: 8),
               Text(
                 'HAFTANIN HİJYEN LİDERİ',
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.bold,
                   letterSpacing: 1.1,
-                  color: Colors.amber,
+                  color: goldText,
                 ),
               ),
-              SizedBox(width: 8),
-              Text('👑', style: TextStyle(fontSize: 22)),
+              const SizedBox(width: 8),
+              const Text('👑', style: TextStyle(fontSize: 22)),
             ],
           ),
           const SizedBox(height: 24),
@@ -241,7 +455,7 @@ class _FamilyLeaderboardScreenState extends State<FamilyLeaderboardScreen> {
                     boxShadow: isChampion
                         ? [
                             BoxShadow(
-                              color: Colors.amber.withOpacity(0.4),
+                              color: Colors.amber.withValues(alpha: 0.4),
                               blurRadius: 12,
                               spreadRadius: 2,
                             )
@@ -274,7 +488,7 @@ class _FamilyLeaderboardScreenState extends State<FamilyLeaderboardScreen> {
             style: TextStyle(
               fontSize: isChampion ? 13 : 11,
               fontWeight: FontWeight.bold,
-              color: isChampion ? Colors.amber : null,
+              color: isChampion ? _goldTextColor(context) : null,
             ),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -292,14 +506,17 @@ class _FamilyLeaderboardScreenState extends State<FamilyLeaderboardScreen> {
             height: height,
             decoration: BoxDecoration(
               gradient: LinearGradient(
-                colors: [color.withOpacity(0.85), color.withOpacity(0.45)],
+                colors: [
+                  color.withValues(alpha: 0.85),
+                  color.withValues(alpha: 0.45),
+                ],
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
               ),
               borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.08),
+                  color: Colors.black.withValues(alpha: 0.08),
                   blurRadius: 6,
                   offset: const Offset(0, 3),
                 ),
@@ -322,23 +539,37 @@ class _FamilyLeaderboardScreenState extends State<FamilyLeaderboardScreen> {
   }
 
   Widget _buildRankCard(BuildContext context, FamilyMemberScore score) {
+    final goldText = _goldTextColor(context);
     Widget rankIcon;
 
-    switch (score.rank) {
-      case 1:
-        rankIcon = const Text('👑', style: TextStyle(fontSize: 20));
-        break;
-      case 2:
-        rankIcon = const Text('🥈', style: TextStyle(fontSize: 18));
-        break;
-      case 3:
-        rankIcon = const Text('🥉', style: TextStyle(fontSize: 18));
-        break;
-      default:
-        rankIcon = Text(
-          '#${score.rank}',
-          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
-        );
+    if (score.weeklyScore == 0) {
+      rankIcon = Text(
+        '-',
+        style: TextStyle(
+          fontWeight: FontWeight.bold,
+          fontSize: 14,
+          color: Theme.of(context).brightness == Brightness.dark
+              ? AppColors.secondaryTextDark
+              : AppColors.secondaryTextLight,
+        ),
+      );
+    } else {
+      switch (score.rank) {
+        case 1:
+          rankIcon = const Text('👑', style: TextStyle(fontSize: 20));
+          break;
+        case 2:
+          rankIcon = const Text('🥈', style: TextStyle(fontSize: 18));
+          break;
+        case 3:
+          rankIcon = const Text('🥉', style: TextStyle(fontSize: 18));
+          break;
+        default:
+          rankIcon = Text(
+            '#${score.rank}',
+            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+          );
+      }
     }
 
     return InkWell(
@@ -356,12 +587,14 @@ class _FamilyLeaderboardScreenState extends State<FamilyLeaderboardScreen> {
           color: Theme.of(context).cardTheme.color,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: score.isLeader ? Colors.amber.withOpacity(0.5) : Colors.transparent,
+            color: score.isLeader
+                ? Colors.amber.withValues(alpha: 0.5)
+                : Colors.transparent,
             width: score.isLeader ? 2 : 0,
           ),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.04),
+              color: Colors.black.withValues(alpha: 0.04),
               blurRadius: 8,
               offset: const Offset(0, 2),
             ),
@@ -402,7 +635,7 @@ class _FamilyLeaderboardScreenState extends State<FamilyLeaderboardScreen> {
                           style: TextStyle(
                             fontWeight: FontWeight.bold,
                             fontSize: 15,
-                            color: score.isLeader ? Colors.amber : null,
+                            color: score.isLeader ? goldText : null,
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -417,12 +650,16 @@ class _FamilyLeaderboardScreenState extends State<FamilyLeaderboardScreen> {
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
                           decoration: BoxDecoration(
-                            color: Colors.amber.withOpacity(0.2),
+                            color: Colors.amber.withValues(alpha: 0.2),
                             borderRadius: BorderRadius.circular(6),
                           ),
-                          child: const Text(
+                          child: Text(
                             'Lider',
-                            style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.amber),
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.bold,
+                              color: goldText,
+                            ),
                           ),
                         ),
                       ],
@@ -457,8 +694,8 @@ class _FamilyLeaderboardScreenState extends State<FamilyLeaderboardScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
               decoration: BoxDecoration(
                 color: score.isLeader
-                    ? Colors.amber.withOpacity(0.18)
-                    : AppColors.primary.withOpacity(0.1),
+                    ? Colors.amber.withValues(alpha: 0.18)
+                    : AppColors.primary.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Text(
@@ -466,7 +703,7 @@ class _FamilyLeaderboardScreenState extends State<FamilyLeaderboardScreen> {
                 style: TextStyle(
                   fontWeight: FontWeight.w900,
                   fontSize: 13,
-                  color: score.isLeader ? Colors.amber : AppColors.primary,
+                  color: score.isLeader ? goldText : AppColors.primary,
                 ),
               ),
             ),
@@ -480,7 +717,7 @@ class _FamilyLeaderboardScreenState extends State<FamilyLeaderboardScreen> {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: isDark ? Colors.grey.shade900 : Colors.blue.shade50,
+        color: isDark ? AppColors.cardDark : Colors.blue.shade50,
         borderRadius: BorderRadius.circular(16),
       ),
       child: Row(
@@ -489,7 +726,7 @@ class _FamilyLeaderboardScreenState extends State<FamilyLeaderboardScreen> {
           const SizedBox(width: 10),
           Expanded(
             child: Text(
-              'Puanlama: Her fırçalama +15 Puan, 2 dk süresi +5 Puan, Günde 2 kez fırçalama +10 Bonus Puan kazandırır.',
+              'Puanlama: Günde en fazla 2 fırçalama puanlanır. Her fırçalama +15 Puan, günde 2 kez fırçalama +10 Bonus Puan kazandırır.',
               style: TextStyle(
                 fontSize: 11,
                 color: Theme.of(context).textTheme.bodyMedium?.color,

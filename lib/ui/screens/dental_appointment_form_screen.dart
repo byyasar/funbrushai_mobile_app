@@ -223,6 +223,7 @@ class _DentalAppointmentFormScreenState
 
     return Scaffold(
       body: SafeArea(
+        top: false,
         child: Column(
           children: [
             AppBanner(

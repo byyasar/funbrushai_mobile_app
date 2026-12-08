@@ -52,7 +52,7 @@ class ToothbrushLifespanCard extends StatelessWidget {
       },
       child: Container(
         width: width,
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
         decoration: BoxDecoration(
           color: Theme.of(context).cardColor,
           borderRadius: BorderRadius.circular(20),
@@ -82,7 +82,7 @@ class ToothbrushLifespanCard extends StatelessWidget {
                 _CircularProgressBar(
                   progress: progress,
                   color: progressColor,
-                  size: 54,
+                  size: 56,
                   strokeWidth: 4.0,
                   child: Padding(
                     padding: const EdgeInsets.all(3.5),
@@ -126,7 +126,7 @@ class ToothbrushLifespanCard extends StatelessWidget {
                     child: Text(
                       '$percentage%',
                       style: const TextStyle(
-                        fontSize: 9,
+                        fontSize: 10,
                         fontWeight: FontWeight.bold,
                         color: Colors.white,
                       ),
@@ -140,7 +140,7 @@ class ToothbrushLifespanCard extends StatelessWidget {
               toothbrush.userName,
               style: Theme.of(context).textTheme.titleSmall?.copyWith(
                     fontWeight: FontWeight.bold,
-                    fontSize: 12.5,
+                    fontSize: 13,
                   ),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
@@ -150,16 +150,35 @@ class ToothbrushLifespanCard extends StatelessWidget {
               const SizedBox(height: 3),
               UserRoleBadge(role: toothbrush.role, compact: true),
             ],
-            const SizedBox(height: 2),
+            const SizedBox(height: 4),
+            Text(
+              'Kullanım Süresi',
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: Theme.of(context).brightness == Brightness.dark
+                        ? AppColors.secondaryTextDark
+                        : AppColors.secondaryTextLight,
+                    fontWeight: FontWeight.w500,
+                    fontSize: 10.5,
+                  ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+            ),
             Text(
               remainingDays > 0
-                  ? '$remainingDays gün'
+                  ? '${daysUsed < 0 ? 0 : daysUsed} / $totalDays gün'
                   : '${remainingDays.abs()} g geçti',
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: remainingDays > 0 ? Colors.grey[600] : Colors.red,
-                    fontWeight: FontWeight.w600,
-                    fontSize: 10,
+                    color: remainingDays > 0
+                        ? (Theme.of(context).brightness == Brightness.dark
+                            ? AppColors.textDark
+                            : AppColors.textLight)
+                        : AppColors.redMissed,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 11.5,
                   ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
             ),
           ],
@@ -186,6 +205,7 @@ class _CircularProgressBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return SizedBox(
       width: size,
       height: size,
@@ -194,7 +214,11 @@ class _CircularProgressBar extends StatelessWidget {
         children: [
           CircularProgressIndicator(
             value: 1.0,
-            valueColor: AlwaysStoppedAnimation<Color>(Colors.grey.shade100),
+            valueColor: AlwaysStoppedAnimation<Color>(
+              isDark
+                  ? Colors.white.withValues(alpha: 0.12)
+                  : AppColors.borderLight,
+            ),
             strokeWidth: strokeWidth,
             strokeCap: StrokeCap.round,
           ),

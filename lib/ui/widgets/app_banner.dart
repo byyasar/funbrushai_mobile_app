@@ -27,7 +27,7 @@ class AppBanner extends StatelessWidget {
     
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(24, 16, 24, 24), // More padding at bottom for header feel
+      padding: const EdgeInsets.fromLTRB(20, 10, 20, 16),
       decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: isDark 
@@ -60,19 +60,24 @@ class AppBanner extends StatelessWidget {
                   if (showBackButton)
                     Padding(
                       padding: const EdgeInsets.only(right: 12.0),
-                      child: GestureDetector(
-                        onTap: onBackPressed ?? () => Navigator.of(context).pop(),
-                        child: Container(
-                          width: 40,
-                          height: 40,
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.18),
+                      child: Tooltip(
+                        message: 'Geri',
+                        child: Material(
+                          color: Colors.white.withValues(alpha: 0.18),
+                          borderRadius: BorderRadius.circular(12),
+                          child: InkWell(
+                            onTap: onBackPressed ??
+                                () => Navigator.of(context).pop(),
                             borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: const Icon(
-                            Icons.arrow_back_ios_new_rounded,
-                            color: Colors.white,
-                            size: 20,
+                            child: const SizedBox(
+                              width: 44,
+                              height: 44,
+                              child: Icon(
+                                Icons.arrow_back_ios_new_rounded,
+                                color: Colors.white,
+                                size: 20,
+                              ),
+                            ),
                           ),
                         ),
                       ),
@@ -80,19 +85,23 @@ class AppBanner extends StatelessWidget {
                   else if (onMenuPressed != null)
                     Padding(
                       padding: const EdgeInsets.only(right: 12.0),
-                      child: GestureDetector(
-                        onTap: onMenuPressed,
-                        child: Container(
-                          width: 40,
-                          height: 40,
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.18),
+                      child: Tooltip(
+                        message: 'Menü',
+                        child: Material(
+                          color: Colors.white.withValues(alpha: 0.18),
+                          borderRadius: BorderRadius.circular(12),
+                          child: InkWell(
+                            onTap: onMenuPressed,
                             borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: const Icon(
-                            Icons.menu_rounded,
-                            color: Colors.white,
-                            size: 24,
+                            child: const SizedBox(
+                              width: 44,
+                              height: 44,
+                              child: Icon(
+                                Icons.menu_rounded,
+                                color: Colors.white,
+                                size: 24,
+                              ),
+                            ),
                           ),
                         ),
                       ),
@@ -118,7 +127,7 @@ class AppBanner extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
-                          title ?? 'FunBrushBoxApp',
+                          title ?? 'FunBrush AI',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: Theme.of(context).textTheme.headlineSmall?.copyWith(

@@ -6,6 +6,7 @@ class CalendarDayTile extends StatelessWidget {
   final String morningStatus; // 'success', 'missed', 'none'
   final String eveningStatus; // 'success', 'missed', 'none'
   final bool hasJournalEntry;
+  final bool isToday;
   final VoidCallback onTap;
 
   const CalendarDayTile({
@@ -14,86 +15,103 @@ class CalendarDayTile extends StatelessWidget {
     required this.morningStatus,
     required this.eveningStatus,
     required this.hasJournalEntry,
+    this.isToday = false,
     required this.onTap,
   });
 
   Color _getStatusColor(String status) {
     switch (status) {
       case 'success':
-        return AppColors.successBright;
+        return AppColors.greenSuccess;
       case 'missed':
         return AppColors.missedRed;
       default:
-        return Colors.grey.withOpacity(0.3);
+        return Colors.grey.withValues(alpha: 0.35);
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final isDarkMode = Theme.of(context).brightness == Brightness.dark;
-    
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        margin: const EdgeInsets.all(2),
-        decoration: BoxDecoration(
-          color: Theme.of(context).cardColor,
+    final borderColor = isToday
+        ? AppColors.primary
+        : AppColors.primaryLight.withValues(alpha: 0.22);
+
+    return Padding(
+      padding: const EdgeInsets.all(2),
+      child: Material(
+        color: isToday
+            ? AppColors.primary.withValues(alpha: isDarkMode ? 0.16 : 0.08)
+            : Theme.of(context).cardColor,
+        borderRadius: BorderRadius.circular(12),
+        child: InkWell(
+          onTap: onTap,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: AppColors.primaryLight.withOpacity(0.2),
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.05),
-              blurRadius: 2,
-              offset: const Offset(0, 1),
+          child: Container(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: borderColor,
+                width: isToday ? 1.8 : 1.0,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.04),
+                  blurRadius: 2,
+                  offset: const Offset(0, 1),
+                ),
+              ],
             ),
-          ],
-        ),
-        child: Stack(
-          children: [
-            Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    day.toString(),
-                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                          fontWeight: FontWeight.bold,
-                          color: isDarkMode ? AppColors.primaryLight : AppColors.primary,
-                        ),
-                  ),
-                  const SizedBox(height: 2),
-                  Row(
+            child: Stack(
+              children: [
+                Center(
+                  child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(
-                        Icons.wb_sunny,
-                        size: 14,
-                        color: _getStatusColor(morningStatus),
+                      Text(
+                        day.toString(),
+                        style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                              fontWeight: FontWeight.bold,
+                              color: isDarkMode
+                                  ? AppColors.primaryLight
+                                  : AppColors.primary,
+                            ),
                       ),
-                      const SizedBox(width: 4),
-                      Icon(
-                        Icons.nightlight_round,
-                        size: 14,
-                        color: _getStatusColor(eveningStatus),
+                      const SizedBox(height: 2),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            Icons.wb_sunny_rounded,
+                            size: 14,
+                            color: _getStatusColor(morningStatus),
+                          ),
+                          const SizedBox(width: 4),
+                          Icon(
+                            Icons.nightlight_round,
+                            size: 14,
+                            color: _getStatusColor(eveningStatus),
+                          ),
+                        ],
                       ),
                     ],
                   ),
-                ],
-              ),
-            ),
-            if (hasJournalEntry)
-              Positioned(
-                top: 4,
-                right: 4,
-                child: Icon(
-                  Icons.edit,
-                  size: 10,
-                  color: isDarkMode ? AppColors.primaryLight.withOpacity(0.7) : AppColors.primary.withOpacity(0.7),
                 ),
-              ),
-          ],
+                if (hasJournalEntry)
+                  Positioned(
+                    top: 4,
+                    right: 4,
+                    child: Icon(
+                      Icons.edit_rounded,
+                      size: 10,
+                      color: isDarkMode
+                          ? AppColors.primaryLight.withValues(alpha: 0.7)
+                          : AppColors.primary.withValues(alpha: 0.7),
+                    ),
+                  ),
+              ],
+            ),
+          ),
         ),
       ),
     );

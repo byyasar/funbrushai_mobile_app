@@ -11,23 +11,27 @@ class MascotModel {
   final int hygiene;   // 0 - 100
   final int xp;
   final int streakDays;
+  final int maxStreak;
   final String equippedHatId;
   final String equippedCostumeId;
   final String equippedToolId;
   final List<String> unlockedItemIds;
   final DateTime? lastBrushedAt;
+  final DateTime? levelResetAt;
 
   const MascotModel({
     this.customName = 'Pırıl Diş',
     this.happiness = 100,
     this.hygiene = 100,
-    this.xp = 120,
-    this.streakDays = 1,
+    this.xp = 0,
+    this.streakDays = 0,
+    this.maxStreak = 0,
     this.equippedHatId = 'hat_cap',
     this.equippedCostumeId = 'costume_cape',
     this.equippedToolId = 'tool_sparkle_brush',
     this.unlockedItemIds = const ['hat_none', 'hat_cap', 'costume_none', 'costume_cape', 'tool_none', 'tool_sparkle_brush'],
     this.lastBrushedAt,
+    this.levelResetAt,
   });
 
   int get level => (xp / 200).floor() + 1;
@@ -70,11 +74,14 @@ class MascotModel {
     int? hygiene,
     int? xp,
     int? streakDays,
+    int? maxStreak,
     String? equippedHatId,
     String? equippedCostumeId,
     String? equippedToolId,
     List<String>? unlockedItemIds,
     DateTime? lastBrushedAt,
+    DateTime? levelResetAt,
+    bool clearLevelResetAt = false,
   }) {
     return MascotModel(
       customName: customName ?? this.customName,
@@ -82,11 +89,13 @@ class MascotModel {
       hygiene: hygiene ?? this.hygiene,
       xp: xp ?? this.xp,
       streakDays: streakDays ?? this.streakDays,
+      maxStreak: maxStreak ?? this.maxStreak,
       equippedHatId: equippedHatId ?? this.equippedHatId,
       equippedCostumeId: equippedCostumeId ?? this.equippedCostumeId,
       equippedToolId: equippedToolId ?? this.equippedToolId,
       unlockedItemIds: unlockedItemIds ?? this.unlockedItemIds,
       lastBrushedAt: lastBrushedAt ?? this.lastBrushedAt,
+      levelResetAt: clearLevelResetAt ? null : (levelResetAt ?? this.levelResetAt),
     );
   }
 
@@ -96,19 +105,22 @@ class MascotModel {
         'hygiene': hygiene,
         'xp': xp,
         'streakDays': streakDays,
+        'maxStreak': maxStreak,
         'equippedHatId': equippedHatId,
         'equippedCostumeId': equippedCostumeId,
         'equippedToolId': equippedToolId,
         'unlockedItemIds': unlockedItemIds,
         'lastBrushedAt': lastBrushedAt?.toIso8601String(),
+        'levelResetAt': levelResetAt?.toIso8601String(),
       };
 
   factory MascotModel.fromJson(Map<String, dynamic> json) => MascotModel(
         customName: json['customName'] as String? ?? 'Pırıl Diş',
         happiness: json['happiness'] as int? ?? 100,
         hygiene: json['hygiene'] as int? ?? 100,
-        xp: json['xp'] as int? ?? 120,
-        streakDays: json['streakDays'] as int? ?? 1,
+        xp: json['xp'] as int? ?? 0,
+        streakDays: json['streakDays'] as int? ?? 0,
+        maxStreak: json['maxStreak'] as int? ?? (json['streakDays'] as int? ?? 0),
         equippedHatId: json['equippedHatId'] as String? ?? 'hat_cap',
         equippedCostumeId: json['equippedCostumeId'] as String? ?? 'costume_cape',
         equippedToolId: json['equippedToolId'] as String? ?? 'tool_sparkle_brush',
@@ -116,6 +128,9 @@ class MascotModel {
             const ['hat_none', 'hat_cap', 'costume_none', 'costume_cape', 'tool_none', 'tool_sparkle_brush'],
         lastBrushedAt: json['lastBrushedAt'] != null
             ? DateTime.tryParse(json['lastBrushedAt'] as String)
-            : DateTime.now().subtract(const Duration(hours: 3)),
+            : null,
+        levelResetAt: json['levelResetAt'] != null
+            ? DateTime.tryParse(json['levelResetAt'] as String)
+            : null,
       );
 }

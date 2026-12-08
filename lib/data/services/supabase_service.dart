@@ -190,10 +190,11 @@ class SupabaseService {
   Future<List<BrushingRecord>> getLast7DaysRecords(String brushId) async {
     final deviceId = await _getDeviceId();
     final now = DateTime.now();
-    final sevenDaysAgo = now.subtract(const Duration(days: 7));
-    // Start from the beginning of the 7th day ago
-    final startDate = DateTime(sevenDaysAgo.year, sevenDaysAgo.month, sevenDaysAgo.day);
-    
+    // Bugün dahil tam 7 takvim günü (6 gün önce 00:00 -> şimdi)
+    final sixDaysAgo = now.subtract(const Duration(days: 6));
+    final startDate =
+        DateTime(sixDaysAgo.year, sixDaysAgo.month, sixDaysAgo.day);
+
     try {
       var query = _client
           .from('fircalama_kayitlari')
@@ -205,8 +206,8 @@ class SupabaseService {
       }
 
       final response = await query
-          .gte('created_at', startDate.toIso8601String())
-          .lte('created_at', now.toIso8601String())
+          .gte('created_at', startDate.toUtc().toIso8601String())
+          .lte('created_at', now.toUtc().toIso8601String())
           .order('created_at', ascending: true);
 
       final List<dynamic> data = response as List<dynamic>;
@@ -220,37 +221,45 @@ class SupabaseService {
   Future<List<FamilyMemberScore>> getWeeklyFamilyLeaderboard() async {
     try {
       final users = await getSocialUsers();
+      final recordsList = await Future.wait(
+        users.map((user) => getLast7DaysRecords(user.brushId)),
+      );
+
       final List<FamilyMemberScore> scores = [];
 
-      for (final user in users) {
-        final records = await getLast7DaysRecords(user.brushId);
+      for (int idx = 0; idx < users.length; idx++) {
+        final user = users[idx];
+        final records = recordsList[idx];
         int totalScore = 0;
-        final Map<int, int> dayCountMap = {};
+        final Map<String, int> dayCountMap = {};
 
         for (final r in records) {
-          totalScore += 15; // Taban fırçalama puanı
-          if (r.durationSeconds >= 120) {
-            totalScore += 5; // 2 dk hedefi bonusu
-          }
-          final dayKey = r.createdAt.toLocal().day;
+          final local = r.createdAt.toLocal();
+          final dayKey =
+              '${local.year}-${local.month.toString().padLeft(2, '0')}-${local.day.toString().padLeft(2, '0')}';
           dayCountMap[dayKey] = (dayCountMap[dayKey] ?? 0) + 1;
         }
 
-        // Günde 2 kez fırçalama yapılan günlere +10 bonus
+        // Adil puanlama: Günde en fazla 2 fırçalama puanlanır (+15/fırçalama),
+        // günde 2 kez tamamlanan günlere +10 bonus.
+        int countedBrushings = 0;
         for (final count in dayCountMap.values) {
-          if (count >= 2) {
+          final effectiveCount = count > 2 ? 2 : count;
+          countedBrushings += effectiveCount;
+          totalScore += effectiveCount * 15;
+          if (effectiveCount >= 2) {
             totalScore += 10;
           }
         }
 
-        // Aktif gün sayısı
-        final streak = dayCountMap.keys.length;
+        // Son 7 gündeki aktif gün sayısı
+        final activeDays = dayCountMap.keys.length;
 
         scores.add(FamilyMemberScore(
           user: user,
-          weeklyBrushingCount: records.length,
+          weeklyBrushingCount: countedBrushings,
           weeklyScore: totalScore,
-          streakDays: streak,
+          streakDays: activeDays,
         ));
       }
 
@@ -261,15 +270,19 @@ class SupabaseService {
         return b.weeklyBrushingCount.compareTo(a.weeklyBrushingCount);
       });
 
-      // Dereceleri (rank) ata
+      // Beraberlik (tie) destekli derecelendirme
       final List<FamilyMemberScore> rankedScores = [];
       for (int i = 0; i < scores.length; i++) {
+        int rank = i + 1;
+        if (i > 0 && scores[i].weeklyScore == scores[i - 1].weeklyScore) {
+          rank = rankedScores[i - 1].rank;
+        }
         rankedScores.add(FamilyMemberScore(
           user: scores[i].user,
           weeklyBrushingCount: scores[i].weeklyBrushingCount,
           weeklyScore: scores[i].weeklyScore,
           streakDays: scores[i].streakDays,
-          rank: i + 1,
+          rank: rank,
         ));
       }
 
