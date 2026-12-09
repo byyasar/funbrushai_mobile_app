@@ -40,6 +40,7 @@ class _BrushingSessionScreenState extends State<BrushingSessionScreen> {
   bool _isLoadingMusic = false;
   bool _isMusicPlaying = false;
   bool _isMuted = false;
+  bool _voiceGuidanceEnabled = true;
 
   String? _musicPath;
   String? _musicName;
@@ -73,6 +74,7 @@ class _BrushingSessionScreenState extends State<BrushingSessionScreen> {
     super.initState();
     _initAudioPlayer();
     _loadUserMusic();
+    _loadUserVoiceGuidance();
   }
 
   void _initAudioPlayer() {
@@ -104,6 +106,31 @@ class _BrushingSessionScreenState extends State<BrushingSessionScreen> {
       _musicPath = selection.musicPath;
       _musicName = selection.musicName;
     });
+  }
+
+  Future<void> _loadUserVoiceGuidance() async {
+    final enabled =
+        await _musicService.loadVoiceGuidanceForBrush(widget.user.brushId);
+    if (!mounted) return;
+    setState(() {
+      _voiceGuidanceEnabled = enabled;
+    });
+  }
+
+  Future<void> _toggleVoiceGuidance(bool enabled) async {
+    setState(() => _voiceGuidanceEnabled = enabled);
+    if (!enabled) {
+      await _musicService.stopSessionSpeech();
+      if (_isRunning && _isMusicPlaying && !_isMuted) {
+        try {
+          await _audioPlayer.setVolume(_effectiveVolume);
+        } catch (_) {}
+      }
+    }
+    await _musicService.saveVoiceGuidanceForBrush(
+      brushId: widget.user.brushId,
+      enabled: enabled,
+    );
   }
 
   @override
@@ -246,6 +273,7 @@ class _BrushingSessionScreenState extends State<BrushingSessionScreen> {
   }
 
   Future<void> _checkQuarterCue(int elapsed) async {
+    if (!_voiceGuidanceEnabled) return;
     const intervals = [30, 60, 90, 120];
     for (int i = 0; i < intervals.length; i++) {
       final sec = intervals[i];
@@ -412,7 +440,7 @@ class _BrushingSessionScreenState extends State<BrushingSessionScreen> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       _buildTimerCard(context, cardColor, isDark, mutedColor),
-                      const SizedBox(height: 14),
+                      const SizedBox(height: 6),
                       _buildMusicPlayerCard(context, cardColor, isDark, mutedColor),
                     ],
                   ),
@@ -731,6 +759,71 @@ class _BrushingSessionScreenState extends State<BrushingSessionScreen> {
                 ),
               ),
             ],
+          ),
+          const SizedBox(height: 12),
+
+          // Sesli yönlendirme onay kutusu (kişiye özel hatırlanır)
+          Material(
+            color: isDark ? AppColors.inputFillDark : AppColors.inputFillLight,
+            borderRadius: BorderRadius.circular(12),
+            child: InkWell(
+              onTap: () => _toggleVoiceGuidance(!_voiceGuidanceEnabled),
+              borderRadius: BorderRadius.circular(12),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                child: Row(
+                  children: [
+                    SizedBox(
+                      width: 24,
+                      height: 24,
+                      child: Checkbox(
+                        value: _voiceGuidanceEnabled,
+                        onChanged: (val) => _toggleVoiceGuidance(val ?? true),
+                        activeColor: AppColors.primary,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(5),
+                        ),
+                        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Icon(
+                      _voiceGuidanceEnabled
+                          ? Icons.record_voice_over_rounded
+                          : Icons.voice_over_off_rounded,
+                      size: 18,
+                      color: _voiceGuidanceEnabled
+                          ? AppColors.primary
+                          : mutedColor,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Sesli yönlendirmeler',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          Text(
+                            _voiceGuidanceEnabled
+                                ? 'Her 30 saniyede bölge geçiş uyarısı verilir'
+                                : 'Kapalı — sadece görsel takip yapılır',
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: mutedColor,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ),
         ],
       ),

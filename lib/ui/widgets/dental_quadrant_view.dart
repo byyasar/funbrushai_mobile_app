@@ -112,7 +112,7 @@ class _DentalQuadrantViewState extends State<DentalQuadrantView>
       mainAxisSize: MainAxisSize.min,
       children: [
         SizedBox(
-          height: 132,
+          height: 128,
           width: double.infinity,
           child: AnimatedBuilder(
             animation: _pulseController,

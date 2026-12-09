@@ -82,6 +82,7 @@ class MusicConfigService {
   static const String _keyAlertVol = 'brushing_alert_vol';
   static const String _keyUserMusicPathPrefix = 'brushing_user_music_path_';
   static const String _keyUserMusicNamePrefix = 'brushing_user_music_name_';
+  static const String _keyUserVoiceGuidancePrefix = 'brushing_user_voice_guidance_';
 
   static final MusicConfigService _instance = MusicConfigService._internal();
   factory MusicConfigService() => _instance;
@@ -332,6 +333,32 @@ class MusicConfigService {
       await prefs.remove('$_keyUserMusicNamePrefix$key');
     } catch (e) {
       debugPrint('Error clearing music for brush $brushId: $e');
+    }
+  }
+
+  /// Belirli bir kişi (brushId) için sesli yönlendirme tercihini yükler (varsayılan: açık).
+  Future<bool> loadVoiceGuidanceForBrush(String brushId) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final key = _sanitizeBrushKey(brushId);
+      return prefs.getBool('$_keyUserVoiceGuidancePrefix$key') ?? true;
+    } catch (e) {
+      debugPrint('Error loading voice guidance for brush $brushId: $e');
+      return true;
+    }
+  }
+
+  /// Belirli bir kişi (brushId) için sesli yönlendirme tercihini kaydeder.
+  Future<void> saveVoiceGuidanceForBrush({
+    required String brushId,
+    required bool enabled,
+  }) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final key = _sanitizeBrushKey(brushId);
+      await prefs.setBool('$_keyUserVoiceGuidancePrefix$key', enabled);
+    } catch (e) {
+      debugPrint('Error saving voice guidance for brush $brushId: $e');
     }
   }
 
