@@ -12,6 +12,16 @@ enum AlertSoundType {
   tts,
 }
 
+class UserMusicSelection {
+  final String? musicPath;
+  final String? musicName;
+
+  const UserMusicSelection({this.musicPath, this.musicName});
+
+  bool get hasValidMusic =>
+      musicPath != null && musicPath!.isNotEmpty && File(musicPath!).existsSync();
+}
+
 class MusicConfig {
   final String? musicPath;
   final String? musicName;
@@ -70,6 +80,8 @@ class MusicConfigService {
   static const String _keyUseSeparate = 'brushing_use_separate_tts';
   static const String _keyMusicVol = 'brushing_music_vol';
   static const String _keyAlertVol = 'brushing_alert_vol';
+  static const String _keyUserMusicPathPrefix = 'brushing_user_music_path_';
+  static const String _keyUserMusicNamePrefix = 'brushing_user_music_name_';
 
   static final MusicConfigService _instance = MusicConfigService._internal();
   factory MusicConfigService() => _instance;
@@ -236,6 +248,106 @@ class MusicConfigService {
       debugPrint('Error copying music file: $e');
       return null;
     }
+  }
+
+  String _sanitizeBrushKey(String brushId) {
+    final cleaned = brushId.trim().replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '_');
+    return cleaned.isEmpty ? 'default' : cleaned;
+  }
+
+  /// Belirli bir kişi (brushId) için son seçilen müziği yükler.
+  /// Kişiye özel seçim yoksa mevcut global müzik varsa onu döndürür.
+  Future<UserMusicSelection> loadMusicForBrush(String brushId) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final key = _sanitizeBrushKey(brushId);
+      final userPath = prefs.getString('$_keyUserMusicPathPrefix$key');
+      final userName = prefs.getString('$_keyUserMusicNamePrefix$key');
+
+      if (userPath != null && userPath.isNotEmpty && File(userPath).existsSync()) {
+        return UserMusicSelection(musicPath: userPath, musicName: userName);
+      }
+
+      // Henüz kişiye özel seçim yoksa global ayarı varsayılan olarak kullan
+      if (_config.musicPath != null && File(_config.musicPath!).existsSync()) {
+        return UserMusicSelection(
+          musicPath: _config.musicPath,
+          musicName: _config.musicName,
+        );
+      }
+      return const UserMusicSelection();
+    } catch (e) {
+      debugPrint('Error loading music for brush $brushId: $e');
+      return const UserMusicSelection();
+    }
+  }
+
+  /// Seçilen müzik dosyasını kişiye özel olarak uygulama depolamasına kopyalar ve kaydeder.
+  Future<UserMusicSelection?> saveMusicForBrush({
+    required String brushId,
+    required String sourcePath,
+    required String fileName,
+  }) async {
+    try {
+      final appDir = await getApplicationDocumentsDirectory();
+      final musicDir = Directory('${appDir.path}/brushing_music');
+      if (!await musicDir.exists()) {
+        await musicDir.create(recursive: true);
+      }
+
+      final key = _sanitizeBrushKey(brushId);
+      final ext = sourcePath.contains('.') ? sourcePath.split('.').last : 'mp3';
+      final targetPath = '${musicDir.path}/user_music_$key.$ext';
+      final targetFile = File(targetPath);
+
+      if (await targetFile.exists()) {
+        await targetFile.delete();
+      }
+
+      final savedFile = await File(sourcePath).copy(targetPath);
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('$_keyUserMusicPathPrefix$key', savedFile.path);
+      await prefs.setString('$_keyUserMusicNamePrefix$key', fileName);
+
+      return UserMusicSelection(musicPath: savedFile.path, musicName: fileName);
+    } catch (e) {
+      debugPrint('Error saving music for brush $brushId: $e');
+      return null;
+    }
+  }
+
+  /// Kişiye özel seçili müziği temizler.
+  Future<void> clearMusicForBrush(String brushId) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final key = _sanitizeBrushKey(brushId);
+      final userPath = prefs.getString('$_keyUserMusicPathPrefix$key');
+      if (userPath != null && userPath.isNotEmpty) {
+        final f = File(userPath);
+        if (await f.exists()) {
+          await f.delete();
+        }
+      }
+      await prefs.remove('$_keyUserMusicPathPrefix$key');
+      await prefs.remove('$_keyUserMusicNamePrefix$key');
+    } catch (e) {
+      debugPrint('Error clearing music for brush $brushId: $e');
+    }
+  }
+
+  /// Fırçalama seansı sırasında 30 sn çeyrek uyarısını (Bip veya TTS) çalar.
+  Future<void> playSessionCue(int intervalIndex) async {
+    if (_config.alertType == AlertSoundType.beep) {
+      await _playBeepSound();
+    } else {
+      await _playTtsSpeech(intervalIndex);
+    }
+  }
+
+  Future<void> stopSessionSpeech() async {
+    try {
+      await _flutterTts.stop();
+    } catch (_) {}
   }
 
   void _checkIntervals(Duration pos) {

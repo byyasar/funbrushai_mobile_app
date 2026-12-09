@@ -19,6 +19,7 @@ class AvatarPalettes {
     Color(0xFF6B4226), // Kestane
     Color(0xFFB47B38), // Kumral / Sarı
     Color(0xFFE0A94B), // Açık Sarı
+    Color(0xFFF3E2B3), // Platin Sarı
     Color(0xFFB94A2C), // Kızıl
     Color(0xFF94A3B8), // Gri / Gümüş
     Color(0xFFCBD5E1), // Kır / Açık Gri

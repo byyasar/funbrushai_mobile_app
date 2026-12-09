@@ -22,8 +22,8 @@ class AudioMixerService {
     List<int> intervalSeconds = const [30, 60, 90, 120],
     void Function(String status)? onProgress,
   }) async {
-    if (!Platform.isAndroid) {
-      throw UnsupportedError('Ses birleştirme şu an yalnızca Android cihazlarda desteklenmektedir.');
+    if (!Platform.isAndroid && !Platform.isIOS) {
+      throw UnsupportedError('Ses birleştirme şu an yalnızca Android ve iOS cihazlarda desteklenmektedir.');
     }
 
     final sourceFile = File(sourceMusicPath);

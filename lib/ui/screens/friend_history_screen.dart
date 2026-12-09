@@ -16,6 +16,7 @@ import '../widgets/app_banner.dart';
 import '../widgets/app_state_view.dart';
 import '../widgets/mascot/mascot_home_card.dart';
 import '../widgets/user_role_badge.dart';
+import 'brushing_session_screen.dart';
 import 'mascot_wardrobe_screen.dart';
 import 'pdf_preview_screen.dart';
 
@@ -341,6 +342,17 @@ class _FriendHistoryScreenState extends State<FriendHistoryScreen> {
     );
   }
 
+  Future<void> _openBrushingSession() async {
+    final saved = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => BrushingSessionScreen(user: widget.user),
+      ),
+    );
+    if (saved == true && mounted) {
+      await _fetchMonthData();
+    }
+  }
+
   Widget _buildHeader() {
     final effectiveRole = _brushDetails?.role ?? widget.user.role;
     return Padding(
@@ -348,7 +360,7 @@ class _FriendHistoryScreenState extends State<FriendHistoryScreen> {
       child: Row(
         children: [
           CircleAvatar(
-            radius: 30,
+            radius: 28,
             backgroundImage: widget.user.avatarUrl.isNotEmpty
                 ? NetworkImage(widget.user.avatarUrl)
                 : null,
@@ -358,7 +370,7 @@ class _FriendHistoryScreenState extends State<FriendHistoryScreen> {
                 ? const Icon(Icons.person)
                 : null,
           ),
-          const SizedBox(width: 14),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -369,7 +381,7 @@ class _FriendHistoryScreenState extends State<FriendHistoryScreen> {
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     fontWeight: FontWeight.bold,
-                    fontSize: 20,
+                    fontSize: 19,
                     color: AppColors.primary,
                   ),
                 ),
@@ -378,6 +390,31 @@ class _FriendHistoryScreenState extends State<FriendHistoryScreen> {
                   UserRoleBadge(role: effectiveRole, compact: true),
                 ],
               ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          ElevatedButton.icon(
+            onPressed: _openBrushingSession,
+            icon: const Icon(Icons.play_arrow_rounded, size: 18),
+            label: const Text(
+              'Fırçalama\nBaşlat',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.bold,
+                height: 1.15,
+              ),
+            ),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.primary,
+              foregroundColor: Colors.white,
+              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
+              minimumSize: Size.zero,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+              elevation: 2,
             ),
           ),
         ],

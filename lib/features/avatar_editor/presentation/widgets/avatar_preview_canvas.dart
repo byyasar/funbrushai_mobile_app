@@ -432,6 +432,167 @@ class AvatarCompositePainter extends CustomPainter {
       case 'hair_curtain':
         canvas.drawCircle(Offset(cx, h * 0.44), w * 0.265, hairPaint);
         break;
+      case 'hair_shaggy':
+        // Çene hizasına inen katlı orta uzun arka saç
+        final shaggyBack = Path()
+          ..moveTo(cx - w * 0.28, h * 0.34)
+          ..quadraticBezierTo(cx, h * 0.16, cx + w * 0.28, h * 0.34)
+          ..lineTo(cx + w * 0.31, h * 0.64)
+          ..lineTo(cx + w * 0.22, h * 0.72)
+          ..lineTo(cx - w * 0.22, h * 0.72)
+          ..lineTo(cx - w * 0.31, h * 0.64)
+          ..close();
+        canvas.drawPath(shaggyBack, hairPaint);
+        break;
+      case 'hair_side_fringe':
+      case 'hair_messy_fringe':
+      case 'hair_pixie':
+        canvas.drawCircle(Offset(cx, h * 0.43), w * 0.27, hairPaint);
+        break;
+      case 'hair_asym_bob':
+        final asymBack = Path()
+          ..moveTo(cx - w * 0.28, h * 0.34)
+          ..quadraticBezierTo(cx, h * 0.16, cx + w * 0.28, h * 0.34)
+          ..lineTo(cx + w * 0.30, h * 0.56)
+          ..lineTo(cx + w * 0.18, h * 0.64)
+          ..lineTo(cx - w * 0.18, h * 0.64)
+          ..lineTo(cx - w * 0.30, h * 0.56)
+          ..close();
+        canvas.drawPath(asymBack, hairPaint);
+        break;
+      case 'hair_wavy_bob':
+        final strandPaint = _hairStrandPaint(w, strokeFactor: 0.011);
+        canvas.drawCircle(Offset(cx, h * 0.43), w * 0.28, hairPaint);
+        for (final sign in [-1.0, 1.0]) {
+          final c1 = Offset(cx + sign * w * 0.26, h * 0.42);
+          final c2 = Offset(cx + sign * w * 0.27, h * 0.54);
+          canvas.drawCircle(c1, w * 0.10, hairPaint);
+          canvas.drawCircle(c2, w * 0.09, hairPaint);
+          canvas.drawArc(
+            Rect.fromCircle(center: c2, radius: w * 0.055),
+            sign > 0 ? -0.5 : 2.1,
+            1.6,
+            false,
+            strandPaint,
+          );
+        }
+        break;
+      case 'hair_wispy_bob':
+        // Kulak hizasından aşağı kıvrılan ince lüleler
+        canvas.drawCircle(Offset(cx, h * 0.43), w * 0.275, hairPaint);
+        final wispStroke = Paint()
+          ..color = config.hairColor
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = w * 0.036
+          ..strokeCap = StrokeCap.round;
+        for (final sign in [-1.0, 1.0]) {
+          final curl = Path()
+            ..moveTo(cx + sign * w * 0.24, h * 0.52)
+            ..quadraticBezierTo(cx + sign * w * 0.30, h * 0.62, cx + sign * w * 0.22, h * 0.70)
+            ..quadraticBezierTo(cx + sign * w * 0.18, h * 0.74, cx + sign * w * 0.24, h * 0.77);
+          canvas.drawPath(curl, wispStroke);
+        }
+        break;
+      case 'hair_long_side_wave':
+        // Omuzların altına inen yumuşak dalgalı uzun saç
+        final strandPaint = _hairStrandPaint(w, strokeFactor: 0.011);
+        final longWave = Path()
+          ..moveTo(cx - w * 0.29, h * 0.34)
+          ..quadraticBezierTo(cx, h * 0.15, cx + w * 0.29, h * 0.34)
+          ..cubicTo(cx + w * 0.34, h * 0.52, cx + w * 0.28, h * 0.68, cx + w * 0.36, h * 0.86)
+          ..quadraticBezierTo(cx + w * 0.20, h * 0.90, cx, h * 0.86)
+          ..quadraticBezierTo(cx - w * 0.20, h * 0.90, cx - w * 0.36, h * 0.86)
+          ..cubicTo(cx - w * 0.28, h * 0.68, cx - w * 0.34, h * 0.52, cx - w * 0.29, h * 0.34)
+          ..close();
+        canvas.drawPath(longWave, hairPaint);
+        for (final sign in [-1.0, 1.0]) {
+          final s = Path()
+            ..moveTo(cx + sign * w * 0.26, h * 0.44)
+            ..quadraticBezierTo(cx + sign * w * 0.31, h * 0.62, cx + sign * w * 0.28, h * 0.80);
+          canvas.drawPath(s, strandPaint);
+        }
+        break;
+      case 'hair_layered_medium':
+        // Omuz hizasında içe kıvrılan orta boy katlı saç
+        final layered = Path()
+          ..moveTo(cx - w * 0.28, h * 0.34)
+          ..quadraticBezierTo(cx, h * 0.15, cx + w * 0.28, h * 0.34)
+          ..quadraticBezierTo(cx + w * 0.36, h * 0.56, cx + w * 0.26, h * 0.78)
+          ..quadraticBezierTo(cx, h * 0.82, cx - w * 0.26, h * 0.78)
+          ..quadraticBezierTo(cx - w * 0.36, h * 0.56, cx - w * 0.28, h * 0.34)
+          ..close();
+        canvas.drawPath(layered, hairPaint);
+        break;
+      case 'hair_sleek_long':
+      case 'hair_pulled_back_long':
+      case 'hair_long_straight_bangs':
+        // Omuzlara dökülen pürüzsüz uzun düz saç
+        final strandPaint = _hairStrandPaint(w, strokeFactor: 0.011);
+        final sleek = Path()
+          ..moveTo(cx - w * 0.29, h * 0.34)
+          ..quadraticBezierTo(cx, h * 0.14, cx + w * 0.29, h * 0.34)
+          ..quadraticBezierTo(cx + w * 0.33, h * 0.62, cx + w * 0.35, h * 0.90)
+          ..lineTo(cx - w * 0.35, h * 0.90)
+          ..quadraticBezierTo(cx - w * 0.33, h * 0.62, cx - w * 0.29, h * 0.34)
+          ..close();
+        canvas.drawPath(sleek, hairPaint);
+        for (final sign in [-1.0, 1.0]) {
+          canvas.drawLine(
+            Offset(cx + sign * w * 0.27, h * 0.44),
+            Offset(cx + sign * w * 0.30, h * 0.84),
+            strandPaint,
+          );
+          canvas.drawLine(
+            Offset(cx + sign * w * 0.22, h * 0.52),
+            Offset(cx + sign * w * 0.24, h * 0.84),
+            strandPaint,
+          );
+        }
+        break;
+      case 'hair_side_swept_wave':
+        // Sol omza dökülen romantik büyük dalgalı saç
+        final strandPaint = _hairStrandPaint(w, strokeFactor: 0.011);
+        canvas.drawCircle(Offset(cx, h * 0.43), w * 0.285, hairPaint);
+        // Sol tarafa hacimli dalgalı dökülme
+        final leftSweep = Path()
+          ..moveTo(cx - w * 0.24, h * 0.34)
+          ..cubicTo(cx - w * 0.42, h * 0.44, cx - w * 0.38, h * 0.64, cx - w * 0.26, h * 0.78)
+          ..quadraticBezierTo(cx - w * 0.34, h * 0.88, cx - w * 0.14, h * 0.86)
+          ..quadraticBezierTo(cx - w * 0.12, h * 0.72, cx - w * 0.18, h * 0.56)
+          ..close();
+        canvas.drawPath(leftSweep, hairPaint);
+        // Sağ tarafta hafif kıvrım
+        canvas.drawCircle(Offset(cx + w * 0.26, h * 0.50), w * 0.095, hairPaint);
+        final waveLine = Path()
+          ..moveTo(cx - w * 0.28, h * 0.44)
+          ..quadraticBezierTo(cx - w * 0.36, h * 0.58, cx - w * 0.24, h * 0.76);
+        canvas.drawPath(waveLine, strandPaint);
+        break;
+      case 'hair_long_curls':
+        // Omuzlardan aşağı sarkan dolgun uzun bukleler
+        final strandPaint = _hairStrandPaint(w, strokeFactor: 0.011);
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromCenter(center: Offset(cx, h * 0.56), width: w * 0.58, height: h * 0.62),
+            Radius.circular(w * 0.24),
+          ),
+          hairPaint,
+        );
+        for (final sign in [-1.0, 1.0]) {
+          for (int i = 0; i < 4; i++) {
+            final cy = h * (0.42 + i * 0.12);
+            final bx = cx + sign * (w * 0.28 + (i.isOdd ? w * 0.03 : 0));
+            canvas.drawCircle(Offset(bx, cy), w * 0.088, hairPaint);
+            canvas.drawArc(
+              Rect.fromCircle(center: Offset(bx, cy), radius: w * 0.052),
+              sign > 0 ? -0.8 : 2.2,
+              1.9,
+              false,
+              strandPaint,
+            );
+          }
+        }
+        break;
       default:
         break;
     }
@@ -1354,6 +1515,384 @@ class AvatarCompositePainter extends CustomPainter {
           ..quadraticBezierTo(cx - r * 0.52, headCy - r * 0.72, cx - r * 0.94, headCy - r * 0.26)
           ..close();
         canvas.drawPath(quiffPath, hairPaint);
+        break;
+      case 'hair_neat_side':
+        // Görselde seçili olan temiz yana taranmış modern kısa kesim
+        final strandPaint = _hairStrandPaint(w, strokeFactor: 0.011);
+        final neatPath = Path()
+          ..moveTo(cx - r * 0.96, headCy - r * 0.18)
+          ..quadraticBezierTo(cx - r * 0.98, headCy - r * 1.10, cx - r * 0.22, headCy - r * 1.16)
+          ..quadraticBezierTo(cx + r * 0.68, headCy - r * 1.22, cx + r * 0.98, headCy - r * 0.20)
+          ..quadraticBezierTo(cx + r * 0.80, headCy - r * 0.64, cx + r * 0.42, headCy - r * 0.74)
+          ..quadraticBezierTo(cx - r * 0.10, headCy - r * 0.66, cx - r * 0.56, headCy - r * 0.76)
+          ..quadraticBezierTo(cx - r * 0.82, headCy - r * 0.64, cx - r * 0.96, headCy - r * 0.18)
+          ..close();
+        canvas.drawPath(neatPath, hairPaint);
+        final sweep1 = Path()
+          ..moveTo(cx - r * 0.56, headCy - r * 0.98)
+          ..quadraticBezierTo(cx, headCy - r * 1.08, cx + r * 0.64, headCy - r * 0.84);
+        final sweep2 = Path()
+          ..moveTo(cx - r * 0.42, headCy - r * 0.84)
+          ..quadraticBezierTo(cx + r * 0.08, headCy - r * 0.92, cx + r * 0.62, headCy - r * 0.72);
+        canvas.drawPath(sweep1, strandPaint);
+        canvas.drawPath(sweep2, strandPaint);
+        break;
+      case 'hair_m_line':
+        // Olgun M-tipi açık alın saç çizgisi
+        final strandPaint = _hairStrandPaint(w, strokeFactor: 0.011);
+        final mPath = Path()
+          ..moveTo(cx - r * 0.96, headCy - r * 0.14)
+          ..quadraticBezierTo(cx - r * 0.98, headCy - r * 1.08, cx, headCy - r * 1.12)
+          ..quadraticBezierTo(cx + r * 0.98, headCy - r * 1.08, cx + r * 0.96, headCy - r * 0.14)
+          ..quadraticBezierTo(cx + r * 0.84, headCy - r * 0.52, cx + r * 0.66, headCy - r * 0.86)
+          ..quadraticBezierTo(cx + r * 0.36, headCy - r * 0.94, cx, headCy - r * 0.68)
+          ..quadraticBezierTo(cx - r * 0.36, headCy - r * 0.94, cx - r * 0.66, headCy - r * 0.86)
+          ..quadraticBezierTo(cx - r * 0.84, headCy - r * 0.52, cx - r * 0.96, headCy - r * 0.14)
+          ..close();
+        canvas.drawPath(mPath, hairPaint);
+        canvas.drawArc(
+          Rect.fromCenter(center: Offset(cx, headCy - r * 0.88), width: r * 0.96, height: r * 0.28),
+          math.pi * 1.1,
+          math.pi * 0.8,
+          false,
+          strandPaint,
+        );
+        break;
+      case 'hair_island_tuft':
+        // Şakakları açık, tepede ön tutamlı olgun stil
+        final strandPaint = _hairStrandPaint(w, strokeFactor: 0.011);
+        for (final sign in [-1.0, 1.0]) {
+          final side = Path()
+            ..moveTo(cx + sign * r * 0.96, headCy - r * 0.12)
+            ..quadraticBezierTo(cx + sign * r * 1.04, headCy - r * 0.54, cx + sign * r * 0.84, headCy - r * 0.78)
+            ..quadraticBezierTo(cx + sign * r * 0.72, headCy - r * 0.50, cx + sign * r * 0.86, headCy - r * 0.12)
+            ..close();
+          canvas.drawPath(side, hairPaint);
+        }
+        final tuftPath = Path()
+          ..moveTo(cx - r * 0.34, headCy - r * 0.94)
+          ..quadraticBezierTo(cx, headCy - r * 1.18, cx + r * 0.34, headCy - r * 0.94)
+          ..quadraticBezierTo(cx, headCy - r * 0.72, cx - r * 0.34, headCy - r * 0.94)
+          ..close();
+        canvas.drawPath(tuftPath, hairPaint);
+        canvas.drawLine(
+          Offset(cx - r * 0.16, headCy - r * 0.96),
+          Offset(cx + r * 0.16, headCy - r * 0.96),
+          strandPaint,
+        );
+        break;
+      case 'hair_swept_spiky':
+        // Sağa yukarı taranmış dikenli modern kesim
+        final sweptPath = Path()
+          ..moveTo(cx - r * 0.96, headCy - r * 0.22)
+          ..quadraticBezierTo(cx - r * 0.98, headCy - r * 1.02, cx - r * 0.42, headCy - r * 1.18)
+          ..lineTo(cx - r * 0.18, headCy - r * 1.36)
+          ..lineTo(cx + r * 0.06, headCy - r * 1.24)
+          ..lineTo(cx + r * 0.36, headCy - r * 1.42)
+          ..lineTo(cx + r * 0.54, headCy - r * 1.20)
+          ..lineTo(cx + r * 0.86, headCy - r * 1.26)
+          ..quadraticBezierTo(cx + r * 1.04, headCy - r * 0.78, cx + r * 0.96, headCy - r * 0.22)
+          ..quadraticBezierTo(cx + r * 0.58, headCy - r * 0.68, cx, headCy - r * 0.68)
+          ..quadraticBezierTo(cx - r * 0.58, headCy - r * 0.68, cx - r * 0.96, headCy - r * 0.22)
+          ..close();
+        canvas.drawPath(sweptPath, hairPaint);
+        break;
+      case 'hair_side_fringe':
+        // Alnı çapraz örten katlı uzun yan perçem
+        final strandPaint = _hairStrandPaint(w, strokeFactor: 0.011);
+        final fringePath = Path()
+          ..moveTo(cx - r * 1.02, headCy - r * 0.06)
+          ..quadraticBezierTo(cx - r * 1.04, headCy - r * 1.18, cx, headCy - r * 1.18)
+          ..quadraticBezierTo(cx + r * 1.04, headCy - r * 1.18, cx + r * 1.02, headCy - r * 0.08)
+          ..lineTo(cx + r * 0.76, headCy - r * 0.34)
+          ..lineTo(cx + r * 0.54, headCy - r * 0.20)
+          ..lineTo(cx + r * 0.24, headCy - r * 0.42)
+          ..lineTo(cx - r * 0.10, headCy - r * 0.26)
+          ..lineTo(cx - r * 0.46, headCy - r * 0.52)
+          ..lineTo(cx - r * 0.78, headCy - r * 0.32)
+          ..close();
+        canvas.drawPath(fringePath, hairPaint);
+        final diag = Path()
+          ..moveTo(cx - r * 0.52, headCy - r * 0.96)
+          ..quadraticBezierTo(cx + r * 0.12, headCy - r * 0.78, cx + r * 0.64, headCy - r * 0.40);
+        canvas.drawPath(diag, strandPaint);
+        break;
+      case 'hair_faux_hawk':
+        // Yanlar kısa, tam ortada öne/yukarı tek sivri tepe
+        final fauxPath = Path()
+          ..moveTo(cx - r * 0.94, headCy - r * 0.24)
+          ..quadraticBezierTo(cx - r * 0.92, headCy - r * 0.98, cx - r * 0.36, headCy - r * 1.12)
+          ..quadraticBezierTo(cx - r * 0.12, headCy - r * 1.38, cx, headCy - r * 1.46)
+          ..quadraticBezierTo(cx + r * 0.12, headCy - r * 1.38, cx + r * 0.36, headCy - r * 1.12)
+          ..quadraticBezierTo(cx + r * 0.92, headCy - r * 0.98, cx + r * 0.94, headCy - r * 0.24)
+          ..quadraticBezierTo(cx + r * 0.56, headCy - r * 0.70, cx, headCy - r * 0.66)
+          ..quadraticBezierTo(cx - r * 0.56, headCy - r * 0.70, cx - r * 0.94, headCy - r * 0.24)
+          ..close();
+        canvas.drawPath(fauxPath, hairPaint);
+        break;
+      case 'hair_caesar':
+        // Sezar kesimi — alında temiz düz kısa kesim
+        final strandPaint = _hairStrandPaint(w, strokeFactor: 0.011);
+        final caesarPath = Path()
+          ..moveTo(cx - r * 0.96, headCy - r * 0.22)
+          ..quadraticBezierTo(cx - r * 0.96, headCy - r * 1.14, cx, headCy - r * 1.14)
+          ..quadraticBezierTo(cx + r * 0.96, headCy - r * 1.14, cx + r * 0.96, headCy - r * 0.22)
+          ..lineTo(cx + r * 0.78, headCy - r * 0.56)
+          ..lineTo(cx - r * 0.78, headCy - r * 0.56)
+          ..close();
+        canvas.drawPath(caesarPath, hairPaint);
+        for (final dx in [-0.42, -0.14, 0.14, 0.42]) {
+          canvas.drawLine(
+            Offset(cx + r * dx, headCy - r * 0.72),
+            Offset(cx + r * dx, headCy - r * 0.56),
+            strandPaint,
+          );
+        }
+        break;
+      case 'hair_slick_back':
+        // Hacimli geriye taranmış dik kesim
+        final strandPaint = _hairStrandPaint(w, strokeFactor: 0.011);
+        final slickPath = Path()
+          ..moveTo(cx - r * 0.96, headCy - r * 0.20)
+          ..quadraticBezierTo(cx - r * 1.00, headCy - r * 1.16, cx - r * 0.44, headCy - r * 1.28)
+          ..quadraticBezierTo(cx, headCy - r * 1.38, cx + r * 0.44, headCy - r * 1.28)
+          ..quadraticBezierTo(cx + r * 1.00, headCy - r * 1.16, cx + r * 0.96, headCy - r * 0.20)
+          ..quadraticBezierTo(cx + r * 0.72, headCy - r * 0.74, cx, headCy - r * 0.76)
+          ..quadraticBezierTo(cx - r * 0.72, headCy - r * 0.74, cx - r * 0.96, headCy - r * 0.20)
+          ..close();
+        canvas.drawPath(slickPath, hairPaint);
+        for (final dx in [-0.36, 0.0, 0.36]) {
+          final line = Path()
+            ..moveTo(cx + r * dx * 0.85, headCy - r * 0.84)
+            ..quadraticBezierTo(cx + r * dx, headCy - r * 1.06, cx + r * dx * 0.75, headCy - r * 1.22);
+          canvas.drawPath(line, strandPaint);
+        }
+        break;
+      case 'hair_wavy_crop':
+        // Kısa dalgalı kenarlı kesim
+        final cropPath = Path()
+          ..moveTo(cx - r * 0.98, headCy - r * 0.22)
+          ..quadraticBezierTo(cx - r * 1.06, headCy - r * 0.78, cx - r * 0.70, headCy - r * 1.08)
+          ..quadraticBezierTo(cx - r * 0.32, headCy - r * 1.24, cx, headCy - r * 1.18)
+          ..quadraticBezierTo(cx + r * 0.32, headCy - r * 1.24, cx + r * 0.70, headCy - r * 1.08)
+          ..quadraticBezierTo(cx + r * 1.06, headCy - r * 0.78, cx + r * 0.98, headCy - r * 0.22)
+          ..quadraticBezierTo(cx + r * 0.62, headCy - r * 0.64, cx + r * 0.28, headCy - r * 0.60)
+          ..quadraticBezierTo(cx, headCy - r * 0.74, cx - r * 0.28, headCy - r * 0.60)
+          ..quadraticBezierTo(cx - r * 0.62, headCy - r * 0.64, cx - r * 0.98, headCy - r * 0.22)
+          ..close();
+        canvas.drawPath(cropPath, hairPaint);
+        break;
+      case 'hair_spiky_fringe':
+        // Alına doğru sivri tutamlar inen kesim
+        final spikyF = Path()
+          ..moveTo(cx - r * 0.98, headCy - r * 0.16)
+          ..quadraticBezierTo(cx - r * 1.02, headCy - r * 1.14, cx, headCy - r * 1.18)
+          ..quadraticBezierTo(cx + r * 1.02, headCy - r * 1.14, cx + r * 0.98, headCy - r * 0.16)
+          ..lineTo(cx + r * 0.72, headCy - r * 0.56)
+          ..lineTo(cx + r * 0.50, headCy - r * 0.28)
+          ..lineTo(cx + r * 0.24, headCy - r * 0.58)
+          ..lineTo(cx, headCy - r * 0.24)
+          ..lineTo(cx - r * 0.24, headCy - r * 0.58)
+          ..lineTo(cx - r * 0.50, headCy - r * 0.28)
+          ..lineTo(cx - r * 0.72, headCy - r * 0.56)
+          ..close();
+        canvas.drawPath(spikyF, hairPaint);
+        break;
+      case 'hair_shaggy':
+        // Yüzü çerçeveleyen çene hizası katlı orta uzun saç
+        final strandPaint = _hairStrandPaint(w, strokeFactor: 0.011);
+        final shaggyFront = Path()
+          ..moveTo(cx - r * 1.06, headCy + r * 0.34)
+          ..quadraticBezierTo(cx - r * 1.12, headCy - r * 1.14, cx, headCy - r * 1.18)
+          ..quadraticBezierTo(cx + r * 1.12, headCy - r * 1.14, cx + r * 1.06, headCy + r * 0.34)
+          ..quadraticBezierTo(cx + r * 0.88, headCy + r * 0.62, cx + r * 0.76, headCy + r * 0.72)
+          ..quadraticBezierTo(cx + r * 0.90, headCy + r * 0.10, cx + r * 0.76, headCy - r * 0.42)
+          ..lineTo(cx + r * 0.32, headCy - r * 0.24)
+          ..lineTo(cx + r * 0.04, headCy - r * 0.56)
+          ..lineTo(cx - r * 0.28, headCy - r * 0.28)
+          ..lineTo(cx - r * 0.76, headCy - r * 0.42)
+          ..quadraticBezierTo(cx - r * 0.90, headCy + r * 0.10, cx - r * 0.76, headCy + r * 0.72)
+          ..quadraticBezierTo(cx - r * 0.88, headCy + r * 0.62, cx - r * 1.06, headCy + r * 0.34)
+          ..close();
+        canvas.drawPath(shaggyFront, hairPaint);
+        for (final sign in [-1.0, 1.0]) {
+          final lock = Path()
+            ..moveTo(cx + sign * r * 0.88, headCy - r * 0.52)
+            ..quadraticBezierTo(cx + sign * r * 0.98, headCy + r * 0.05, cx + sign * r * 0.84, headCy + r * 0.54);
+          canvas.drawPath(lock, strandPaint);
+        }
+        break;
+      case 'hair_messy_fringe':
+        // Alna dökülen çok katlı dağınık genç saçı
+        final messyPath = Path()
+          ..moveTo(cx - r * 1.04, headCy - r * 0.10)
+          ..lineTo(cx - r * 1.10, headCy - r * 0.56)
+          ..lineTo(cx - r * 0.92, headCy - r * 0.84)
+          ..lineTo(cx - r * 0.82, headCy - r * 1.10)
+          ..lineTo(cx - r * 0.42, headCy - r * 1.14)
+          ..lineTo(cx - r * 0.12, headCy - r * 1.28)
+          ..lineTo(cx + r * 0.18, headCy - r * 1.18)
+          ..lineTo(cx + r * 0.56, headCy - r * 1.24)
+          ..lineTo(cx + r * 0.86, headCy - r * 1.02)
+          ..lineTo(cx + r * 1.08, headCy - r * 0.62)
+          ..lineTo(cx + r * 1.04, headCy - r * 0.10)
+          ..lineTo(cx + r * 0.76, headCy - r * 0.44)
+          ..lineTo(cx + r * 0.54, headCy - r * 0.24)
+          ..lineTo(cx + r * 0.30, headCy - r * 0.48)
+          ..lineTo(cx + r * 0.04, headCy - r * 0.22)
+          ..lineTo(cx - r * 0.22, headCy - r * 0.48)
+          ..lineTo(cx - r * 0.48, headCy - r * 0.24)
+          ..lineTo(cx - r * 0.74, headCy - r * 0.46)
+          ..close();
+        canvas.drawPath(messyPath, hairPaint);
+        break;
+      case 'hair_pixie':
+        // Zarif yandan taranmış kısa kadın pixie kesimi
+        final strandPaint = _hairStrandPaint(w, strokeFactor: 0.011);
+        final pixiePath = Path()
+          ..moveTo(cx - r * 0.98, headCy - r * 0.14)
+          ..quadraticBezierTo(cx - r * 1.02, headCy - r * 1.16, cx, headCy - r * 1.16)
+          ..quadraticBezierTo(cx + r * 1.04, headCy - r * 1.14, cx + r * 0.98, headCy - r * 0.08)
+          ..quadraticBezierTo(cx + r * 0.62, headCy - r * 0.56, cx - r * 0.32, headCy - r * 0.42)
+          ..quadraticBezierTo(cx - r * 0.72, headCy - r * 0.64, cx - r * 0.98, headCy - r * 0.14)
+          ..close();
+        canvas.drawPath(pixiePath, hairPaint);
+        final pixieLine = Path()
+          ..moveTo(cx - r * 0.46, headCy - r * 0.96)
+          ..quadraticBezierTo(cx + r * 0.14, headCy - r * 0.92, cx + r * 0.72, headCy - r * 0.52);
+        canvas.drawPath(pixieLine, strandPaint);
+        break;
+      case 'hair_asym_bob':
+        // Ortadan ayrık, yanları sivri uçlu katlı kısa bob
+        final asymFront = Path()
+          ..moveTo(cx, headCy - r * 1.16)
+          ..quadraticBezierTo(cx - r * 1.06, headCy - r * 1.16, cx - r * 1.08, headCy + r * 0.16)
+          ..lineTo(cx - r * 0.82, headCy + r * 0.46)
+          ..quadraticBezierTo(cx - r * 0.86, headCy - r * 0.18, cx - r * 0.10, headCy - r * 0.68)
+          ..lineTo(cx, headCy - r * 0.86)
+          ..lineTo(cx + r * 0.10, headCy - r * 0.68)
+          ..quadraticBezierTo(cx + r * 0.86, headCy - r * 0.18, cx + r * 0.82, headCy + r * 0.46)
+          ..lineTo(cx + r * 1.08, headCy + r * 0.16)
+          ..quadraticBezierTo(cx + r * 1.06, headCy - r * 1.16, cx, headCy - r * 1.16)
+          ..close();
+        canvas.drawPath(asymFront, hairPaint);
+        break;
+      case 'hair_wavy_bob':
+        // Yandan ayrık kabarık dalgalı bob
+        final strandPaint = _hairStrandPaint(w, strokeFactor: 0.011);
+        final wavyBob = Path()
+          ..moveTo(cx - r * 1.06, headCy + r * 0.04)
+          ..quadraticBezierTo(cx - r * 1.16, headCy - r * 1.08, cx - r * 0.24, headCy - r * 1.18)
+          ..quadraticBezierTo(cx + r * 0.72, headCy - r * 1.24, cx + r * 1.08, headCy - r * 0.06)
+          ..quadraticBezierTo(cx + r * 0.66, headCy - r * 0.54, cx + r * 0.12, headCy - r * 0.46)
+          ..quadraticBezierTo(cx - r * 0.30, headCy - r * 0.82, cx - r * 0.68, headCy - r * 0.54)
+          ..quadraticBezierTo(cx - r * 0.92, headCy - r * 0.34, cx - r * 1.06, headCy + r * 0.04)
+          ..close();
+        canvas.drawPath(wavyBob, hairPaint);
+        final waveLine = Path()
+          ..moveTo(cx - r * 0.26, headCy - r * 1.02)
+          ..quadraticBezierTo(cx + r * 0.34, headCy - r * 0.96, cx + r * 0.78, headCy - r * 0.48);
+        canvas.drawPath(waveLine, strandPaint);
+        break;
+      case 'hair_wispy_bob':
+        // İnce tüy gibi kahküllü bob
+        final wispy = Path()
+          ..moveTo(cx - r * 1.04, headCy - r * 0.02)
+          ..quadraticBezierTo(cx - r * 1.04, headCy - r * 1.16, cx, headCy - r * 1.16)
+          ..quadraticBezierTo(cx + r * 1.04, headCy - r * 1.16, cx + r * 1.04, headCy - r * 0.02)
+          ..lineTo(cx + r * 0.76, headCy - r * 0.42)
+          ..lineTo(cx + r * 0.54, headCy - r * 0.24)
+          ..lineTo(cx + r * 0.32, headCy - r * 0.46)
+          ..lineTo(cx + r * 0.06, headCy - r * 0.22)
+          ..lineTo(cx - r * 0.18, headCy - r * 0.46)
+          ..lineTo(cx - r * 0.46, headCy - r * 0.24)
+          ..lineTo(cx - r * 0.74, headCy - r * 0.44)
+          ..close();
+        canvas.drawPath(wispy, hairPaint);
+        break;
+      case 'hair_long_side_wave':
+      case 'hair_layered_medium':
+      case 'hair_side_swept_wave':
+        // Yumuşak yan perçemli uzun/orta kadın ön saçı
+        final strandPaint = _hairStrandPaint(w, strokeFactor: 0.011);
+        final sideWave = Path()
+          ..moveTo(cx - r * 1.04, headCy - r * 0.06)
+          ..quadraticBezierTo(cx - r * 1.04, headCy - r * 1.18, cx + r * 0.10, headCy - r * 1.16)
+          ..quadraticBezierTo(cx + r * 1.06, headCy - r * 1.14, cx + r * 1.04, headCy - r * 0.06)
+          ..quadraticBezierTo(cx + r * 0.72, headCy - r * 0.62, cx + r * 0.32, headCy - r * 0.72)
+          ..quadraticBezierTo(cx - r * 0.18, headCy - r * 0.38, cx - r * 0.84, headCy - r * 0.34)
+          ..close();
+        canvas.drawPath(sideWave, hairPaint);
+        final sweep = Path()
+          ..moveTo(cx + r * 0.32, headCy - r * 0.96)
+          ..quadraticBezierTo(cx - r * 0.22, headCy - r * 0.82, cx - r * 0.76, headCy - r * 0.44);
+        canvas.drawPath(sweep, strandPaint);
+        break;
+      case 'hair_sleek_long':
+      case 'hair_long_curls':
+        // Ortadan/hafif yandan ayrık dolgun uzun ön saç
+        final strandPaint = _hairStrandPaint(w, strokeFactor: 0.011);
+        final sleekFront = Path()
+          ..moveTo(cx - r * 1.05, headCy + r * 0.06)
+          ..quadraticBezierTo(cx - r * 1.05, headCy - r * 1.18, cx, headCy - r * 1.16)
+          ..quadraticBezierTo(cx + r * 1.05, headCy - r * 1.18, cx + r * 1.05, headCy + r * 0.06)
+          ..quadraticBezierTo(cx + r * 0.76, headCy - r * 0.56, cx, headCy - r * 0.76)
+          ..quadraticBezierTo(cx - r * 0.76, headCy - r * 0.56, cx - r * 1.05, headCy + r * 0.06)
+          ..close();
+        canvas.drawPath(sleekFront, hairPaint);
+        for (final sign in [-1.0, 1.0]) {
+          final curve = Path()
+            ..moveTo(cx + sign * r * 0.08, headCy - r * 0.96)
+            ..quadraticBezierTo(cx + sign * r * 0.64, headCy - r * 0.84, cx + sign * r * 0.92, headCy - r * 0.28);
+          canvas.drawPath(curve, strandPaint);
+        }
+        break;
+      case 'hair_pulled_back_long':
+        // Alnı tamamen açık geriye taranmış uzun saç
+        final strandPaint = _hairStrandPaint(w, strokeFactor: 0.011);
+        final pulled = Path()
+          ..moveTo(cx - r * 1.02, headCy - r * 0.16)
+          ..quadraticBezierTo(cx - r * 1.02, headCy - r * 1.18, cx, headCy - r * 1.18)
+          ..quadraticBezierTo(cx + r * 1.02, headCy - r * 1.18, cx + r * 1.02, headCy - r * 0.16)
+          ..quadraticBezierTo(cx + r * 0.84, headCy - r * 0.80, cx, headCy - r * 0.86)
+          ..quadraticBezierTo(cx - r * 0.84, headCy - r * 0.80, cx - r * 1.02, headCy - r * 0.16)
+          ..close();
+        canvas.drawPath(pulled, hairPaint);
+        canvas.drawArc(
+          Rect.fromCenter(center: Offset(cx, headCy - r * 0.74), width: r * 1.50, height: r * 0.55),
+          math.pi * 1.15,
+          math.pi * 0.70,
+          false,
+          strandPaint,
+        );
+        break;
+      case 'hair_long_straight_bangs':
+        // Büyük önizlemedeki düz kahküllü (hafif aralıklı) uzun düz saç
+        final strandPaint = _hairStrandPaint(w, strokeFactor: 0.011);
+        final bangsPath = Path()
+          ..moveTo(cx - r * 1.06, headCy + r * 0.02)
+          ..quadraticBezierTo(cx - r * 1.04, headCy - r * 1.18, cx, headCy - r * 1.16)
+          ..quadraticBezierTo(cx + r * 1.04, headCy - r * 1.18, cx + r * 1.06, headCy + r * 0.02)
+          ..lineTo(cx + r * 0.84, headCy - r * 0.30)
+          ..lineTo(cx + r * 0.56, headCy - r * 0.32)
+          ..lineTo(cx + r * 0.48, headCy - r * 0.44)
+          ..lineTo(cx + r * 0.40, headCy - r * 0.32)
+          ..lineTo(cx + r * 0.06, headCy - r * 0.32)
+          ..lineTo(cx, headCy - r * 0.46)
+          ..lineTo(cx - r * 0.06, headCy - r * 0.32)
+          ..lineTo(cx - r * 0.42, headCy - r * 0.32)
+          ..lineTo(cx - r * 0.50, headCy - r * 0.44)
+          ..lineTo(cx - r * 0.58, headCy - r * 0.32)
+          ..lineTo(cx - r * 0.84, headCy - r * 0.30)
+          ..close();
+        canvas.drawPath(bangsPath, hairPaint);
+        for (final dx in [-0.62, -0.26, 0.26, 0.62]) {
+          canvas.drawLine(
+            Offset(cx + r * dx, headCy - r * 0.88),
+            Offset(cx + r * dx * 1.04, headCy - r * 0.36),
+            strandPaint,
+          );
+        }
         break;
       case 'hair_curly':
         for (final offset in const [

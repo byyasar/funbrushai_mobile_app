@@ -1,0 +1,1041 @@
+import 'dart:async';
+import 'dart:io';
+import 'dart:math' as math;
+import 'package:audioplayers/audioplayers.dart';
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import '../../core/constants/app_colors.dart';
+import '../../core/services/music_config_service.dart';
+import '../../data/models/social_user.dart';
+import '../../data/services/supabase_service.dart';
+import '../widgets/app_banner.dart';
+
+class BrushingSessionScreen extends StatefulWidget {
+  final SocialUser user;
+
+  const BrushingSessionScreen({
+    super.key,
+    required this.user,
+  });
+
+  @override
+  State<BrushingSessionScreen> createState() => _BrushingSessionScreenState();
+}
+
+class _BrushingSessionScreenState extends State<BrushingSessionScreen> {
+  static const int _targetSeconds = 120; // 2 dakika
+
+  final MusicConfigService _musicService = MusicConfigService();
+  final AudioPlayer _audioPlayer = AudioPlayer();
+
+  Timer? _timer;
+  int _elapsedSeconds = 0;
+  bool _isRunning = false;
+  bool _isSaving = false;
+  bool _isSaved = false;
+  bool _isLoadingMusic = false;
+  bool _isMusicPlaying = false;
+  bool _isMuted = false;
+
+  String? _musicPath;
+  String? _musicName;
+  Duration _musicPosition = Duration.zero;
+  Duration _musicDuration = Duration.zero;
+
+  final Set<int> _triggeredCues = {};
+  StreamSubscription<Duration>? _posSub;
+  StreamSubscription<Duration>? _durSub;
+  StreamSubscription<PlayerState>? _stateSub;
+
+  bool get _isCompleted => _elapsedSeconds >= _targetSeconds;
+  int get _remainingSeconds => (_targetSeconds - _elapsedSeconds).clamp(0, _targetSeconds);
+  bool get _hasValidMusic =>
+      _musicPath != null && _musicPath!.isNotEmpty && File(_musicPath!).existsSync();
+
+  int get _activeQuarterIndex {
+    if (_elapsedSeconds >= _targetSeconds) return 3;
+    return (_elapsedSeconds ~/ 30).clamp(0, 3);
+  }
+
+  static const List<String> _quarterLabels = [
+    'Üst Sağ',
+    'Üst Sol',
+    'Alt Sol',
+    'Alt Sağ',
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _initAudioPlayer();
+    _loadUserMusic();
+  }
+
+  void _initAudioPlayer() {
+    _audioPlayer.setReleaseMode(ReleaseMode.loop);
+
+    _posSub = _audioPlayer.onPositionChanged.listen((pos) {
+      if (mounted) {
+        setState(() => _musicPosition = pos);
+      }
+    });
+
+    _durSub = _audioPlayer.onDurationChanged.listen((dur) {
+      if (mounted) {
+        setState(() => _musicDuration = dur);
+      }
+    });
+
+    _stateSub = _audioPlayer.onPlayerStateChanged.listen((state) {
+      if (mounted) {
+        setState(() => _isMusicPlaying = state == PlayerState.playing);
+      }
+    });
+  }
+
+  Future<void> _loadUserMusic() async {
+    final selection = await _musicService.loadMusicForBrush(widget.user.brushId);
+    if (!mounted) return;
+    setState(() {
+      _musicPath = selection.musicPath;
+      _musicName = selection.musicName;
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    _posSub?.cancel();
+    _durSub?.cancel();
+    _stateSub?.cancel();
+    _audioPlayer.stop();
+    _audioPlayer.dispose();
+    _musicService.stopSessionSpeech();
+    super.dispose();
+  }
+
+  Future<void> _pickUserMusic() async {
+    setState(() => _isLoadingMusic = true);
+    try {
+      final result = await FilePicker.platform.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: ['mp3', 'm4a', 'wav', 'aac', 'ogg'],
+      );
+
+      if (result != null && result.files.single.path != null) {
+        final rawPath = result.files.single.path!;
+        final fileName = result.files.single.name;
+
+        final saved = await _musicService.saveMusicForBrush(
+          brushId: widget.user.brushId,
+          sourcePath: rawPath,
+          fileName: fileName,
+        );
+
+        if (saved != null && mounted) {
+          final wasRunning = _isRunning;
+          await _audioPlayer.stop();
+          setState(() {
+            _musicPath = saved.musicPath;
+            _musicName = saved.musicName;
+            _musicPosition = Duration.zero;
+            _musicDuration = Duration.zero;
+          });
+
+          if (wasRunning && _hasValidMusic) {
+            await _startMusicPlayback();
+          }
+
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text('${widget.user.name} için müzik seçildi: $fileName'),
+                backgroundColor: AppColors.greenSuccess,
+                duration: const Duration(seconds: 2),
+              ),
+            );
+          }
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Müzik seçilirken hata oluştu: $e'),
+            backgroundColor: AppColors.redMissed,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isLoadingMusic = false);
+      }
+    }
+  }
+
+  double get _effectiveVolume =>
+      _isMuted ? 0.0 : _musicService.config.musicVolume;
+
+  Future<void> _startMusicPlayback() async {
+    if (!_hasValidMusic) return;
+    try {
+      await _audioPlayer.setVolume(_effectiveVolume);
+      if (_audioPlayer.state == PlayerState.paused) {
+        await _audioPlayer.resume();
+      } else {
+        await _audioPlayer.play(DeviceFileSource(_musicPath!));
+      }
+    } catch (e) {
+      debugPrint('Error playing session music: $e');
+    }
+  }
+
+  Future<void> _toggleMusicPreview() async {
+    if (!_hasValidMusic) return;
+    if (_isMusicPlaying) {
+      await _audioPlayer.pause();
+    } else {
+      await _startMusicPlayback();
+    }
+  }
+
+  Future<void> _toggleMute() async {
+    setState(() => _isMuted = !_isMuted);
+    try {
+      await _audioPlayer.setVolume(_effectiveVolume);
+    } catch (_) {}
+  }
+
+  Future<void> _startOrPauseSession() async {
+    if (_isCompleted) return;
+
+    if (_isRunning) {
+      // Duraklat
+      _timer?.cancel();
+      setState(() => _isRunning = false);
+      await _audioPlayer.pause();
+      await _musicService.stopSessionSpeech();
+      return;
+    }
+
+    // Başlat / Devam Et
+    HapticFeedback.mediumImpact();
+    setState(() => _isRunning = true);
+    if (_hasValidMusic) {
+      await _startMusicPlayback();
+    }
+
+    _timer?.cancel();
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (!mounted) return;
+      final nextSec = _elapsedSeconds + 1;
+      setState(() {
+        _elapsedSeconds = nextSec.clamp(0, _targetSeconds);
+      });
+
+      _checkQuarterCue(_elapsedSeconds);
+
+      if (_elapsedSeconds >= _targetSeconds) {
+        _onSessionCompleted();
+      }
+    });
+  }
+
+  Future<void> _checkQuarterCue(int elapsed) async {
+    const intervals = [30, 60, 90, 120];
+    for (int i = 0; i < intervals.length; i++) {
+      final sec = intervals[i];
+      if (elapsed == sec && !_triggeredCues.contains(sec)) {
+        _triggeredCues.add(sec);
+        if (_isMusicPlaying && !_isMuted) {
+          await _audioPlayer.setVolume(_effectiveVolume * 0.25);
+        }
+        await _musicService.playSessionCue(i);
+        if (elapsed < _targetSeconds) {
+          Future.delayed(const Duration(milliseconds: 2000), () {
+            if (mounted && _isRunning && !_isMuted) {
+              _audioPlayer.setVolume(_effectiveVolume);
+            }
+          });
+        }
+        break;
+      }
+    }
+  }
+
+  Future<void> _onSessionCompleted() async {
+    _timer?.cancel();
+    HapticFeedback.heavyImpact();
+    setState(() {
+      _isRunning = false;
+    });
+    await _audioPlayer.stop();
+    if (mounted) {
+      setState(() => _musicPosition = Duration.zero);
+    }
+  }
+
+  Future<void> _resetSession() async {
+    _timer?.cancel();
+    await _audioPlayer.stop();
+    await _musicService.stopSessionSpeech();
+    _triggeredCues.clear();
+    if (mounted) {
+      setState(() {
+        _elapsedSeconds = 0;
+        _isRunning = false;
+        _musicPosition = Duration.zero;
+      });
+    }
+  }
+
+  Future<void> _saveBrushingRecord() async {
+    if (!_isCompleted || _isSaving) return;
+    setState(() => _isSaving = true);
+
+    try {
+      await SupabaseService().addBrushingRecord(
+        brushId: widget.user.brushId,
+        durationSeconds: _targetSeconds,
+      );
+
+      _isSaved = true;
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Row(
+              children: [
+                const Icon(Icons.check_circle, color: Colors.white),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    '${widget.user.name} için 2 dakikalık fırçalama kaydedildi!',
+                  ),
+                ),
+              ],
+            ),
+            backgroundColor: AppColors.greenSuccess,
+          ),
+        );
+        Navigator.of(context).pop(true);
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Fırçalama kaydedilemedi: $e'),
+            backgroundColor: AppColors.redMissed,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isSaving = false);
+      }
+    }
+  }
+
+  Future<bool> _confirmLeaveIfActive() async {
+    if (_elapsedSeconds == 0 || _isSaved) return true;
+    final shouldLeave = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Seansdan Çıkılsın mı?'),
+        content: Text(
+          _isCompleted
+              ? '2 dakikalık fırçalamanızı henüz kaydetmediniz. Çıkarsanız bu seans kaydedilmeyecek.'
+              : 'Devam eden fırçalama seansı iptal edilecek. Çıkmak istediğinize emin misiniz?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Kal'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            style: TextButton.styleFrom(foregroundColor: AppColors.redMissed),
+            child: const Text('Çık'),
+          ),
+        ],
+      ),
+    );
+    return shouldLeave == true;
+  }
+
+  String _formatSeconds(int totalSec) {
+    final m = (totalSec ~/ 60).toString().padLeft(2, '0');
+    final s = (totalSec % 60).toString().padLeft(2, '0');
+    return '$m:$s';
+  }
+
+  String _formatDuration(Duration d) {
+    final m = d.inMinutes.remainder(60).toString().padLeft(2, '0');
+    final s = d.inSeconds.remainder(60).toString().padLeft(2, '0');
+    return '$m:$s';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final cardColor = Theme.of(context).cardColor;
+    final mutedColor =
+        isDark ? AppColors.secondaryTextDark : AppColors.secondaryTextLight;
+
+    return PopScope(
+      canPop: _elapsedSeconds == 0 || _isSaved,
+      onPopInvokedWithResult: (didPop, _) async {
+        if (didPop) return;
+        final navigator = Navigator.of(context);
+        final leave = await _confirmLeaveIfActive();
+        if (leave && mounted) {
+          navigator.pop(false);
+        }
+      },
+      child: Scaffold(
+        body: SafeArea(
+          top: false,
+          child: Column(
+            children: [
+              AppBanner(
+                title: 'Fırçalama Seansı',
+                subtitle: widget.user.name,
+                showBackButton: true,
+              ),
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _buildTimerCard(context, cardColor, isDark, mutedColor),
+                      const SizedBox(height: 14),
+                      _buildMusicPlayerCard(context, cardColor, isDark, mutedColor),
+                    ],
+                  ),
+                ),
+              ),
+              _buildBottomSaveBar(context, isDark),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTimerCard(
+    BuildContext context,
+    Color cardColor,
+    bool isDark,
+    Color mutedColor,
+  ) {
+    final progress = (_elapsedSeconds / _targetSeconds).clamp(0.0, 1.0);
+    final ringColor = _isCompleted ? AppColors.greenSuccess : AppColors.primary;
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 18, 16, 16),
+      decoration: BoxDecoration(
+        color: cardColor,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(
+          color: _isCompleted
+              ? AppColors.greenSuccess.withValues(alpha: 0.45)
+              : (isDark
+                  ? AppColors.borderDark.withValues(alpha: 0.45)
+                  : AppColors.borderLight),
+          width: _isCompleted ? 1.5 : 1,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: isDark ? 0.24 : 0.05),
+            blurRadius: 14,
+            offset: const Offset(0, 5),
+          ),
+        ],
+      ),
+      child: Column(
+        children: [
+          // Kişi bilgisi üst satır
+          Row(
+            children: [
+              CircleAvatar(
+                radius: 20,
+                backgroundImage: widget.user.avatarUrl.isNotEmpty
+                    ? NetworkImage(widget.user.avatarUrl)
+                    : null,
+                onBackgroundImageError:
+                    widget.user.avatarUrl.isNotEmpty ? (_, __) {} : null,
+                child: widget.user.avatarUrl.isEmpty
+                    ? Text(
+                        widget.user.name.isNotEmpty
+                            ? widget.user.name[0].toUpperCase()
+                            : '?',
+                      )
+                    : null,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      widget.user.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 15,
+                      ),
+                    ),
+                    Text(
+                      _isCompleted
+                          ? '2 dakikalık fırçalama tamamlandı!'
+                          : (_isRunning
+                              ? 'Aktif Bölge: ${_quarterLabels[_activeQuarterIndex]}'
+                              : 'Hedef süre: 2 dakika (4 × 30 sn)'),
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: _isCompleted ? AppColors.greenSuccess : mutedColor,
+                        fontWeight:
+                            _isCompleted ? FontWeight.w600 : FontWeight.normal,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                decoration: BoxDecoration(
+                  color: ringColor.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Text(
+                  '${(progress * 100).round()}%',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                    color: ringColor,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 18),
+
+          // Dairesel Sayaç
+          SizedBox(
+            width: 176,
+            height: 176,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                CustomPaint(
+                  size: const Size(176, 176),
+                  painter: _TimerRingPainter(
+                    progress: progress,
+                    activeColor: ringColor,
+                    trackColor: isDark
+                        ? Colors.white.withValues(alpha: 0.08)
+                        : AppColors.borderLight,
+                  ),
+                ),
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (_isCompleted)
+                      const Icon(
+                        Icons.check_circle_rounded,
+                        color: AppColors.greenSuccess,
+                        size: 34,
+                      )
+                    else
+                      Icon(
+                        _isRunning
+                            ? Icons.cleaning_services_rounded
+                            : Icons.timer_outlined,
+                        color: AppColors.primary,
+                        size: 24,
+                      ),
+                    const SizedBox(height: 4),
+                    Text(
+                      _isCompleted ? '02:00' : _formatSeconds(_remainingSeconds),
+                      style: TextStyle(
+                        fontSize: 36,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 1.2,
+                        color: _isCompleted
+                            ? AppColors.greenSuccess
+                            : (isDark ? Colors.white : const Color(0xFF0F172A)),
+                      ),
+                    ),
+                    Text(
+                      _isCompleted
+                          ? 'Tebrikler!'
+                          : 'Geçen: ${_formatSeconds(_elapsedSeconds)}',
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        color: _isCompleted ? AppColors.greenSuccess : mutedColor,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+
+          // 4 Çeyrek Diş Bölgesi Göstergesi
+          Row(
+            children: List.generate(4, (i) {
+              final qStart = i * 30;
+              final qEnd = (i + 1) * 30;
+              final isDone = _elapsedSeconds >= qEnd;
+              final isActive = _isRunning &&
+                  _elapsedSeconds >= qStart &&
+                  _elapsedSeconds < qEnd;
+
+              return Expanded(
+                child: Container(
+                  margin: EdgeInsets.only(right: i < 3 ? 6 : 0),
+                  padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 4),
+                  decoration: BoxDecoration(
+                    color: isDone
+                        ? AppColors.greenSuccess.withValues(alpha: 0.16)
+                        : (isActive
+                            ? AppColors.primary.withValues(alpha: 0.16)
+                            : (isDark
+                                ? AppColors.inputFillDark
+                                : AppColors.inputFillLight)),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: isDone
+                          ? AppColors.greenSuccess
+                          : (isActive ? AppColors.primary : Colors.transparent),
+                      width: 1.2,
+                    ),
+                  ),
+                  child: Column(
+                    children: [
+                      Text(
+                        '${i + 1}. Bölge',
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.bold,
+                          color: isDone
+                              ? AppColors.greenSuccess
+                              : (isActive ? AppColors.primary : mutedColor),
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        _quarterLabels[i],
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 10,
+                          color: isDone
+                              ? AppColors.greenSuccess
+                              : (isActive ? AppColors.primary : mutedColor),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            }),
+          ),
+          const SizedBox(height: 16),
+
+          // Başlat / Duraklat & Sıfırla Butonları
+          Row(
+            children: [
+              Expanded(
+                flex: 2,
+                child: ElevatedButton.icon(
+                  onPressed: _isCompleted ? null : _startOrPauseSession,
+                  icon: Icon(
+                    _isCompleted
+                        ? Icons.check_rounded
+                        : (_isRunning
+                            ? Icons.pause_rounded
+                            : Icons.play_arrow_rounded),
+                    size: 22,
+                  ),
+                  label: Text(
+                    _isCompleted
+                        ? 'Tamamlandı'
+                        : (_isRunning
+                            ? 'Duraklat'
+                            : (_elapsedSeconds > 0 ? 'Devam Et' : 'Başlat')),
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor:
+                        _isRunning ? AppColors.amberAccent : AppColors.primary,
+                    foregroundColor: Colors.white,
+                    disabledBackgroundColor:
+                        AppColors.greenSuccess.withValues(alpha: 0.25),
+                    disabledForegroundColor: AppColors.greenSuccess,
+                    padding: const EdgeInsets.symmetric(vertical: 13),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              OutlinedButton.icon(
+                onPressed: _elapsedSeconds == 0 ? null : _resetSession,
+                icon: const Icon(Icons.replay_rounded, size: 19),
+                label: const Text('Sıfırla'),
+                style: OutlinedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 13,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMusicPlayerCard(
+    BuildContext context,
+    Color cardColor,
+    bool isDark,
+    Color mutedColor,
+  ) {
+    final maxMs =
+        _musicDuration.inMilliseconds > 0 ? _musicDuration.inMilliseconds.toDouble() : 1.0;
+    final posMs = _musicPosition.inMilliseconds.toDouble().clamp(0.0, maxMs);
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: cardColor,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(
+          color: _hasValidMusic
+              ? AppColors.purpleAccent.withValues(alpha: 0.35)
+              : (isDark
+                  ? AppColors.borderDark.withValues(alpha: 0.45)
+                  : AppColors.borderLight),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: isDark ? 0.22 : 0.04),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: AppColors.purpleAccent.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(
+                  Icons.music_note_rounded,
+                  color: AppColors.purpleAccent,
+                  size: 20,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Fırçalama Müziği',
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 14,
+                      ),
+                    ),
+                    Text(
+                      _hasValidMusic
+                          ? (_musicName ?? 'Seçili Müzik')
+                          : '${widget.user.name} için henüz müzik seçilmedi',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: _hasValidMusic ? AppColors.purpleAccent : mutedColor,
+                        fontWeight:
+                            _hasValidMusic ? FontWeight.w600 : FontWeight.normal,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              OutlinedButton.icon(
+                onPressed: _isLoadingMusic ? null : _pickUserMusic,
+                icon: _isLoadingMusic
+                    ? const SizedBox(
+                        width: 14,
+                        height: 14,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.library_music_rounded, size: 16),
+                label: Text(
+                  _hasValidMusic ? 'Değiştir' : 'Müzik Seç',
+                  style: const TextStyle(fontSize: 12),
+                ),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppColors.purpleAccent,
+                  side: BorderSide(
+                    color: AppColors.purpleAccent.withValues(alpha: 0.6),
+                  ),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
+                  minimumSize: Size.zero,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          if (_hasValidMusic) ...[
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(
+                color: isDark
+                    ? AppColors.inputFillDark
+                    : AppColors.inputFillLight,
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Row(
+                children: [
+                  InkWell(
+                    onTap: _toggleMusicPreview,
+                    borderRadius: BorderRadius.circular(20),
+                    child: Container(
+                      width: 38,
+                      height: 38,
+                      decoration: const BoxDecoration(
+                        color: AppColors.purpleAccent,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        _isMusicPlaying
+                            ? Icons.pause_rounded
+                            : Icons.play_arrow_rounded,
+                        color: Colors.white,
+                        size: 22,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      children: [
+                        SliderTheme(
+                          data: SliderTheme.of(context).copyWith(
+                            trackHeight: 4,
+                            thumbShape: const RoundSliderThumbShape(
+                              enabledThumbRadius: 6,
+                            ),
+                            overlayShape: const RoundSliderOverlayShape(
+                              overlayRadius: 12,
+                            ),
+                          ),
+                          child: Slider(
+                            value: posMs,
+                            min: 0,
+                            max: maxMs,
+                            activeColor: AppColors.purpleAccent,
+                            inactiveColor: AppColors.purpleAccent
+                                .withValues(alpha: 0.2),
+                            onChanged: _musicDuration.inMilliseconds > 0
+                                ? (v) {
+                                    _audioPlayer.seek(
+                                      Duration(milliseconds: v.round()),
+                                    );
+                                  }
+                                : null,
+                          ),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 6),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                _formatDuration(_musicPosition),
+                                style: TextStyle(
+                                  fontSize: 10.5,
+                                  color: mutedColor,
+                                ),
+                              ),
+                              Text(
+                                _musicDuration.inMilliseconds > 0
+                                    ? _formatDuration(_musicDuration)
+                                    : '--:--',
+                                style: TextStyle(
+                                  fontSize: 10.5,
+                                  color: mutedColor,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    onPressed: _toggleMute,
+                    tooltip: _isMuted ? 'Sesi Aç' : 'Sessize Al',
+                    icon: Icon(
+                      _isMuted
+                          ? Icons.volume_off_rounded
+                          : Icons.volume_up_rounded,
+                      color: _isMuted ? mutedColor : AppColors.purpleAccent,
+                      size: 20,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ] else ...[
+            const SizedBox(height: 8),
+            Text(
+              'Kişiye özel müzik seçebilirsiniz. Seçtiğiniz müzik sonraki fırçalamalarda bu kişi için otomatik gelir.',
+              style: TextStyle(fontSize: 11.5, color: mutedColor),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBottomSaveBar(BuildContext context, bool isDark) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+      decoration: BoxDecoration(
+        color: Theme.of(context).cardColor,
+        border: Border(
+          top: BorderSide(
+            color: isDark
+                ? AppColors.borderDark.withValues(alpha: 0.5)
+                : AppColors.borderLight,
+          ),
+        ),
+      ),
+      child: SizedBox(
+        width: double.infinity,
+        height: 52,
+        child: ElevatedButton.icon(
+          onPressed: (_isCompleted && !_isSaving) ? _saveBrushingRecord : null,
+          icon: _isSaving
+              ? const SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(
+                    color: Colors.white,
+                    strokeWidth: 2,
+                  ),
+                )
+              : Icon(
+                  _isCompleted ? Icons.check_circle_rounded : Icons.lock_clock,
+                  size: 20,
+                ),
+          label: Text(
+            _isSaving
+                ? 'Kaydediliyor...'
+                : (_isCompleted
+                    ? 'Fırçalamayı Kaydet'
+                    : 'Fırçalamayı Kaydet (${_formatSeconds(_remainingSeconds)} kaldı)'),
+            style: const TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          style: ElevatedButton.styleFrom(
+            backgroundColor: AppColors.greenSuccess,
+            foregroundColor: Colors.white,
+            disabledBackgroundColor: isDark
+                ? Colors.white.withValues(alpha: 0.08)
+                : Colors.grey.shade200,
+            disabledForegroundColor: isDark
+                ? Colors.white.withValues(alpha: 0.38)
+                : Colors.grey.shade500,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _TimerRingPainter extends CustomPainter {
+  final double progress;
+  final Color activeColor;
+  final Color trackColor;
+
+  const _TimerRingPainter({
+    required this.progress,
+    required this.activeColor,
+    required this.trackColor,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const strokeWidth = 12.0;
+    final center = Offset(size.width / 2, size.height / 2);
+    final radius = (size.width - strokeWidth) / 2;
+
+    final trackPaint = Paint()
+      ..color = trackColor
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth;
+
+    final progressPaint = Paint()
+      ..color = activeColor
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth
+      ..strokeCap = StrokeCap.round;
+
+    canvas.drawCircle(center, radius, trackPaint);
+
+    if (progress > 0) {
+      canvas.drawArc(
+        Rect.fromCircle(center: center, radius: radius),
+        -math.pi / 2,
+        2 * math.pi * progress,
+        false,
+        progressPaint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _TimerRingPainter oldDelegate) =>
+      oldDelegate.progress != progress ||
+      oldDelegate.activeColor != activeColor ||
+      oldDelegate.trackColor != trackColor;
+}

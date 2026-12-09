@@ -8,6 +8,14 @@ import '../widgets/app_state_view.dart';
 import '../widgets/user_role_badge.dart';
 import 'friend_history_screen.dart';
 
+enum _WallSortOption {
+  brushingCount,
+  role,
+  nameAsc,
+  nameDesc,
+  brushId,
+}
+
 class SocialAccountabilityScreen extends StatefulWidget {
   const SocialAccountabilityScreen({super.key});
 
@@ -20,8 +28,144 @@ class _SocialAccountabilityScreenState
     extends State<SocialAccountabilityScreen> {
   List<SocialUser> _users = [];
   Map<String, List<BrushingRecord>> _recordsByBrushId = {};
+  _WallSortOption _sortOption = _WallSortOption.nameAsc;
   bool _isLoading = true;
   String? _errorMessage;
+
+  int _roleOrder(String? role) {
+    final normalized = UserRoles.normalize(role);
+    if (normalized == UserRoles.parent) return 0;
+    if (normalized == UserRoles.child) return 1;
+    return 2;
+  }
+
+  int _compareBrushIds(String a, String b) {
+    final numA = int.tryParse(a.replaceAll(RegExp(r'[^0-9]'), ''));
+    final numB = int.tryParse(b.replaceAll(RegExp(r'[^0-9]'), ''));
+    if (numA != null && numB != null && numA != numB) {
+      return numA.compareTo(numB);
+    }
+    return a.toLowerCase().compareTo(b.toLowerCase());
+  }
+
+  List<SocialUser> get _sortedUsers {
+    final list = List<SocialUser>.from(_users);
+    list.sort((a, b) {
+      switch (_sortOption) {
+        case _WallSortOption.brushingCount:
+          final countA = _recordsByBrushId[a.brushId]?.length ?? 0;
+          final countB = _recordsByBrushId[b.brushId]?.length ?? 0;
+          final cmp = countB.compareTo(countA);
+          if (cmp != 0) return cmp;
+          return a.name.toLowerCase().compareTo(b.name.toLowerCase());
+        case _WallSortOption.role:
+          final cmp = _roleOrder(a.role).compareTo(_roleOrder(b.role));
+          if (cmp != 0) return cmp;
+          return a.name.toLowerCase().compareTo(b.name.toLowerCase());
+        case _WallSortOption.nameAsc:
+          return a.name.toLowerCase().compareTo(b.name.toLowerCase());
+        case _WallSortOption.nameDesc:
+          return b.name.toLowerCase().compareTo(a.name.toLowerCase());
+        case _WallSortOption.brushId:
+          return _compareBrushIds(a.brushId, b.brushId);
+      }
+    });
+    return list;
+  }
+
+  Widget _buildSortSelector(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    const options = [
+      (_WallSortOption.nameAsc, 'İsim (A-Z)'),
+      (_WallSortOption.nameDesc, 'İsim (Z-A)'),
+      (_WallSortOption.brushingCount, '7 Günlük'),
+      (_WallSortOption.role, 'Rol'),
+      (_WallSortOption.brushId, 'Fırça ID'),
+    ];
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        physics: const BouncingScrollPhysics(),
+        child: Row(
+          children: [
+            for (int i = 0; i < options.length; i++) ...[
+              if (i > 0) const SizedBox(width: 8),
+              Builder(
+                builder: (_) {
+                  final option = options[i].$1;
+                  final label = options[i].$2;
+                  final isSelected = _sortOption == option;
+                  return Material(
+                    color: isSelected
+                        ? AppColors.primary.withValues(alpha: isDark ? 0.24 : 0.12)
+                        : Theme.of(context).cardColor,
+                    borderRadius: BorderRadius.circular(20),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(20),
+                      onTap: () {
+                        if (_sortOption != option) {
+                          setState(() => _sortOption = option);
+                        }
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 11,
+                          vertical: 7,
+                        ),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(
+                            color: isSelected
+                                ? AppColors.primary
+                                : (isDark
+                                    ? AppColors.borderDark.withValues(alpha: 0.5)
+                                    : AppColors.borderLight),
+                            width: isSelected ? 1.4 : 1,
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              isSelected
+                                  ? Icons.radio_button_checked_rounded
+                                  : Icons.radio_button_unchecked_rounded,
+                              size: 16,
+                              color: isSelected
+                                  ? AppColors.primary
+                                  : (isDark
+                                      ? AppColors.secondaryTextDark
+                                      : AppColors.secondaryTextLight),
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              label,
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: isSelected
+                                    ? FontWeight.w700
+                                    : FontWeight.w500,
+                                color: isSelected
+                                    ? AppColors.primary
+                                    : (isDark ? Colors.white : Colors.black87),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
 
   @override
   void initState() {
@@ -96,18 +240,36 @@ class _SocialAccountabilityScreenState
                               actionLabel: 'Yenile',
                               onAction: _fetchUsers,
                             )
-                          : RefreshIndicator(
-                              onRefresh: _fetchUsers,
-                              child: ListView.separated(
-                                physics: const AlwaysScrollableScrollPhysics(),
-                                padding: const EdgeInsets.all(16),
-                                itemCount: _users.length,
-                                separatorBuilder: (_, __) =>
-                                    const SizedBox(height: 14),
-                                itemBuilder: (context, index) {
-                                  return _buildUserCard(_users[index]);
-                                },
-                              ),
+                          : Column(
+                              children: [
+                                _buildSortSelector(context),
+                                Expanded(
+                                  child: RefreshIndicator(
+                                    onRefresh: _fetchUsers,
+                                    child: Builder(
+                                      builder: (_) {
+                                        final sorted = _sortedUsers;
+                                        return ListView.separated(
+                                          physics:
+                                              const AlwaysScrollableScrollPhysics(),
+                                          padding: const EdgeInsets.fromLTRB(
+                                            16,
+                                            8,
+                                            16,
+                                            16,
+                                          ),
+                                          itemCount: sorted.length,
+                                          separatorBuilder: (_, __) =>
+                                              const SizedBox(height: 14),
+                                          itemBuilder: (context, index) {
+                                            return _buildUserCard(sorted[index]);
+                                          },
+                                        );
+                                      },
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
             ),
           ],
@@ -298,7 +460,7 @@ class _SocialAccountabilityScreenState
             } else if (dayCount == 1) {
               bgColor = AppColors.amberAccent.withValues(alpha: 0.18);
               iconColor = AppColors.amberAccent;
-              icon = Icons.star_half_rounded;
+              icon = Icons.check_circle_rounded;
             } else if (isPast) {
               bgColor = AppColors.redMissed.withValues(alpha: 0.18);
               iconColor = AppColors.redMissed;
@@ -343,8 +505,8 @@ class _SocialAccountabilityScreenState
             Text('2x Tam', style: TextStyle(fontSize: 10.5, color: mutedColor)),
             const SizedBox(width: 10),
             const Icon(
-              Icons.star_half_rounded,
-              size: 13,
+              Icons.check_circle_rounded,
+              size: 12,
               color: AppColors.amberAccent,
             ),
             const SizedBox(width: 3),

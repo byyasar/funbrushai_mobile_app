@@ -118,6 +118,26 @@ class SupabaseService {
     }
   }
 
+  /// Seçili kullanıcı (firca_id) için yeni bir fırçalama kaydını veritabanına ekler.
+  Future<void> addBrushingRecord({
+    required String brushId,
+    required int durationSeconds,
+    DateTime? brushedAt,
+  }) async {
+    await _checkKvkkConsent();
+    final deviceId = await _getDeviceId();
+    final timestamp = (brushedAt ?? DateTime.now()).toUtc().toIso8601String();
+
+    final payload = <String, dynamic>{
+      'firca_id': brushId,
+      'sure': durationSeconds,
+      'created_at': timestamp,
+      if (deviceId.isNotEmpty) 'cihaz_id': deviceId,
+    };
+
+    await _client.from('fircalama_kayitlari').insert(payload);
+  }
+
   Future<List<BrushingRecord>> getAllRecordsForDevice({String? deviceId}) async {
     final targetDeviceId = deviceId ?? await _getDeviceId();
     try {
