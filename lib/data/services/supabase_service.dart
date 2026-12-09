@@ -99,6 +99,11 @@ class SupabaseService {
       if (await DeviceConfigService.hasRegisteredDevice(cleanId)) {
         throw Exception('Bu Cihaz ID zaten kayıtlı.');
       }
+      if (await DeviceConfigService.hasRegisteredEmail(cleanEmail)) {
+        throw Exception(
+          'Bu e-posta adresi ile zaten bir cihaz kayıtlı. Her e-posta adresi için yalnızca bir cihaz kaydedilebilir.',
+        );
+      }
       await DeviceConfigService.saveRegisteredDevice(
         cleanId,
         cleanPass,
@@ -117,6 +122,19 @@ class SupabaseService {
 
       if (existing != null) {
         throw Exception('Bu Cihaz ID zaten kayıtlı.');
+      }
+
+      final existingEmail = await _client
+          .from('cihazlar')
+          .select('cihaz_id')
+          .ilike('email', cleanEmail)
+          .limit(1)
+          .maybeSingle();
+
+      if (existingEmail != null) {
+        throw Exception(
+          'Bu e-posta adresi ile zaten bir cihaz kayıtlı. Her e-posta adresi için yalnızca bir cihaz kaydedilebilir.',
+        );
       }
 
       await _client.from('cihazlar').insert({
@@ -138,6 +156,12 @@ class SupabaseService {
         );
       }
       if (e.code == '23505') {
+        final detail = '${e.message} ${e.details ?? ''}'.toLowerCase();
+        if (detail.contains('email')) {
+          throw Exception(
+            'Bu e-posta adresi ile zaten bir cihaz kayıtlı. Her e-posta adresi için yalnızca bir cihaz kaydedilebilir.',
+          );
+        }
         throw Exception('Bu Cihaz ID zaten kayıtlı.');
       }
       rethrow;

@@ -304,4 +304,12 @@ class DeviceConfigService {
     final devices = await getRegisteredDevices();
     return devices.containsKey(deviceId.trim());
   }
+
+  /// Verilen e-posta adresinin yerel önbellekte herhangi bir cihaz için kayıtlı olup olmadığını döndürür.
+  static Future<bool> hasRegisteredEmail(String email) async {
+    final cleanEmail = email.trim().toLowerCase();
+    if (cleanEmail.isEmpty) return false;
+    final emails = await getRegisteredDeviceEmails();
+    return emails.values.any((e) => e.trim().toLowerCase() == cleanEmail);
+  }
 }
