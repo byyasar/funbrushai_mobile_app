@@ -17,6 +17,7 @@ class DeviceConfigService {
   static const String _keyStorageMode = 'storage_mode_v1';
   static const String _keyLastSyncTime = 'last_supabase_sync_v1';
   static const String _keyRegisteredDevices = 'registered_devices_v1';
+  static const String _keyRegisteredDeviceEmails = 'registered_device_emails_v1';
 
   /// Varsayılan Cihaz ID değeri
   static String get defaultDeviceId => dotenv.env['DEVICE_ID'] ?? 'Cihaz1';
@@ -249,11 +250,12 @@ class DeviceConfigService {
     return {};
   }
 
-  /// Yeni veya doğrulanmış cihaz ID ve 8 haneli parolasını yerel önbelleğe kaydeder.
+  /// Yeni veya doğrulanmış cihaz ID, 8 haneli parola ve isteğe bağlı e-posta bilgisini yerel önbelleğe kaydeder.
   static Future<void> saveRegisteredDevice(
     String deviceId,
-    String password,
-  ) async {
+    String password, {
+    String? email,
+  }) async {
     final cleanId = deviceId.trim();
     final cleanPass = password.trim();
     if (cleanId.isEmpty || cleanPass.length != 8) return;
@@ -261,6 +263,34 @@ class DeviceConfigService {
     devices[cleanId] = cleanPass;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_keyRegisteredDevices, jsonEncode(devices));
+
+    if (email != null && email.trim().isNotEmpty) {
+      final emails = await getRegisteredDeviceEmails();
+      emails[cleanId] = email.trim().toLowerCase();
+      await prefs.setString(_keyRegisteredDeviceEmails, jsonEncode(emails));
+    }
+  }
+
+  /// Yerel olarak kayıtlı cihaz ID ve e-posta haritasını döndürür.
+  static Future<Map<String, String>> getRegisteredDeviceEmails() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_keyRegisteredDeviceEmails);
+    if (raw == null || raw.trim().isEmpty) return {};
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is Map) {
+        return decoded.map(
+          (key, value) => MapEntry(key.toString().trim(), value.toString().trim()),
+        );
+      }
+    } catch (_) {}
+    return {};
+  }
+
+  /// Verilen cihaz ID'nin yerel önbellekte kayıtlı e-posta adresini döndürür.
+  static Future<String?> getDeviceEmail(String deviceId) async {
+    final emails = await getRegisteredDeviceEmails();
+    return emails[deviceId.trim()];
   }
 
   /// Verilen cihaz ID'nin yerel önbellekte kayıtlı parolasını döndürür.

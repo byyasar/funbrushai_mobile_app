@@ -24,6 +24,7 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
   final _deviceIdController = TextEditingController();
   final _devicePasswordController = TextEditingController();
   final _newDeviceIdController = TextEditingController();
+  final _newDeviceEmailController = TextEditingController();
   final _newDevicePasswordController = TextEditingController();
   final _dbUrlController = TextEditingController();
   final _apiKeyController = TextEditingController();
@@ -62,10 +63,18 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
         !_isSaving;
   }
 
+  bool _isValidEmail(String email) {
+    return RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email.trim());
+  }
+
   bool get _canCreateNewDevice {
     final newId = _newDeviceIdController.text.trim();
+    final newEmail = _newDeviceEmailController.text.trim();
     final newPass = _newDevicePasswordController.text.trim();
-    return newId.isNotEmpty && newPass.length == 8 && !_isCreatingDevice;
+    return newId.isNotEmpty &&
+        _isValidEmail(newEmail) &&
+        newPass.length == 8 &&
+        !_isCreatingDevice;
   }
 
   // KVKK Consent state
@@ -483,6 +492,7 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
     _deviceIdController.dispose();
     _devicePasswordController.dispose();
     _newDeviceIdController.dispose();
+    _newDeviceEmailController.dispose();
     _newDevicePasswordController.dispose();
     _dbUrlController.dispose();
     _apiKeyController.dispose();
@@ -541,6 +551,33 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
       _obscureNewDevicePassword = false;
       _newDeviceStatusMessage = null;
     });
+  }
+
+  Future<void> _showForgotPasswordDialog() async {
+    final successMessage = await showDialog<String>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => _ForgotPasswordDialog(
+        initialDeviceId: _deviceIdController.text.trim(),
+        supabaseService: _supabaseService,
+      ),
+    );
+
+    if (successMessage != null && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Row(
+            children: [
+              const Icon(Icons.mark_email_read, color: Colors.white),
+              const SizedBox(width: 8),
+              Expanded(child: Text(successMessage)),
+            ],
+          ),
+          backgroundColor: AppColors.greenSuccess,
+          duration: const Duration(seconds: 4),
+        ),
+      );
+    }
   }
 
   Future<void> _handleSaveDeviceId() async {
@@ -613,8 +650,9 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
 
   Future<void> _handleCreateNewDevice() async {
     final newId = _newDeviceIdController.text.trim();
+    final newEmail = _newDeviceEmailController.text.trim();
     final newPass = _newDevicePasswordController.text.trim();
-    if (newId.isEmpty || newPass.length != 8) return;
+    if (newId.isEmpty || !_isValidEmail(newEmail) || newPass.length != 8) return;
 
     FocusScope.of(context).unfocus();
     setState(() {
@@ -627,15 +665,17 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
       await _supabaseService.registerDevice(
         deviceId: newId,
         password: newPass,
+        email: newEmail,
       );
 
       if (mounted) {
         setState(() {
           _newDeviceIdController.clear();
+          _newDeviceEmailController.clear();
           _newDevicePasswordController.clear();
           _isNewDeviceStatusSuccess = true;
           _newDeviceStatusMessage =
-              '"$newId" cihazı 8 haneli parola ile oluşturuldu. Cihaz Bilgisi bölümünden şifre ile giriş yapabilirsiniz.';
+              '"$newId" cihazı e-posta ve 8 haneli parola ile oluşturuldu. Cihaz Bilgisi bölümünden şifre ile giriş yapabilirsiniz.';
         });
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -1210,6 +1250,32 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
                                     ),
                                   ),
                                 ),
+                                Align(
+                                  alignment: Alignment.centerRight,
+                                  child: TextButton.icon(
+                                    onPressed: _showForgotPasswordDialog,
+                                    icon: const Icon(
+                                      Icons.help_outline_rounded,
+                                      size: 16,
+                                    ),
+                                    label: const Text(
+                                      'Parolamı Unuttum',
+                                      style: TextStyle(
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                    style: TextButton.styleFrom(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 8,
+                                        vertical: 2,
+                                      ),
+                                      minimumSize: Size.zero,
+                                      tapTargetSize:
+                                          MaterialTapTargetSize.shrinkWrap,
+                                    ),
+                                  ),
+                                ),
                                 if (_deviceAuthError != null) ...[
                                   const SizedBox(height: 8),
                                   Container(
@@ -1305,7 +1371,7 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
                                     ?.copyWith(fontWeight: FontWeight.bold),
                               ),
                               subtitle: Text(
-                                'Yeni Cihaz ID ve 8 haneli parola oluşturun',
+                                'Yeni Cihaz ID, e-posta ve 8 haneli parola oluşturun',
                                 style: TextStyle(
                                   fontSize: 12,
                                   color: isDark
@@ -1324,6 +1390,27 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
                                     labelText: 'Yeni Cihaz ID',
                                     hintText: 'Örn: Cihaz2',
                                     prefixIcon: const Icon(Icons.devices_rounded),
+                                    border: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 12),
+                                TextField(
+                                  controller: _newDeviceEmailController,
+                                  keyboardType: TextInputType.emailAddress,
+                                  textInputAction: TextInputAction.next,
+                                  onChanged: (_) => setState(() {
+                                    _newDeviceStatusMessage = null;
+                                  }),
+                                  decoration: InputDecoration(
+                                    labelText: 'E-posta Adresi',
+                                    hintText: 'ornek@mail.com',
+                                    prefixIcon: const Icon(Icons.email_outlined),
+                                    errorText: _newDeviceEmailController.text.trim().isNotEmpty &&
+                                            !_isValidEmail(_newDeviceEmailController.text)
+                                        ? 'Geçerli bir e-posta adresi girin'
+                                        : null,
                                     border: OutlineInputBorder(
                                       borderRadius: BorderRadius.circular(12),
                                     ),
@@ -2145,6 +2232,225 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
         ),
       ),
       ),
+    );
+  }
+}
+
+class _ForgotPasswordDialog extends StatefulWidget {
+  final String initialDeviceId;
+  final SupabaseService supabaseService;
+
+  const _ForgotPasswordDialog({
+    required this.initialDeviceId,
+    required this.supabaseService,
+  });
+
+  @override
+  State<_ForgotPasswordDialog> createState() => _ForgotPasswordDialogState();
+}
+
+class _ForgotPasswordDialogState extends State<_ForgotPasswordDialog> {
+  late final TextEditingController _idController;
+  final TextEditingController _emailController = TextEditingController();
+
+  bool _isSending = false;
+  String? _errorMsg;
+  String? _revealedLocalPassword;
+
+  @override
+  void initState() {
+    super.initState();
+    _idController = TextEditingController(text: widget.initialDeviceId);
+  }
+
+  @override
+  void dispose() {
+    _idController.dispose();
+    _emailController.dispose();
+    super.dispose();
+  }
+
+  bool _isValidEmail(String email) {
+    return RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email.trim());
+  }
+
+  Future<void> _submit() async {
+    if (_isSending) return;
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _isSending = true;
+      _errorMsg = null;
+      _revealedLocalPassword = null;
+    });
+
+    try {
+      final result = await widget.supabaseService.sendDevicePasswordToEmail(
+        deviceId: _idController.text.trim(),
+        email: _emailController.text.trim(),
+      );
+      if (!mounted) return;
+      if (result.sentByEmail) {
+        Navigator.of(context).pop(result.message);
+        return;
+      }
+      setState(() {
+        _isSending = false;
+        _revealedLocalPassword = result.localPassword;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isSending = false;
+        _errorMsg = e.toString().replaceFirst('Exception: ', '');
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final canSend = _idController.text.trim().isNotEmpty &&
+        _isValidEmail(_emailController.text) &&
+        !_isSending;
+
+    return AlertDialog(
+      title: const Row(
+        children: [
+          Icon(Icons.mark_email_read_outlined, color: AppColors.primary),
+          SizedBox(width: 8),
+          Expanded(child: Text('Parolamı Unuttum')),
+        ],
+      ),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text(
+              'Cihaz ID ve kayıtlı e-posta adresinizi girin. Bilgiler eşleşirse 8 haneli parolanız e-posta adresinize gönderilir.',
+              style: TextStyle(fontSize: 12.5, height: 1.4),
+            ),
+            const SizedBox(height: 14),
+            TextField(
+              controller: _idController,
+              enabled: !_isSending,
+              onChanged: (_) => setState(() {
+                _errorMsg = null;
+                _revealedLocalPassword = null;
+              }),
+              decoration: InputDecoration(
+                labelText: 'Cihaz ID',
+                hintText: 'Örn: Cihaz1',
+                prefixIcon: const Icon(Icons.tag),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _emailController,
+              enabled: !_isSending,
+              keyboardType: TextInputType.emailAddress,
+              onChanged: (_) => setState(() {
+                _errorMsg = null;
+                _revealedLocalPassword = null;
+              }),
+              decoration: InputDecoration(
+                labelText: 'Kayıtlı E-posta Adresi',
+                hintText: 'ornek@mail.com',
+                prefixIcon: const Icon(Icons.email_outlined),
+                errorText: _emailController.text.trim().isNotEmpty &&
+                        !_isValidEmail(_emailController.text)
+                    ? 'Geçerli bir e-posta adresi girin'
+                    : null,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+            ),
+            if (_errorMsg != null) ...[
+              const SizedBox(height: 10),
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: AppColors.redMissed.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: AppColors.redMissed.withValues(alpha: 0.5),
+                  ),
+                ),
+                child: Text(
+                  _errorMsg!,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.redMissed,
+                  ),
+                ),
+              ),
+            ],
+            if (_revealedLocalPassword != null) ...[
+              const SizedBox(height: 10),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: AppColors.greenSuccess.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: AppColors.greenSuccess.withValues(alpha: 0.5),
+                  ),
+                ),
+                child: Column(
+                  children: [
+                    const Text(
+                      'Yerel Mod — Doğrulanan Cihaz Parolası',
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.greenSuccess,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    SelectableText(
+                      _revealedLocalPassword!,
+                      style: const TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 4,
+                        color: AppColors.primary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: _isSending ? null : () => Navigator.of(context).pop(),
+          child: const Text('Kapat'),
+        ),
+        ElevatedButton.icon(
+          onPressed: canSend ? _submit : null,
+          icon: _isSending
+              ? const SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: Colors.white,
+                  ),
+                )
+              : const Icon(Icons.send_rounded, size: 17),
+          label: const Text('Parolayı Gönder'),
+          style: ElevatedButton.styleFrom(
+            backgroundColor: AppColors.primary,
+            foregroundColor: Colors.white,
+          ),
+        ),
+      ],
     );
   }
 }

@@ -75,13 +75,15 @@ class SupabaseService {
     await query.limit(1);
   }
 
-  /// Yeni bir Cihaz ID ve 8 haneli parola kaydeder, varsayılan 5 fırçayı oluşturur.
+  /// Yeni bir Cihaz ID, 8 haneli parola ve e-posta kaydeder, varsayılan 5 fırçayı oluşturur.
   Future<void> registerDevice({
     required String deviceId,
     required String password,
+    required String email,
   }) async {
     final cleanId = deviceId.trim();
     final cleanPass = password.trim();
+    final cleanEmail = email.trim().toLowerCase();
 
     if (cleanId.isEmpty) {
       throw Exception('Cihaz ID boş bırakılamaz.');
@@ -89,12 +91,19 @@ class SupabaseService {
     if (cleanPass.length != 8) {
       throw Exception('Cihaz parolası tam 8 haneli olmalıdır.');
     }
+    if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(cleanEmail)) {
+      throw Exception('Lütfen geçerli bir e-posta adresi girin.');
+    }
 
     if (await _isLocalMode()) {
       if (await DeviceConfigService.hasRegisteredDevice(cleanId)) {
         throw Exception('Bu Cihaz ID zaten kayıtlı.');
       }
-      await DeviceConfigService.saveRegisteredDevice(cleanId, cleanPass);
+      await DeviceConfigService.saveRegisteredDevice(
+        cleanId,
+        cleanPass,
+        email: cleanEmail,
+      );
       await ensureDeviceToothbrushesExist(cleanId);
       return;
     }
@@ -113,9 +122,14 @@ class SupabaseService {
       await _client.from('cihazlar').insert({
         'cihaz_id': cleanId,
         'parola': cleanPass,
+        'email': cleanEmail,
       });
 
-      await DeviceConfigService.saveRegisteredDevice(cleanId, cleanPass);
+      await DeviceConfigService.saveRegisteredDevice(
+        cleanId,
+        cleanPass,
+        email: cleanEmail,
+      );
       await ensureDeviceToothbrushesExist(cleanId);
     } on PostgrestException catch (e) {
       if (e.code == '42P01' || e.code == 'PGRST205') {
@@ -193,6 +207,100 @@ class SupabaseService {
           if (cachedPass == cleanPass) return true;
           throw Exception('Cihaz parolası hatalı. Lütfen 8 haneli parolayı kontrol edin.');
         }
+      }
+      rethrow;
+    }
+  }
+
+  /// Cihaz ID ve kayıtlı e-posta eşleşiyorsa 8 haneli parolayı kullanıcının e-posta adresine gönderir.
+  /// Yerel modda e-posta sunucusu olmadığı için eşleşme doğrulanınca yerel parolayı döndürür.
+  Future<({bool sentByEmail, String message, String? localPassword})>
+      sendDevicePasswordToEmail({
+    required String deviceId,
+    required String email,
+  }) async {
+    final cleanId = deviceId.trim();
+    final cleanEmail = email.trim().toLowerCase();
+
+    if (cleanId.isEmpty) {
+      throw Exception('Lütfen Cihaz ID girin.');
+    }
+    if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(cleanEmail)) {
+      throw Exception('Lütfen geçerli bir e-posta adresi girin.');
+    }
+
+    if (await _isLocalMode()) {
+      final savedEmail = await DeviceConfigService.getDeviceEmail(cleanId);
+      final savedPass = await DeviceConfigService.getDevicePassword(cleanId);
+      if (savedPass == null) {
+        throw Exception('Bu Cihaz ID yerel kayıtlarda bulunamadı.');
+      }
+      if (savedEmail == null || savedEmail.toLowerCase() != cleanEmail) {
+        throw Exception('Girilen e-posta adresi bu cihazla eşleşmiyor.');
+      }
+      return (
+        sentByEmail: false,
+        message: 'Yerel modda e-posta sunucusu kullanılmadığı için parolanız doğrulandı.',
+        localPassword: savedPass,
+      );
+    }
+
+    try {
+      final row = await _client
+          .from('cihazlar')
+          .select('cihaz_id, email')
+          .eq('cihaz_id', cleanId)
+          .maybeSingle();
+
+      if (row == null) {
+        throw Exception('Bu Cihaz ID veritabanında bulunamadı.');
+      }
+
+      final remoteEmail = row['email']?.toString().trim().toLowerCase() ?? '';
+      if (remoteEmail.isEmpty) {
+        throw Exception('Bu cihaz için kayıtlı e-posta adresi bulunamadı.');
+      }
+      if (remoteEmail != cleanEmail) {
+        throw Exception('Girilen e-posta adresi bu cihazla eşleşmiyor.');
+      }
+
+      final response = await _client.functions.invoke(
+        'send-device-password',
+        body: {
+          'cihaz_id': cleanId,
+          'email': cleanEmail,
+        },
+      );
+
+      final data = response.data;
+      if (response.status >= 400) {
+        final errMsg = (data is Map && data['error'] != null)
+            ? data['error'].toString()
+            : 'Parola e-postası gönderilemedi.';
+        throw Exception(errMsg);
+      }
+
+      return (
+        sentByEmail: true,
+        message: '8 haneli cihaz parolanız $cleanEmail adresine gönderildi.',
+        localPassword: null,
+      );
+    } on FunctionException catch (e) {
+      final details = e.details;
+      if (details is Map && details['error'] != null) {
+        throw Exception(details['error'].toString());
+      }
+      if (e.status == 404) {
+        throw Exception(
+          'E-posta gönderme servisi (send-device-password) Supabase üzerinde henüz deploy edilmemiş.',
+        );
+      }
+      throw Exception('E-posta gönderilirken hata oluştu: ${e.reasonPhrase ?? e.status}');
+    } on PostgrestException catch (e) {
+      if (e.code == '42P01' || e.code == 'PGRST205') {
+        throw Exception(
+          'Supabase veritabanında "cihazlar" tablosu bulunamadı. Lütfen supabase/cihazlar.sql dosyasını çalıştırın.',
+        );
       }
       rethrow;
     }
