@@ -11,6 +11,7 @@ import '../../core/utils/avatar_image_helper.dart';
 import '../../data/models/social_user.dart';
 import '../../data/services/supabase_service.dart';
 import '../widgets/app_banner.dart';
+import '../widgets/dental_quadrant_view.dart';
 import '../widgets/toothbrush_icon.dart';
 
 class BrushingSessionScreen extends StatefulWidget {
@@ -524,69 +525,91 @@ class _BrushingSessionScreenState extends State<BrushingSessionScreen> {
           ),
           const SizedBox(height: 18),
 
-          // Dairesel Sayaç
-          SizedBox(
-            width: 176,
-            height: 176,
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                CustomPaint(
-                  size: const Size(176, 176),
-                  painter: _TimerRingPainter(
-                    progress: progress,
-                    activeColor: ringColor,
-                    trackColor: isDark
-                        ? Colors.white.withValues(alpha: 0.08)
-                        : AppColors.borderLight,
-                  ),
-                ),
-                Column(
-                  mainAxisSize: MainAxisSize.min,
+          // Sol: Dairesel Geri Sayım Sayacı | Sağ: 4 Bölgeli Aktif Diş Haritası
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              SizedBox(
+                width: 146,
+                height: 146,
+                child: Stack(
+                  alignment: Alignment.center,
                   children: [
-                    if (_isCompleted)
-                      const Icon(
-                        Icons.check_circle_rounded,
-                        color: AppColors.greenSuccess,
-                        size: 34,
-                      )
-                    else if (_isRunning)
-                      const ToothbrushIcon(
-                        color: AppColors.primary,
-                        size: 30,
-                      )
-                    else
-                      const Icon(
-                        Icons.timer_outlined,
-                        color: AppColors.primary,
-                        size: 24,
-                      ),
-                    const SizedBox(height: 4),
-                    Text(
-                      _isCompleted ? '02:00' : _formatSeconds(_remainingSeconds),
-                      style: TextStyle(
-                        fontSize: 36,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: 1.2,
-                        color: _isCompleted
-                            ? AppColors.greenSuccess
-                            : (isDark ? Colors.white : const Color(0xFF0F172A)),
+                    CustomPaint(
+                      size: const Size(146, 146),
+                      painter: _TimerRingPainter(
+                        progress: progress,
+                        activeColor: ringColor,
+                        trackColor: isDark
+                            ? Colors.white.withValues(alpha: 0.08)
+                            : AppColors.borderLight,
                       ),
                     ),
-                    Text(
-                      _isCompleted
-                          ? 'Tebrikler!'
-                          : 'Geçen: ${_formatSeconds(_elapsedSeconds)}',
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        color: _isCompleted ? AppColors.greenSuccess : mutedColor,
-                        fontWeight: FontWeight.w600,
-                      ),
+                    Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (_isCompleted)
+                          const Icon(
+                            Icons.check_circle_rounded,
+                            color: AppColors.greenSuccess,
+                            size: 28,
+                          )
+                        else if (_isRunning)
+                          const ToothbrushIcon(
+                            color: AppColors.primary,
+                            size: 26,
+                          )
+                        else
+                          const Icon(
+                            Icons.timer_outlined,
+                            color: AppColors.primary,
+                            size: 22,
+                          ),
+                        const SizedBox(height: 3),
+                        Text(
+                          _isCompleted
+                              ? '02:00'
+                              : _formatSeconds(_remainingSeconds),
+                          style: TextStyle(
+                            fontSize: 30,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: 1.0,
+                            color: _isCompleted
+                                ? AppColors.greenSuccess
+                                : (isDark
+                                    ? Colors.white
+                                    : const Color(0xFF0F172A)),
+                          ),
+                        ),
+                        Text(
+                          _isCompleted
+                              ? 'Tebrikler!'
+                              : 'Geçen: ${_formatSeconds(_elapsedSeconds)}',
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            color: _isCompleted
+                                ? AppColors.greenSuccess
+                                : mutedColor,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
-              ],
-            ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: DentalQuadrantView(
+                  elapsedSeconds: _elapsedSeconds,
+                  targetSeconds: _targetSeconds,
+                  activeQuarterIndex: _activeQuarterIndex,
+                  isRunning: _isRunning,
+                  isCompleted: _isCompleted,
+                  quarterLabels: _quarterLabels,
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 16),
 
