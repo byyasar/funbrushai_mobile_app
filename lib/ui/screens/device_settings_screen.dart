@@ -1,9 +1,13 @@
-import 'dart:async';
+import 'dart:math';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:intl/intl.dart';
+import 'package:provider/provider.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/kvkk_constants.dart';
 import '../../core/constants/supabase_constants.dart';
 import '../../core/services/device_config_service.dart';
+import '../../core/services/sync_service.dart';
 import '../../data/models/toothbrush.dart';
 import '../../data/services/supabase_service.dart';
 import '../widgets/app_banner.dart';
@@ -18,6 +22,9 @@ class DeviceSettingsScreen extends StatefulWidget {
 class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
   final _formKey = GlobalKey<FormState>();
   final _deviceIdController = TextEditingController();
+  final _devicePasswordController = TextEditingController();
+  final _newDeviceIdController = TextEditingController();
+  final _newDevicePasswordController = TextEditingController();
   final _dbUrlController = TextEditingController();
   final _apiKeyController = TextEditingController();
 
@@ -30,14 +37,41 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
   bool _isLoadingBrushes = false;
   bool _isTesting = false;
   bool _isSaving = false;
+  bool _isSavingDeviceId = false;
+  bool _isCreatingDevice = false;
   bool _obscureApiKey = true;
+  bool _obscureDevicePassword = true;
+  bool _obscureNewDevicePassword = true;
+  String _savedDeviceId = '';
+
+  String? _deviceAuthError;
+  String? _newDeviceStatusMessage;
+  bool? _isNewDeviceStatusSuccess;
+
+  bool get _hasDeviceIdChanged {
+    final current = _deviceIdController.text.trim();
+    return current.isNotEmpty && current != _savedDeviceId;
+  }
+
+  bool get _canSaveSelectedDevice {
+    final currentId = _deviceIdController.text.trim();
+    final pass = _devicePasswordController.text.trim();
+    return currentId.isNotEmpty &&
+        pass.length == 8 &&
+        !_isSavingDeviceId &&
+        !_isSaving;
+  }
+
+  bool get _canCreateNewDevice {
+    final newId = _newDeviceIdController.text.trim();
+    final newPass = _newDevicePasswordController.text.trim();
+    return newId.isNotEmpty && newPass.length == 8 && !_isCreatingDevice;
+  }
 
   // KVKK Consent state
   bool _kvkkConsentGiven = false;
   String? _kvkkConsentDate;
   bool _isLoadingKvkk = true;
-
-  Timer? _debounceTimer;
 
   String? _statusMessage;
   bool? _isStatusSuccess;
@@ -47,6 +81,389 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
     super.initState();
     _loadInitialSettings();
     _loadKvkkConsent();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        context.read<SyncService>().refreshStatus();
+      }
+    });
+  }
+
+  Future<void> _changeStorageMode(StorageMode mode) async {
+    final syncService = context.read<SyncService>();
+    if (syncService.storageMode == mode) return;
+
+    // Yerel moda geçerken internet varsa mevcut Supabase verilerini ve avatarlarını otomatik yerele al
+    if (mode == StorageMode.local) {
+      try {
+        if (await syncService.hasInternetConnection()) {
+          await syncService.pullFromSupabaseToLocal();
+        }
+      } catch (e) {
+        debugPrint('Auto pull before switching to local skipped: $e');
+      }
+    }
+
+    await syncService.setStorageMode(mode);
+    await _loadToothbrushesForDevice(_deviceIdController.text);
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            mode == StorageMode.local
+                ? 'Yerel Depolama modu etkinleştirildi. Mevcut profiller, kayıtlar ve avatarlar cihaza alındı.'
+                : 'Supabase Bulut modu etkinleştirildi. Çevrimdışı kayıtlar internet gelince otomatik gönderilir.',
+          ),
+          backgroundColor: AppColors.greenSuccess,
+        ),
+      );
+    }
+  }
+
+  Future<void> _pushLocalToSupabase() async {
+    final syncService = context.read<SyncService>();
+    if (syncService.isSyncing) return;
+    try {
+      final report = await syncService.pushAllLocalDataToSupabase();
+      await _loadToothbrushesForDevice(_deviceIdController.text);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Supabase senkronizasyonu tamamlandı: ${report.toSummaryText()}'),
+            backgroundColor: AppColors.greenSuccess,
+            duration: const Duration(seconds: 4),
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Senkronizasyon hatası: $e'),
+            backgroundColor: AppColors.redMissed,
+            duration: const Duration(seconds: 4),
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> _pullSupabaseToLocal() async {
+    final syncService = context.read<SyncService>();
+    if (syncService.isSyncing) return;
+    try {
+      final report = await syncService.pullFromSupabaseToLocal();
+      await _loadToothbrushesForDevice(_deviceIdController.text);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Yerel yedek güncellendi (${report.brushesSynced} profil, ${report.recordsSynced} fırçalama, ${report.appointmentsSynced} randevu).',
+            ),
+            backgroundColor: AppColors.greenSuccess,
+            duration: const Duration(seconds: 4),
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('İndirme hatası: $e'),
+            backgroundColor: AppColors.redMissed,
+            duration: const Duration(seconds: 4),
+          ),
+        );
+      }
+    }
+  }
+
+  Widget _buildExpansionCard({
+    required BuildContext context,
+    required Color cardColor,
+    required Widget leading,
+    required Widget title,
+    Widget? subtitle,
+    required List<Widget> children,
+  }) {
+    return Container(
+      decoration: BoxDecoration(
+        color: cardColor,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Theme(
+        data: Theme.of(context).copyWith(
+          dividerColor: Colors.transparent,
+        ),
+        child: ExpansionTile(
+          maintainState: true,
+          tilePadding: const EdgeInsets.symmetric(
+            horizontal: 18,
+            vertical: 4,
+          ),
+          childrenPadding: const EdgeInsets.fromLTRB(
+            18,
+            0,
+            18,
+            18,
+          ),
+          leading: leading,
+          title: title,
+          subtitle: subtitle,
+          children: children,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildStorageModeAndSyncCard(
+    BuildContext context,
+    bool isDark,
+    Color cardColor,
+  ) {
+    final syncService = context.watch<SyncService>();
+    final isLocal = syncService.storageMode == StorageMode.local;
+    final mutedColor =
+        isDark ? AppColors.secondaryTextDark : AppColors.secondaryTextLight;
+    final lastSyncText = syncService.lastSyncTime != null
+        ? DateFormat('dd.MM.yyyy HH:mm').format(syncService.lastSyncTime!.toLocal())
+        : 'Henüz senkronize edilmedi';
+
+    return _buildExpansionCard(
+      context: context,
+      cardColor: cardColor,
+      leading: Icon(
+        isLocal ? Icons.phone_android_rounded : Icons.cloud_done_rounded,
+        color: AppColors.primary,
+        size: 20,
+      ),
+      title: Text(
+        'Veri Depolama Modu & Senkronizasyon',
+        style: Theme.of(context).textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.bold,
+            ),
+      ),
+      subtitle: Row(
+        children: [
+          Flexible(
+            child: Text(
+              isLocal ? 'Yerel (Local)' : 'Supabase (Bulut)',
+              style: TextStyle(fontSize: 12, color: mutedColor),
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          if (syncService.pendingCount > 0) ...[
+            const SizedBox(width: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+              decoration: BoxDecoration(
+                color: AppColors.amberAccent.withValues(alpha: 0.16),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Text(
+                '${syncService.pendingCount} Bekliyor',
+                style: const TextStyle(
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.amberAccent,
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+      children: [
+        const SizedBox(height: 6),
+        Row(
+          children: [
+            Expanded(
+              child: _buildModeOption(
+                context: context,
+                isDark: isDark,
+                title: 'Supabase',
+                subtitle: 'Bulut + Oto Çevrimdışı',
+                icon: Icons.cloud_outlined,
+                isSelected: !isLocal,
+                onTap: () => _changeStorageMode(StorageMode.supabase),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: _buildModeOption(
+                context: context,
+                isDark: isDark,
+                title: 'Yerel (Local)',
+                subtitle: 'Sadece Cihaz İçi',
+                icon: Icons.save_alt_rounded,
+                isSelected: isLocal,
+                onTap: () => _changeStorageMode(StorageMode.local),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        Text(
+          isLocal
+              ? 'Tüm profiller, fırçalama kayıtları, avatarlar ve randevular yalnızca bu cihazda saklanır. İnternet olmadan tam çalışır; istediğiniz zaman Supabase\'e gönderebilirsiniz.'
+              : 'Veriler Supabase ile çalışır. İnternet kesildiğinde kayıtlar cihazda tutulur ve bağlantı sağlandığında otomatik olarak Supabase\'e gönderilir.',
+          style: TextStyle(fontSize: 11.5, color: mutedColor, height: 1.35),
+        ),
+        const SizedBox(height: 12),
+        Divider(
+          height: 1,
+          color: isDark
+              ? AppColors.borderDark.withValues(alpha: 0.45)
+              : AppColors.borderLight,
+        ),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            Icon(Icons.history_rounded, size: 15, color: mutedColor),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(
+                'Son senkronizasyon: $lastSyncText',
+                style: TextStyle(fontSize: 11.5, color: mutedColor),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            Expanded(
+              child: ElevatedButton.icon(
+                onPressed: syncService.isSyncing ? null : _pushLocalToSupabase,
+                icon: syncService.isSyncing
+                    ? const SizedBox(
+                        width: 15,
+                        height: 15,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : const Icon(Icons.cloud_upload_rounded, size: 17),
+                label: const Text(
+                  'Supabase\'e Gönder',
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                ),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primary,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(vertical: 11),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: syncService.isSyncing ? null : _pullSupabaseToLocal,
+                icon: const Icon(Icons.cloud_download_rounded, size: 17),
+                label: const Text(
+                  'Yerele İndir',
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                ),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppColors.primary,
+                  side: BorderSide(
+                    color: AppColors.primary.withValues(alpha: 0.6),
+                  ),
+                  padding: const EdgeInsets.symmetric(vertical: 11),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildModeOption({
+    required BuildContext context,
+    required bool isDark,
+    required String title,
+    required String subtitle,
+    required IconData icon,
+    required bool isSelected,
+    required VoidCallback onTap,
+  }) {
+    return Material(
+      color: isSelected
+          ? AppColors.primary.withValues(alpha: isDark ? 0.24 : 0.1)
+          : (isDark ? AppColors.inputFillDark : AppColors.inputFillLight),
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(14),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: isSelected
+                  ? AppColors.primary
+                  : (isDark
+                      ? AppColors.borderDark.withValues(alpha: 0.45)
+                      : AppColors.borderLight),
+              width: isSelected ? 1.8 : 1,
+            ),
+          ),
+          child: Row(
+            children: [
+              Icon(
+                isSelected
+                    ? Icons.radio_button_checked_rounded
+                    : Icons.radio_button_unchecked_rounded,
+                size: 18,
+                color: isSelected ? AppColors.primary : Colors.grey,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.bold,
+                        color: isSelected ? AppColors.primary : null,
+                      ),
+                    ),
+                    Text(
+                      subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        color: isDark
+                            ? AppColors.secondaryTextDark
+                            : AppColors.secondaryTextLight,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   Future<void> _loadKvkkConsent() async {
@@ -63,8 +480,10 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
 
   @override
   void dispose() {
-    _debounceTimer?.cancel();
     _deviceIdController.dispose();
+    _devicePasswordController.dispose();
+    _newDeviceIdController.dispose();
+    _newDevicePasswordController.dispose();
     _dbUrlController.dispose();
     _apiKeyController.dispose();
     super.dispose();
@@ -109,10 +528,150 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
   }
 
   void _onDeviceIdChanged(String val) {
-    _debounceTimer?.cancel();
-    _debounceTimer = Timer(const Duration(milliseconds: 600), () {
-      _loadToothbrushesForDevice(val);
+    setState(() {
+      _deviceAuthError = null;
     });
+  }
+
+  void _generateRandomPassword() {
+    final rnd = Random.secure();
+    final code = List.generate(8, (_) => rnd.nextInt(10)).join();
+    setState(() {
+      _newDevicePasswordController.text = code;
+      _obscureNewDevicePassword = false;
+      _newDeviceStatusMessage = null;
+    });
+  }
+
+  Future<void> _handleSaveDeviceId() async {
+    final deviceId = _deviceIdController.text.trim();
+    final password = _devicePasswordController.text.trim();
+    if (deviceId.isEmpty || password.length != 8) return;
+
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _isSavingDeviceId = true;
+      _deviceAuthError = null;
+    });
+
+    try {
+      // 1. Önce Cihaz ID ve 8 haneli parolayı doğrula
+      await _supabaseService.verifyDeviceCredentials(
+        deviceId: deviceId,
+        password: password,
+      );
+
+      // 2. Doğrulama başarılıysa cihazı aktif yap ve bilgilerini getir
+      await DeviceConfigService.saveDeviceId(deviceId);
+      _supabaseService.setDeviceId(deviceId);
+      await _supabaseService.ensureDeviceToothbrushesExist(deviceId);
+      await _loadToothbrushesForDevice(deviceId);
+
+      if (mounted) {
+        setState(() {
+          _savedDeviceId = deviceId;
+          _devicePasswordController.clear();
+          _deviceAuthError = null;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Row(
+              children: [
+                const Icon(Icons.check_circle, color: Colors.white),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Parola doğrulandı! "$deviceId" cihaz bilgileri yüklendi.',
+                  ),
+                ),
+              ],
+            ),
+            backgroundColor: AppColors.greenSuccess,
+            duration: const Duration(seconds: 3),
+          ),
+        );
+      }
+    } catch (e) {
+      final msg = e.toString().replaceFirst('Exception: ', '');
+      if (mounted) {
+        setState(() {
+          _deviceAuthError = msg;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(msg),
+            backgroundColor: AppColors.redMissed,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isSavingDeviceId = false);
+      }
+    }
+  }
+
+  Future<void> _handleCreateNewDevice() async {
+    final newId = _newDeviceIdController.text.trim();
+    final newPass = _newDevicePasswordController.text.trim();
+    if (newId.isEmpty || newPass.length != 8) return;
+
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _isCreatingDevice = true;
+      _newDeviceStatusMessage = null;
+      _isNewDeviceStatusSuccess = null;
+    });
+
+    try {
+      await _supabaseService.registerDevice(
+        deviceId: newId,
+        password: newPass,
+      );
+
+      if (mounted) {
+        setState(() {
+          _newDeviceIdController.clear();
+          _newDevicePasswordController.clear();
+          _isNewDeviceStatusSuccess = true;
+          _newDeviceStatusMessage =
+              '"$newId" cihazı 8 haneli parola ile oluşturuldu. Cihaz Bilgisi bölümünden şifre ile giriş yapabilirsiniz.';
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Row(
+              children: [
+                const Icon(Icons.check_circle, color: Colors.white),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text('"$newId" cihazı başarıyla eklendi!'),
+                ),
+              ],
+            ),
+            backgroundColor: AppColors.greenSuccess,
+            duration: const Duration(seconds: 3),
+          ),
+        );
+      }
+    } catch (e) {
+      final msg = e.toString().replaceFirst('Exception: ', '');
+      if (mounted) {
+        setState(() {
+          _isNewDeviceStatusSuccess = false;
+          _newDeviceStatusMessage = msg;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(msg),
+            backgroundColor: AppColors.redMissed,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isCreatingDevice = false);
+      }
+    }
   }
 
   void _showKvkkConsentDialog() {
@@ -251,6 +810,7 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
       final apiKey = await DeviceConfigService.getApiKey();
 
       _deviceIdController.text = deviceId;
+      _savedDeviceId = deviceId.trim();
       _dbUrlController.text = dbUrl;
       _apiKeyController.text = apiKey;
 
@@ -265,7 +825,9 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
   }
 
   Future<bool> _testConnectionInternal() async {
-    final deviceId = _deviceIdController.text.trim();
+    final deviceId = _savedDeviceId.isNotEmpty
+        ? _savedDeviceId
+        : await DeviceConfigService.getDeviceId();
     final url = _dbUrlController.text.trim();
     final apiKey = _apiKeyController.text.trim();
 
@@ -320,7 +882,9 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
       return;
     }
 
-    final deviceId = _deviceIdController.text.trim();
+    final deviceId = _savedDeviceId.isNotEmpty
+        ? _savedDeviceId
+        : await DeviceConfigService.getDeviceId();
     final url = _dbUrlController.text.trim();
     final apiKey = _apiKeyController.text.trim();
 
@@ -356,6 +920,9 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
       await _loadToothbrushesForDevice(deviceId);
 
       if (mounted) {
+        setState(() {
+          _savedDeviceId = deviceId;
+        });
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Row(
@@ -419,6 +986,7 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
       _supabaseService.setDeviceId(DeviceConfigService.defaultDeviceId);
 
       _deviceIdController.text = DeviceConfigService.defaultDeviceId;
+      _savedDeviceId = DeviceConfigService.defaultDeviceId;
       _dbUrlController.text = SupabaseConstants.url;
       _apiKeyController.text = SupabaseConstants.anonKey;
 
@@ -524,73 +1092,375 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
                                 ],
                               ),
                             ),
+                            const SizedBox(height: 16),
+                            _buildStorageModeAndSyncCard(context, isDark, cardColor),
                             const SizedBox(height: 18),
 
-                            // Cihaz Bilgileri Kartı
-                            Container(
-                              padding: const EdgeInsets.all(18),
-                              decoration: BoxDecoration(
-                                color: cardColor,
-                                borderRadius: BorderRadius.circular(16),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Colors.black.withValues(alpha: 0.04),
-                                    blurRadius: 10,
-                                    offset: const Offset(0, 4),
+                            // Cihaz Bilgisi / Cihaz Seçimi Kartı (Katlanabilir)
+                            _buildExpansionCard(
+                              context: context,
+                              cardColor: cardColor,
+                              leading: const Icon(
+                                Icons.memory,
+                                color: AppColors.primary,
+                                size: 20,
+                              ),
+                              title: Text(
+                                'Cihaz Bilgisi',
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .titleSmall
+                                    ?.copyWith(fontWeight: FontWeight.bold),
+                              ),
+                              subtitle: Text(
+                                _hasDeviceIdChanged
+                                    ? 'Aktif: $_savedDeviceId • Doğrulama bekleniyor'
+                                    : (_savedDeviceId.isNotEmpty
+                                        ? 'Aktif Cihaz: $_savedDeviceId'
+                                        : 'Cihaz ID belirlenmedi'),
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: _hasDeviceIdChanged
+                                      ? FontWeight.w600
+                                      : FontWeight.normal,
+                                  color: _hasDeviceIdChanged
+                                      ? AppColors.amberAccent
+                                      : (isDark
+                                          ? AppColors.secondaryTextDark
+                                          : AppColors.secondaryTextLight),
+                                ),
+                              ),
+                              children: [
+                                const SizedBox(height: 8),
+                                TextFormField(
+                                  controller: _deviceIdController,
+                                  onChanged: _onDeviceIdChanged,
+                                  decoration: InputDecoration(
+                                    labelText: 'Cihaz ID (Device ID)',
+                                    hintText: 'Örn: Cihaz1',
+                                    prefixIcon: const Icon(Icons.tag),
+                                    suffixIcon: _isLoadingBrushes
+                                        ? const Padding(
+                                            padding: EdgeInsets.all(12),
+                                            child: SizedBox(
+                                              width: 18,
+                                              height: 18,
+                                              child: CircularProgressIndicator(
+                                                strokeWidth: 2,
+                                              ),
+                                            ),
+                                          )
+                                        : (!_hasDeviceIdChanged &&
+                                                _savedDeviceId.isNotEmpty
+                                            ? IconButton(
+                                                icon: const Icon(
+                                                  Icons.sync,
+                                                  size: 20,
+                                                ),
+                                                tooltip: 'Kullanıcıları Yenile',
+                                                onPressed: () =>
+                                                    _loadToothbrushesForDevice(
+                                                  _savedDeviceId,
+                                                ),
+                                              )
+                                            : null),
+                                    helperText:
+                                        'Farklı bir cihaza geçmek için Cihaz ID ve 8 haneli parolasını girin',
+                                    border: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                  ),
+                                  validator: (val) {
+                                    if (val == null || val.trim().isEmpty) {
+                                      return 'Cihaz ID boş bırakılamaz';
+                                    }
+                                    return null;
+                                  },
+                                ),
+                                const SizedBox(height: 12),
+                                TextField(
+                                  controller: _devicePasswordController,
+                                  obscureText: _obscureDevicePassword,
+                                  maxLength: 8,
+                                  inputFormatters: [
+                                    LengthLimitingTextInputFormatter(8),
+                                  ],
+                                  onChanged: (_) => setState(() {
+                                    _deviceAuthError = null;
+                                  }),
+                                  decoration: InputDecoration(
+                                    labelText: 'Cihaz Parolası (8 Hane)',
+                                    hintText: '8 haneli parolayı girin',
+                                    prefixIcon: const Icon(Icons.lock_outline),
+                                    suffixIcon: IconButton(
+                                      icon: Icon(
+                                        _obscureDevicePassword
+                                            ? Icons.visibility_outlined
+                                            : Icons.visibility_off_outlined,
+                                      ),
+                                      onPressed: () {
+                                        setState(() {
+                                          _obscureDevicePassword =
+                                              !_obscureDevicePassword;
+                                        });
+                                      },
+                                    ),
+                                    border: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                  ),
+                                ),
+                                if (_deviceAuthError != null) ...[
+                                  const SizedBox(height: 8),
+                                  Container(
+                                    padding: const EdgeInsets.all(10),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.redMissed
+                                          .withValues(alpha: 0.12),
+                                      borderRadius: BorderRadius.circular(10),
+                                      border: Border.all(
+                                        color: AppColors.redMissed
+                                            .withValues(alpha: 0.5),
+                                      ),
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        const Icon(
+                                          Icons.error_outline,
+                                          color: AppColors.redMissed,
+                                          size: 18,
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Expanded(
+                                          child: Text(
+                                            _deviceAuthError!,
+                                            style: const TextStyle(
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w600,
+                                              color: AppColors.redMissed,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
                                   ),
                                 ],
-                              ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Row(
-                                    children: [
-                                      const Icon(Icons.memory, color: AppColors.primary, size: 20),
-                                      const SizedBox(width: 8),
-                                      Text(
-                                        'Cihaz Bilgisi',
-                                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                                              fontWeight: FontWeight.bold,
+                                const SizedBox(height: 12),
+                                SizedBox(
+                                  width: double.infinity,
+                                  child: ElevatedButton.icon(
+                                    onPressed: _canSaveSelectedDevice
+                                        ? _handleSaveDeviceId
+                                        : null,
+                                    icon: _isSavingDeviceId
+                                        ? const SizedBox(
+                                            width: 18,
+                                            height: 18,
+                                            child: CircularProgressIndicator(
+                                              strokeWidth: 2,
+                                              color: Colors.white,
                                             ),
+                                          )
+                                        : const Icon(
+                                            Icons.verified_user_outlined,
+                                            size: 18,
+                                          ),
+                                    label: const Text(
+                                      'Doğrula ve Kaydet',
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 14,
                                       ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 14),
-                                  TextFormField(
-                                    controller: _deviceIdController,
-                                    onChanged: _onDeviceIdChanged,
-                                    decoration: InputDecoration(
-                                      labelText: 'Cihaz ID (Device ID)',
-                                      hintText: 'Örn: Cihaz1',
-                                      prefixIcon: const Icon(Icons.tag),
-                                      suffixIcon: _isLoadingBrushes
-                                          ? const Padding(
-                                              padding: EdgeInsets.all(12),
-                                              child: SizedBox(
-                                                width: 18,
-                                                height: 18,
-                                                child: CircularProgressIndicator(strokeWidth: 2),
-                                              ),
-                                            )
-                                          : IconButton(
-                                              icon: const Icon(Icons.sync, size: 20),
-                                              tooltip: 'Kullanıcıları Yenile',
-                                              onPressed: () => _loadToothbrushesForDevice(_deviceIdController.text.trim()),
-                                            ),
-                                      helperText: 'Cihaz ID değiştiğinde kullanıcı ayarları otomatik güncellenir',
-                                      border: OutlineInputBorder(
+                                    ),
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: AppColors.primary,
+                                      foregroundColor: Colors.white,
+                                      padding: const EdgeInsets.symmetric(
+                                        vertical: 13,
+                                      ),
+                                      shape: RoundedRectangleBorder(
                                         borderRadius: BorderRadius.circular(12),
                                       ),
                                     ),
-                                    validator: (val) {
-                                      if (val == null || val.trim().isEmpty) {
-                                        return 'Cihaz ID boş bırakılamaz';
-                                      }
-                                      return null;
-                                    },
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 18),
+
+                            // Yeni Cihaz Ekle Kartı (Katlanabilir)
+                            _buildExpansionCard(
+                              context: context,
+                              cardColor: cardColor,
+                              leading: const Icon(
+                                Icons.add_circle_outline_rounded,
+                                color: AppColors.primary,
+                                size: 20,
+                              ),
+                              title: Text(
+                                'Yeni Cihaz Ekle',
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .titleSmall
+                                    ?.copyWith(fontWeight: FontWeight.bold),
+                              ),
+                              subtitle: Text(
+                                'Yeni Cihaz ID ve 8 haneli parola oluşturun',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: isDark
+                                      ? AppColors.secondaryTextDark
+                                      : AppColors.secondaryTextLight,
+                                ),
+                              ),
+                              children: [
+                                const SizedBox(height: 8),
+                                TextField(
+                                  controller: _newDeviceIdController,
+                                  onChanged: (_) => setState(() {
+                                    _newDeviceStatusMessage = null;
+                                  }),
+                                  decoration: InputDecoration(
+                                    labelText: 'Yeni Cihaz ID',
+                                    hintText: 'Örn: Cihaz2',
+                                    prefixIcon: const Icon(Icons.devices_rounded),
+                                    border: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 12),
+                                TextField(
+                                  controller: _newDevicePasswordController,
+                                  obscureText: _obscureNewDevicePassword,
+                                  maxLength: 8,
+                                  inputFormatters: [
+                                    LengthLimitingTextInputFormatter(8),
+                                  ],
+                                  onChanged: (_) => setState(() {
+                                    _newDeviceStatusMessage = null;
+                                  }),
+                                  decoration: InputDecoration(
+                                    labelText: '8 Haneli Parola',
+                                    hintText: 'Tam 8 karakter belirleyin',
+                                    prefixIcon: const Icon(Icons.password_rounded),
+                                    suffixIcon: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        IconButton(
+                                          icon: const Icon(
+                                            Icons.casino_outlined,
+                                            size: 20,
+                                          ),
+                                          tooltip: 'Rastgele 8 Haneli Parola Üret',
+                                          onPressed: _generateRandomPassword,
+                                        ),
+                                        IconButton(
+                                          icon: Icon(
+                                            _obscureNewDevicePassword
+                                                ? Icons.visibility_outlined
+                                                : Icons.visibility_off_outlined,
+                                          ),
+                                          onPressed: () {
+                                            setState(() {
+                                              _obscureNewDevicePassword =
+                                                  !_obscureNewDevicePassword;
+                                            });
+                                          },
+                                        ),
+                                      ],
+                                    ),
+                                    border: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                  ),
+                                ),
+                                if (_newDeviceStatusMessage != null) ...[
+                                  const SizedBox(height: 8),
+                                  Container(
+                                    padding: const EdgeInsets.all(10),
+                                    decoration: BoxDecoration(
+                                      color: (_isNewDeviceStatusSuccess == true
+                                              ? AppColors.greenSuccess
+                                              : AppColors.redMissed)
+                                          .withValues(alpha: 0.12),
+                                      borderRadius: BorderRadius.circular(10),
+                                      border: Border.all(
+                                        color: (_isNewDeviceStatusSuccess == true
+                                                ? AppColors.greenSuccess
+                                                : AppColors.redMissed)
+                                            .withValues(alpha: 0.5),
+                                      ),
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        Icon(
+                                          _isNewDeviceStatusSuccess == true
+                                              ? Icons.check_circle_outline
+                                              : Icons.error_outline,
+                                          color: _isNewDeviceStatusSuccess == true
+                                              ? AppColors.greenSuccess
+                                              : AppColors.redMissed,
+                                          size: 18,
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Expanded(
+                                          child: Text(
+                                            _newDeviceStatusMessage!,
+                                            style: TextStyle(
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w600,
+                                              color:
+                                                  _isNewDeviceStatusSuccess == true
+                                                      ? AppColors.greenSuccess
+                                                      : AppColors.redMissed,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
                                   ),
                                 ],
-                              ),
+                                const SizedBox(height: 12),
+                                SizedBox(
+                                  width: double.infinity,
+                                  child: ElevatedButton.icon(
+                                    onPressed: _canCreateNewDevice
+                                        ? _handleCreateNewDevice
+                                        : null,
+                                    icon: _isCreatingDevice
+                                        ? const SizedBox(
+                                            width: 18,
+                                            height: 18,
+                                            child: CircularProgressIndicator(
+                                              strokeWidth: 2,
+                                              color: Colors.white,
+                                            ),
+                                          )
+                                        : const Icon(
+                                            Icons.add_rounded,
+                                            size: 20,
+                                          ),
+                                    label: const Text(
+                                      'Cihazı Oluştur',
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 14,
+                                      ),
+                                    ),
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: AppColors.primary,
+                                      foregroundColor: Colors.white,
+                                      padding: const EdgeInsets.symmetric(
+                                        vertical: 13,
+                                      ),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(12),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
                             const SizedBox(height: 18),
 
@@ -629,7 +1499,7 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
                                     size: 20,
                                   ),
                                   title: Text(
-                                    'Kullanıcı Yönetimi (${_deviceIdController.text.trim().isNotEmpty ? _deviceIdController.text.trim() : "Cihaz"})',
+                                    'Kullanıcı Yönetimi (${_savedDeviceId.isNotEmpty ? _savedDeviceId : "Cihaz"})',
                                     style: Theme.of(context)
                                         .textTheme
                                         .titleSmall
@@ -747,7 +1617,7 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
                                                 setState(() {
                                                   _activeStatusMap[brush.fircaId] = val;
                                                 });
-                                                final currentDeviceId = _deviceIdController.text.trim();
+                                                final currentDeviceId = _savedDeviceId;
                                                 if (currentDeviceId.isNotEmpty) {
                                                   await DeviceConfigService.setBrushActiveStatus(
                                                     currentDeviceId,

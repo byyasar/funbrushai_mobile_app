@@ -7,9 +7,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/services/music_config_service.dart';
+import '../../core/utils/avatar_image_helper.dart';
 import '../../data/models/social_user.dart';
 import '../../data/services/supabase_service.dart';
 import '../widgets/app_banner.dart';
+import '../widgets/toothbrush_icon.dart';
 
 class BrushingSessionScreen extends StatefulWidget {
   final SocialUser user;
@@ -460,12 +462,12 @@ class _BrushingSessionScreenState extends State<BrushingSessionScreen> {
             children: [
               CircleAvatar(
                 radius: 20,
-                backgroundImage: widget.user.avatarUrl.isNotEmpty
-                    ? NetworkImage(widget.user.avatarUrl)
-                    : null,
+                backgroundImage: resolveAvatarImage(widget.user.avatarUrl),
                 onBackgroundImageError:
-                    widget.user.avatarUrl.isNotEmpty ? (_, __) {} : null,
-                child: widget.user.avatarUrl.isEmpty
+                    resolveAvatarImage(widget.user.avatarUrl) != null
+                        ? (_, __) {}
+                        : null,
+                child: resolveAvatarImage(widget.user.avatarUrl) == null
                     ? Text(
                         widget.user.name.isNotEmpty
                             ? widget.user.name[0].toUpperCase()
@@ -548,11 +550,14 @@ class _BrushingSessionScreenState extends State<BrushingSessionScreen> {
                         color: AppColors.greenSuccess,
                         size: 34,
                       )
+                    else if (_isRunning)
+                      const ToothbrushIcon(
+                        color: AppColors.primary,
+                        size: 30,
+                      )
                     else
-                      Icon(
-                        _isRunning
-                            ? Icons.cleaning_services_rounded
-                            : Icons.timer_outlined,
+                      const Icon(
+                        Icons.timer_outlined,
                         color: AppColors.primary,
                         size: 24,
                       ),

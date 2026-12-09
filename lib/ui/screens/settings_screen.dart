@@ -9,6 +9,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/providers/mascot_provider.dart';
+import '../../core/utils/avatar_image_helper.dart';
 import '../../data/models/toothbrush.dart';
 import '../../data/services/supabase_service.dart';
 import '../../features/avatar_editor/presentation/screens/avatar_editor_screen.dart';
@@ -790,15 +791,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                 color: isSelected ? AppColors.primary : Colors.transparent,
                                 width: 2,
                               ),
-                              image: brush.avatar != null && brush.avatar!.isNotEmpty
+                              image: resolveAvatarImage(brush.avatar) != null
                                   ? DecorationImage(
-                                      image: NetworkImage(brush.avatar!),
+                                      image: resolveAvatarImage(brush.avatar)!,
                                       fit: BoxFit.cover,
                                     )
                                   : null,
                               color: isDark ? Colors.grey.shade800 : Colors.grey.shade200,
                             ),
-                            child: (brush.avatar == null || brush.avatar!.isEmpty)
+                            child: resolveAvatarImage(brush.avatar) == null
                                 ? const Icon(Icons.person, color: Colors.grey, size: 24)
                                 : null,
                           ),
@@ -973,14 +974,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                                   shape: BoxShape.circle,
                                                   color: isDark ? Colors.grey.shade800 : Colors.grey.shade200,
                                                   border: Border.all(color: AppColors.primary, width: 2.5),
-                                                  image: _selectedBrush!.avatar != null && _selectedBrush!.avatar!.isNotEmpty
+                                                  image: resolveAvatarImage(_selectedBrush!.avatar) != null
                                                       ? DecorationImage(
-                                                          image: NetworkImage(_selectedBrush!.avatar!),
+                                                          image: resolveAvatarImage(_selectedBrush!.avatar)!,
                                                           fit: BoxFit.cover,
                                                         )
                                                       : null,
                                                 ),
-                                                child: (_selectedBrush!.avatar == null || _selectedBrush!.avatar!.isEmpty)
+                                                child: resolveAvatarImage(_selectedBrush!.avatar) == null
                                                     ? Icon(Icons.person, size: 42, color: Colors.grey.shade400)
                                                     : null,
                                               ),

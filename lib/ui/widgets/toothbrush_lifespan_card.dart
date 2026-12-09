@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/constants/app_colors.dart';
+import '../../core/utils/avatar_image_helper.dart';
 import '../../data/models/toothbrush.dart';
 import '../../data/models/social_user.dart';
 import '../screens/friend_history_screen.dart';
@@ -87,14 +88,13 @@ class ToothbrushLifespanCard extends StatelessWidget {
                   child: Padding(
                     padding: const EdgeInsets.all(3.5),
                     child: CircleAvatar(
-                      backgroundImage: (toothbrush.avatar != null && toothbrush.avatar!.isNotEmpty)
-                          ? NetworkImage(toothbrush.avatar!)
-                          : null,
-                      onBackgroundImageError: (toothbrush.avatar != null && toothbrush.avatar!.isNotEmpty)
-                          ? (_, __) {}
-                          : null,
+                      backgroundImage: resolveAvatarImage(toothbrush.avatar),
+                      onBackgroundImageError:
+                          resolveAvatarImage(toothbrush.avatar) != null
+                              ? (_, __) {}
+                              : null,
                       backgroundColor: Colors.grey.shade300,
-                      child: (toothbrush.avatar == null || toothbrush.avatar!.isEmpty)
+                      child: resolveAvatarImage(toothbrush.avatar) == null
                           ? Text(
                               toothbrush.userName.isNotEmpty ? toothbrush.userName[0].toUpperCase() : '?',
                               style: const TextStyle(

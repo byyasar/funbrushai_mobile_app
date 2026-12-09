@@ -1,3 +1,5 @@
+import 'dart:io';
+
 class Toothbrush {
   static const int defaultRenewalPeriodDays = 120; // 4 ay
 
@@ -122,6 +124,13 @@ class Toothbrush {
     final renewalPeriod =
         parsedRenewalPeriod == 180 ? defaultRenewalPeriodDays : parsedRenewalPeriod;
 
+    final localAvatarPath = json['local_avatar_path']?.toString();
+    final hasLocalAvatar = localAvatarPath != null &&
+        localAvatarPath.isNotEmpty &&
+        File(localAvatarPath).existsSync();
+    final resolvedAvatar =
+        hasLocalAvatar ? localAvatarPath : json['avatar']?.toString();
+
     return Toothbrush(
       id: json['id'].toString(),
       name: '$fircaId - $userName', // Default display name logic
@@ -134,7 +143,7 @@ class Toothbrush {
           : parseDate(json['created_at']), 
       renewalDate: parseOptionalDate(json['yenillenme_tarihi'] ?? json['yenilenme_tarihi']),
       expirationDate: parseOptionalDate(json['son_kullanma_tarihi']),
-      avatar: json['avatar']?.toString(),
+      avatar: resolvedAvatar,
       mascotName: json['maskot_adi']?.toString(),
       role: json['rol']?.toString(),
       showMascot: json['maskot_goster'] != false,

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../../core/constants/app_colors.dart';
+import '../../core/utils/avatar_image_helper.dart';
 import '../../core/providers/mascot_provider.dart';
 import '../../core/services/brushing_report_pdf_service.dart';
 import '../../data/models/brushing_record.dart';
@@ -361,12 +362,12 @@ class _FriendHistoryScreenState extends State<FriendHistoryScreen> {
         children: [
           CircleAvatar(
             radius: 28,
-            backgroundImage: widget.user.avatarUrl.isNotEmpty
-                ? NetworkImage(widget.user.avatarUrl)
-                : null,
+            backgroundImage: resolveAvatarImage(widget.user.avatarUrl),
             onBackgroundImageError:
-                widget.user.avatarUrl.isNotEmpty ? (_, __) {} : null,
-            child: widget.user.avatarUrl.isEmpty
+                resolveAvatarImage(widget.user.avatarUrl) != null
+                    ? (_, __) {}
+                    : null,
+            child: resolveAvatarImage(widget.user.avatarUrl) == null
                 ? const Icon(Icons.person)
                 : null,
           ),

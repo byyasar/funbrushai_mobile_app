@@ -10,6 +10,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'core/constants/supabase_constants.dart';
 import 'core/services/device_config_service.dart';
 import 'core/services/music_config_service.dart';
+import 'core/services/sync_service.dart';
 import 'core/theme/app_theme.dart';
 import 'ui/screens/home_screen.dart';
 
@@ -68,19 +69,52 @@ Future<void> main() async {
     debugPrint('MusicConfigService init error: $e');
   }
 
+  final syncService = SyncService();
+  try {
+    await syncService.init();
+  } catch (e) {
+    debugPrint('SyncService init error: $e');
+  }
+
   runApp(
     MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => ThemeProvider()),
         ChangeNotifierProvider(create: (_) => MascotProvider()),
+        ChangeNotifierProvider.value(value: syncService),
       ],
       child: const FunBrushAiApp(),
     ),
   );
 }
 
-class FunBrushAiApp extends StatelessWidget {
+class FunBrushAiApp extends StatefulWidget {
   const FunBrushAiApp({super.key});
+
+  @override
+  State<FunBrushAiApp> createState() => _FunBrushAiAppState();
+}
+
+class _FunBrushAiAppState extends State<FunBrushAiApp>
+    with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      SyncService().tryAutoSyncPending();
+    }
+  }
 
   @override
   Widget build(BuildContext context) {

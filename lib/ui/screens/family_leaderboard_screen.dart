@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/constants/app_colors.dart';
+import '../../core/utils/avatar_image_helper.dart';
 import '../../data/models/family_member_score.dart';
 import '../../data/services/supabase_service.dart';
 import '../widgets/app_banner.dart';
@@ -514,11 +515,12 @@ class _FamilyLeaderboardScreenState extends State<FamilyLeaderboardScreen> {
                   ),
                   child: CircleAvatar(
                     radius: avatarRadius,
-                    backgroundImage: item.user.avatarUrl.isNotEmpty
-                        ? NetworkImage(item.user.avatarUrl)
-                        : null,
-                    onBackgroundImageError: item.user.avatarUrl.isNotEmpty ? (_, __) {} : null,
-                    child: item.user.avatarUrl.isEmpty
+                    backgroundImage: resolveAvatarImage(item.user.avatarUrl),
+                    onBackgroundImageError:
+                        resolveAvatarImage(item.user.avatarUrl) != null
+                            ? (_, __) {}
+                            : null,
+                    child: resolveAvatarImage(item.user.avatarUrl) == null
                         ? Text(item.user.name.isNotEmpty ? item.user.name[0].toUpperCase() : '?')
                         : null,
                   ),
@@ -662,11 +664,12 @@ class _FamilyLeaderboardScreenState extends State<FamilyLeaderboardScreen> {
             // Profil Avatarı
             CircleAvatar(
               radius: 20,
-              backgroundImage: score.user.avatarUrl.isNotEmpty
-                  ? NetworkImage(score.user.avatarUrl)
-                  : null,
-              onBackgroundImageError: score.user.avatarUrl.isNotEmpty ? (_, __) {} : null,
-              child: score.user.avatarUrl.isEmpty
+              backgroundImage: resolveAvatarImage(score.user.avatarUrl),
+              onBackgroundImageError:
+                  resolveAvatarImage(score.user.avatarUrl) != null
+                      ? (_, __) {}
+                      : null,
+              child: resolveAvatarImage(score.user.avatarUrl) == null
                   ? Text(score.user.name.isNotEmpty ? score.user.name[0].toUpperCase() : '?')
                   : null,
             ),

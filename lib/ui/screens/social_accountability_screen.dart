@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/constants/app_colors.dart';
+import '../../core/utils/avatar_image_helper.dart';
 import '../../data/models/brushing_record.dart';
 import '../../data/models/social_user.dart';
 import '../../data/services/supabase_service.dart';
@@ -330,12 +331,12 @@ class _SocialAccountabilityScreenState
                       backgroundColor: isDark
                           ? AppColors.cardDark
                           : Colors.grey.shade200,
-                      backgroundImage: user.avatarUrl.isNotEmpty
-                          ? NetworkImage(user.avatarUrl)
-                          : null,
+                      backgroundImage: resolveAvatarImage(user.avatarUrl),
                       onBackgroundImageError:
-                          user.avatarUrl.isNotEmpty ? (_, __) {} : null,
-                      child: user.avatarUrl.isEmpty
+                          resolveAvatarImage(user.avatarUrl) != null
+                              ? (_, __) {}
+                              : null,
+                      child: resolveAvatarImage(user.avatarUrl) == null
                           ? Text(
                               user.name.isNotEmpty
                                   ? user.name[0].toUpperCase()

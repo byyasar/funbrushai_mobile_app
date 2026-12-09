@@ -1,6 +1,12 @@
+import 'dart:convert';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../constants/supabase_constants.dart';
+
+enum StorageMode {
+  supabase,
+  local,
+}
 
 class DeviceConfigService {
   static const String _keyDeviceId = 'device_id';
@@ -8,6 +14,9 @@ class DeviceConfigService {
   static const String _keyApiKey = 'custom_supabase_anon_key';
   static const String _keyKvkkConsent = 'kvkk_consent_given';
   static const String _keyKvkkConsentDate = 'kvkk_consent_date';
+  static const String _keyStorageMode = 'storage_mode_v1';
+  static const String _keyLastSyncTime = 'last_supabase_sync_v1';
+  static const String _keyRegisteredDevices = 'registered_devices_v1';
 
   /// Varsayılan Cihaz ID değeri
   static String get defaultDeviceId => dotenv.env['DEVICE_ID'] ?? 'Cihaz1';
@@ -52,6 +61,12 @@ class DeviceConfigService {
     await prefs.setString(_keyDeviceId, deviceId.trim());
     await prefs.setString(_keyDbUrl, dbUrl.trim());
     await prefs.setString(_keyApiKey, apiKey.trim());
+  }
+
+  /// Yalnızca Cihaz ID'sini SharedPreferences'a kaydeder.
+  static Future<void> saveDeviceId(String deviceId) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_keyDeviceId, deviceId.trim());
   }
 
   /// Özel ayarları temizleyip .env varsayılanlarına döner.
@@ -180,5 +195,83 @@ class DeviceConfigService {
   /// KVKK onayı verilmiş mi kontrol eder (kolay erişim için)
   static Future<bool> hasKvkkConsent() async {
     return await getKvkkConsent();
+  }
+
+  /// Seçili veri depolama modunu döndürür (varsayılan: Supabase bulut).
+  static Future<StorageMode> getStorageMode() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_keyStorageMode);
+    if (raw == 'local') return StorageMode.local;
+    return StorageMode.supabase;
+  }
+
+  /// Veri depolama modunu kaydeder (`local` veya `supabase`).
+  static Future<void> setStorageMode(StorageMode mode) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      _keyStorageMode,
+      mode == StorageMode.local ? 'local' : 'supabase',
+    );
+  }
+
+  /// Yerel modun aktif olup olmadığını döndürür.
+  static Future<bool> isLocalMode() async {
+    return (await getStorageMode()) == StorageMode.local;
+  }
+
+  /// Son başarılı Supabase senkronizasyon zamanını döndürür.
+  static Future<DateTime?> getLastSyncTime() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_keyLastSyncTime);
+    if (raw == null || raw.isEmpty) return null;
+    return DateTime.tryParse(raw);
+  }
+
+  /// Son başarılı Supabase senkronizasyon zamanını kaydeder.
+  static Future<void> setLastSyncTime(DateTime time) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_keyLastSyncTime, time.toIso8601String());
+  }
+
+  /// Yerel olarak kayıtlı cihaz ID ve 8 haneli parola haritasını döndürür.
+  static Future<Map<String, String>> getRegisteredDevices() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_keyRegisteredDevices);
+    if (raw == null || raw.trim().isEmpty) return {};
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is Map) {
+        return decoded.map(
+          (key, value) => MapEntry(key.toString().trim(), value.toString().trim()),
+        );
+      }
+    } catch (_) {}
+    return {};
+  }
+
+  /// Yeni veya doğrulanmış cihaz ID ve 8 haneli parolasını yerel önbelleğe kaydeder.
+  static Future<void> saveRegisteredDevice(
+    String deviceId,
+    String password,
+  ) async {
+    final cleanId = deviceId.trim();
+    final cleanPass = password.trim();
+    if (cleanId.isEmpty || cleanPass.length != 8) return;
+    final devices = await getRegisteredDevices();
+    devices[cleanId] = cleanPass;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_keyRegisteredDevices, jsonEncode(devices));
+  }
+
+  /// Verilen cihaz ID'nin yerel önbellekte kayıtlı parolasını döndürür.
+  static Future<String?> getDevicePassword(String deviceId) async {
+    final devices = await getRegisteredDevices();
+    return devices[deviceId.trim()];
+  }
+
+  /// Verilen cihaz ID'nin yerel önbellekte kayıtlı olup olmadığını döndürür.
+  static Future<bool> hasRegisteredDevice(String deviceId) async {
+    final devices = await getRegisteredDevices();
+    return devices.containsKey(deviceId.trim());
   }
 }

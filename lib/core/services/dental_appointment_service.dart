@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../data/models/dental_appointment.dart';
 import '../../data/services/supabase_service.dart';
 import 'device_config_service.dart';
+import 'local_database_service.dart';
 
 class DentalAppointmentService {
   static final DentalAppointmentService _instance =
@@ -13,6 +14,7 @@ class DentalAppointmentService {
 
   static const String _storageKeyPrefix = 'dental_appointments_v1_';
   final SupabaseService _supabaseService = SupabaseService();
+  final LocalDatabaseService _localDb = LocalDatabaseService();
 
   Future<String> _getStorageKey() async {
     try {
@@ -56,15 +58,24 @@ class DentalAppointmentService {
     await prefs.setString(key, encoded);
   }
 
+  Future<List<DentalAppointment>> getLocalAppointments() =>
+      _getLocalAppointments();
+
+  Future<void> saveLocalAppointments(List<DentalAppointment> items) =>
+      _saveLocalAll(items);
+
   /// Önce Supabase'den randevuları çeker ve yerel önbelleği günceller.
-  /// Supabase'de henüz kayıt yoksa ve yerelde mevcut kayıt varsa buluta aktarır.
+  /// Local modda doğrudan yerel depodan okur.
   /// Çevrimdışı veya bağlantı hatası durumunda yerel önbelleğe düşer.
   Future<List<DentalAppointment>> getAppointments() async {
     final localItems = await _getLocalAppointments();
+    if (await DeviceConfigService.isLocalMode()) {
+      return localItems;
+    }
+
     try {
       final remoteItems = await _supabaseService.getDentalAppointments();
       if (remoteItems.isEmpty && localItems.isNotEmpty) {
-        // İlk geçiş: yereldeki mevcut randevuları Supabase'e senkronize et
         for (final item in localItems) {
           await _supabaseService.upsertDentalAppointment(item);
         }
@@ -96,11 +107,26 @@ class DentalAppointmentService {
     }
     await _saveLocalAll(all);
 
-    // 2. Supabase'e senkronize et
+    final deviceId = await DeviceConfigService.getDeviceId();
+    if (await DeviceConfigService.isLocalMode()) {
+      await _localDb.enqueueSyncOperation(
+        deviceId: deviceId,
+        type: LocalDatabaseService.opUpsertAppointment,
+        payload: appointment.toJson(),
+      );
+      return;
+    }
+
+    // 2. Supabase'e senkronize et; başarısız olursa kuyruğa al
     try {
       await _supabaseService.upsertDentalAppointment(appointment);
     } catch (e) {
-      debugPrint('Supabase upsertDentalAppointment error: $e');
+      debugPrint('Supabase upsertDentalAppointment queued offline: $e');
+      await _localDb.enqueueSyncOperation(
+        deviceId: deviceId,
+        type: LocalDatabaseService.opUpsertAppointment,
+        payload: appointment.toJson(),
+      );
     }
   }
 
@@ -110,11 +136,26 @@ class DentalAppointmentService {
     all.removeWhere((a) => a.id == id);
     await _saveLocalAll(all);
 
-    // 2. Supabase'den sil
+    final deviceId = await DeviceConfigService.getDeviceId();
+    if (await DeviceConfigService.isLocalMode()) {
+      await _localDb.enqueueSyncOperation(
+        deviceId: deviceId,
+        type: LocalDatabaseService.opDeleteAppointment,
+        payload: {'id': id},
+      );
+      return;
+    }
+
+    // 2. Supabase'den sil; başarısız olursa kuyruğa al
     try {
       await _supabaseService.deleteDentalAppointment(id);
     } catch (e) {
-      debugPrint('Supabase deleteDentalAppointment error: $e');
+      debugPrint('Supabase deleteDentalAppointment queued offline: $e');
+      await _localDb.enqueueSyncOperation(
+        deviceId: deviceId,
+        type: LocalDatabaseService.opDeleteAppointment,
+        payload: {'id': id},
+      );
     }
   }
 }
