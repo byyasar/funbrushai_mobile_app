@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../../core/constants/app_colors.dart';
+import '../../core/theme/app_button_styles.dart';
 import '../../core/utils/avatar_image_helper.dart';
 import '../../core/providers/mascot_provider.dart';
 import '../../core/services/brushing_report_pdf_service.dart';
@@ -16,6 +18,7 @@ import '../widgets/weekly_stars_table.dart';
 import '../widgets/app_banner.dart';
 import '../widgets/app_state_view.dart';
 import '../widgets/mascot/mascot_home_card.dart';
+import '../widgets/toothbrush_icon.dart';
 import '../widgets/user_role_badge.dart';
 import 'brushing_session_screen.dart';
 import 'mascot_wardrobe_screen.dart';
@@ -233,13 +236,7 @@ class _FriendHistoryScreenState extends State<FriendHistoryScreen> {
                   ),
                 );
               },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primary,
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
+              style: AppButtonStyles.primary(dialogContext),
               icon: const Icon(Icons.checkroom_rounded, size: 18),
               label: const Text('Gardıroba Git'),
             ),
@@ -356,25 +353,22 @@ class _FriendHistoryScreenState extends State<FriendHistoryScreen> {
 
   Widget _buildHeader() {
     final effectiveRole = _brushDetails?.role ?? widget.user.role;
+    final avatarImage = resolveAvatarImage(widget.user.avatarUrl);
     return Padding(
-      padding: const EdgeInsets.all(16.0),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
       child: Row(
         children: [
           CircleAvatar(
-            radius: 28,
-            backgroundImage: resolveAvatarImage(widget.user.avatarUrl),
-            onBackgroundImageError:
-                resolveAvatarImage(widget.user.avatarUrl) != null
-                    ? (_, __) {}
-                    : null,
-            child: resolveAvatarImage(widget.user.avatarUrl) == null
-                ? const Icon(Icons.person)
-                : null,
+            radius: 26,
+            backgroundImage: avatarImage,
+            onBackgroundImageError: avatarImage != null ? (_, __) {} : null,
+            child: avatarImage == null ? const Icon(Icons.person) : null,
           ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
                   widget.user.name,
@@ -382,7 +376,7 @@ class _FriendHistoryScreenState extends State<FriendHistoryScreen> {
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     fontWeight: FontWeight.bold,
-                    fontSize: 19,
+                    fontSize: 18,
                     color: AppColors.primary,
                   ),
                 ),
@@ -394,31 +388,147 @@ class _FriendHistoryScreenState extends State<FriendHistoryScreen> {
             ),
           ),
           const SizedBox(width: 8),
-          ElevatedButton.icon(
-            onPressed: _openBrushingSession,
-            icon: const Icon(Icons.play_arrow_rounded, size: 18),
-            label: const Text(
-              'Fırçalama\nBaşlat',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 11.5,
-                fontWeight: FontWeight.bold,
-                height: 1.15,
-              ),
-            ),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primary,
-              foregroundColor: Colors.white,
-              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
-              minimumSize: Size.zero,
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
-              ),
-              elevation: 2,
-            ),
+          _buildStartBrushingButton(),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildStartBrushingButton() {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final borderRadius = BorderRadius.circular(16);
+
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: borderRadius,
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: isDark
+              ? const [
+                  Color(0xFF1E6BF1),
+                  AppColors.primary,
+                  Color(0xFF00ACC1),
+                ]
+              : const [
+                  AppColors.primary,
+                  Color(0xFF1AA3FF),
+                  AppColors.tealLight,
+                ],
+          stops: const [0.0, 0.55, 1.0],
+        ),
+        border: Border.all(
+          color: Colors.white.withValues(alpha: isDark ? 0.20 : 0.32),
+          width: 1,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.primary.withValues(alpha: isDark ? 0.38 : 0.30),
+            blurRadius: 12,
+            spreadRadius: -2,
+            offset: const Offset(0, 5),
+          ),
+          BoxShadow(
+            color: AppColors.primaryLight.withValues(alpha: isDark ? 0.14 : 0.20),
+            blurRadius: 6,
+            offset: const Offset(0, 2),
           ),
         ],
+      ),
+      child: ClipRRect(
+        borderRadius: borderRadius,
+        child: Stack(
+          children: [
+            Positioned(
+              top: -16,
+              right: -10,
+              child: IgnorePointer(
+                child: Container(
+                  width: 52,
+                  height: 52,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Colors.white.withValues(alpha: 0.14),
+                  ),
+                ),
+              ),
+            ),
+            Material(
+              color: Colors.transparent,
+              child: InkWell(
+                borderRadius: borderRadius,
+                splashColor: Colors.white.withValues(alpha: 0.24),
+                highlightColor: Colors.white.withValues(alpha: 0.10),
+                onTap: () {
+                  HapticFeedback.lightImpact();
+                  _openBrushingSession();
+                },
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 8,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 30,
+                        height: 30,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: Colors.white.withValues(alpha: 0.22),
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.35),
+                            width: 1,
+                          ),
+                        ),
+                        child: const Center(
+                          child: ToothbrushIcon(
+                            size: 17,
+                            color: Colors.white,
+                            pasteColor: Color(0xFFB9F6CA),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      const Text(
+                        'Fırçalamayı\nBaşlat',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w800,
+                          color: Colors.white,
+                          letterSpacing: 0.1,
+                          height: 1.12,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Container(
+                        width: 24,
+                        height: 24,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: Colors.white,
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.14),
+                              blurRadius: 4,
+                              offset: const Offset(0, 1.5),
+                            ),
+                          ],
+                        ),
+                        child: const Icon(
+                          Icons.play_arrow_rounded,
+                          color: AppColors.primary,
+                          size: 16,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/constants/app_colors.dart';
+import '../../core/theme/app_button_styles.dart';
 
 class AppStateView extends StatelessWidget {
   final IconData icon;
@@ -136,27 +137,9 @@ class AppStateView extends StatelessWidget {
             const SizedBox(height: 16),
             ElevatedButton.icon(
               onPressed: onAction,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: accentColor,
-                foregroundColor: Colors.white,
-                minimumSize: const Size(0, 44),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 18,
-                  vertical: 10,
-                ),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                elevation: 0,
-              ),
+              style: AppButtonStyles.filled(context, color: accentColor),
               icon: Icon(actionIcon ?? Icons.refresh_rounded, size: 18),
-              label: Text(
-                actionLabel!,
-                style: const TextStyle(
-                  fontWeight: FontWeight.w600,
-                  fontSize: 13.5,
-                ),
-              ),
+              label: Text(actionLabel!),
             ),
           ],
         ],

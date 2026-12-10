@@ -6,6 +6,7 @@ import 'package:pdf/pdf.dart';
 import 'package:printing/printing.dart';
 import 'package:share_plus/share_plus.dart';
 import '../../core/constants/app_colors.dart';
+import '../../core/theme/app_button_styles.dart';
 import '../widgets/app_banner.dart';
 
 class PdfPreviewScreen extends StatefulWidget {
@@ -316,14 +317,9 @@ class _PdfPreviewScreenState extends State<PdfPreviewScreen> {
                         flex: 3,
                         child: ElevatedButton.icon(
                           onPressed: _isActionBusy ? null : _sharePdf,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.primary,
-                            foregroundColor: Colors.white,
-                            minimumSize: const Size(0, 46),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                            elevation: 0,
+                          style: AppButtonStyles.primary(
+                            context,
+                            size: AppButtonSize.large,
                           ),
                           icon: _isActionBusy
                               ? const SizedBox(
@@ -335,43 +331,21 @@ class _PdfPreviewScreenState extends State<PdfPreviewScreen> {
                                   ),
                                 )
                               : const Icon(Icons.share_rounded, size: 19),
-                          label: const Text(
-                            'PDF Paylaş',
-                            style: TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 14,
-                            ),
-                          ),
+                          label: const Text('PDF Paylaş'),
                         ),
                       ),
                       const SizedBox(width: 10),
                       Expanded(
                         flex: 2,
-                        child: OutlinedButton.icon(
+                        child: ElevatedButton.icon(
                           onPressed: _isActionBusy ? null : _printPdf,
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: isDark
-                                ? AppColors.primaryLight
-                                : AppColors.primary,
-                            side: BorderSide(
-                              color: isDark
-                                  ? AppColors.primaryLight
-                                  : AppColors.primary,
-                              width: 1.5,
-                            ),
-                            minimumSize: const Size(0, 46),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14),
-                            ),
+                          style: AppButtonStyles.filled(
+                            context,
+                            color: AppColors.tealAccent,
+                            size: AppButtonSize.large,
                           ),
                           icon: const Icon(Icons.print_rounded, size: 19),
-                          label: const Text(
-                            'Yazdır',
-                            style: TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 14,
-                            ),
-                          ),
+                          label: const Text('Yazdır'),
                         ),
                       ),
                     ],
@@ -382,23 +356,15 @@ class _PdfPreviewScreenState extends State<PdfPreviewScreen> {
                       width: double.infinity,
                       child: TextButton.icon(
                         onPressed: _isActionBusy ? null : _sharePlainText,
-                        style: TextButton.styleFrom(
-                          foregroundColor: isDark
+                        style: AppButtonStyles.text(
+                          context,
+                          color: isDark
                               ? AppColors.secondaryTextDark
                               : AppColors.secondaryTextLight,
-                          minimumSize: const Size(0, 38),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
+                          compact: true,
                         ),
                         icon: const Icon(Icons.text_snippet_outlined, size: 18),
-                        label: const Text(
-                          'Saatli Metin Özeti Olarak Paylaş',
-                          style: TextStyle(
-                            fontWeight: FontWeight.w600,
-                            fontSize: 13,
-                          ),
-                        ),
+                        label: const Text('Saatli Metin Özeti Olarak Paylaş'),
                       ),
                     ),
                   ],

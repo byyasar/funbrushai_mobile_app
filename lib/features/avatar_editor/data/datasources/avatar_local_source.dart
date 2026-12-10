@@ -631,6 +631,52 @@ class AvatarLocalSource {
           ),
         ];
 
+      case AvatarCategory.jersey:
+        return const [
+          AvatarLayerItem(
+            id: 'jersey_none',
+            label: 'Forma Yok',
+            category: AvatarCategory.jersey,
+            assetPath: 'vector://jersey/none',
+            zIndex: 16,
+          ),
+          AvatarLayerItem(
+            id: 'jersey_stripes_classic',
+            label: 'Çubuklu',
+            category: AvatarCategory.jersey,
+            assetPath: 'vector://jersey/stripes_classic',
+            zIndex: 16,
+          ),
+          AvatarLayerItem(
+            id: 'jersey_stripes_thin',
+            label: 'İnce Çubuklu',
+            category: AvatarCategory.jersey,
+            assetPath: 'vector://jersey/stripes_thin',
+            zIndex: 16,
+          ),
+          AvatarLayerItem(
+            id: 'jersey_halves',
+            label: 'Parçalı',
+            category: AvatarCategory.jersey,
+            assetPath: 'vector://jersey/halves',
+            zIndex: 16,
+          ),
+          AvatarLayerItem(
+            id: 'jersey_center_band',
+            label: 'Orta Şeritli',
+            category: AvatarCategory.jersey,
+            assetPath: 'vector://jersey/center_band',
+            zIndex: 16,
+          ),
+          AvatarLayerItem(
+            id: 'jersey_double_stripe',
+            label: 'Çift Şeritli',
+            category: AvatarCategory.jersey,
+            assetPath: 'vector://jersey/double_stripe',
+            zIndex: 16,
+          ),
+        ];
+
       case AvatarCategory.accessory:
         return const [
           AvatarLayerItem(

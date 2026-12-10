@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import '../../core/constants/app_colors.dart';
+import '../../core/theme/app_button_styles.dart';
 import 'home_screen.dart';
 
 class BrushAssociationScreen extends StatefulWidget {
@@ -62,10 +62,10 @@ class _BrushAssociationScreenState extends State<BrushAssociationScreen> {
               const SizedBox(height: 40),
               ElevatedButton(
                 onPressed: _saveAndContinue,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primary,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 16),
+                style: AppButtonStyles.primary(
+                  context,
+                  size: AppButtonSize.large,
+                  fullWidth: true,
                 ),
                 child: const Text('Start Journaling'),
               ),

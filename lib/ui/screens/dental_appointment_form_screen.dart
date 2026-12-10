@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../core/constants/app_colors.dart';
+import '../../core/theme/app_button_styles.dart';
 import '../../core/services/dental_appointment_service.dart';
 import '../../core/services/device_calendar_service.dart';
 import '../../data/models/dental_appointment.dart';
@@ -517,9 +518,15 @@ class _DentalAppointmentFormScreenState
 
             // Kaydet Butonu
             SizedBox(
-              height: 54,
+              width: double.infinity,
+              height: 52,
               child: ElevatedButton.icon(
                 onPressed: _isSaving ? null : _save,
+                style: AppButtonStyles.primary(
+                  context,
+                  size: AppButtonSize.large,
+                  fullWidth: true,
+                ),
                 icon: _isSaving
                     ? const SizedBox(
                         width: 18,
@@ -530,8 +537,6 @@ class _DentalAppointmentFormScreenState
                     : const Icon(Icons.check_rounded),
                 label: Text(
                   _isEditing ? 'Değişiklikleri Kaydet' : 'Randevuyu Kaydet',
-                  style: const TextStyle(
-                      fontSize: 15, fontWeight: FontWeight.bold),
                 ),
               ),
             ),

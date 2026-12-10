@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/providers/mascot_provider.dart';
@@ -18,14 +19,21 @@ class MascotHomeCard extends StatelessWidget {
     this.brushId,
   });
 
-  void _showNameDialog(BuildContext context, MascotProvider provider, MascotModel mascot) {
+  void _showNameDialog(
+    BuildContext context,
+    MascotProvider provider,
+    MascotModel mascot,
+  ) {
     final controller = TextEditingController(text: mascot.customName);
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(userName != null && userName!.isNotEmpty
-            ? '$userName İçin Diş Dostuna İsim Ver'
-            : 'Diş Dostuna İsim Ver'),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text(
+          userName != null && userName!.isNotEmpty
+              ? '$userName İçin Diş Dostuna İsim Ver'
+              : 'Diş Dostuna İsim Ver',
+        ),
         content: TextField(
           controller: controller,
           decoration: const InputDecoration(
@@ -60,159 +68,125 @@ class MascotHomeCard extends StatelessWidget {
     Color statusColor;
     switch (mascot.mood) {
       case MascotMood.sparkling:
-        statusColor = Colors.amber;
+        statusColor = AppColors.amberAccent;
         break;
       case MascotMood.happy:
-        statusColor = const Color(0xFF4CAF50);
+        statusColor = AppColors.greenSuccess;
         break;
       case MascotMood.sleepy:
-        statusColor = Colors.orange;
+        statusColor = const Color(0xFFF59E0B);
         break;
       case MascotMood.dirtyMicrobes:
-        statusColor = Colors.redAccent;
+        statusColor = AppColors.redMissed;
         break;
     }
 
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Theme.of(context).cardTheme.color ?? (isDark ? Colors.grey.shade900 : Colors.white),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: isDark
+              ? [AppColors.cardDark, const Color(0xFF1D2F38)]
+              : [Colors.white, const Color(0xFFF6FAFF)],
+        ),
         borderRadius: BorderRadius.circular(24),
         border: Border.all(
           color: mascot.mood == MascotMood.dirtyMicrobes
-              ? Colors.redAccent.withOpacity(0.4)
-              : AppColors.primary.withOpacity(0.15),
-          width: 2,
+              ? AppColors.redMissed.withValues(alpha: 0.45)
+              : AppColors.primary.withValues(alpha: isDark ? 0.28 : 0.16),
+          width: 1.5,
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.06),
-            blurRadius: 16,
-            offset: const Offset(0, 4),
+            color: (mascot.mood == MascotMood.dirtyMicrobes
+                    ? AppColors.redMissed
+                    : AppColors.primary)
+                .withValues(alpha: isDark ? 0.16 : 0.08),
+            blurRadius: 18,
+            offset: const Offset(0, 6),
           ),
         ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Üst Başlık & İsim & Seviye
+          // Üst Başlık: İsim + Düzenle + Seviye Rozeti
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Row(
-                children: [
-                  Text(
-                    mascot.customName,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.edit, size: 16),
-                    visualDensity: VisualDensity.compact,
-                    onPressed: () => _showNameDialog(context, provider, mascot),
-                    tooltip: 'İsmi Değiştir',
-                  ),
-                ],
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                  color: AppColors.primary.withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(12),
-                ),
+              Expanded(
                 child: Row(
                   children: [
-                    const Icon(Icons.star, color: Colors.amber, size: 16),
+                    Flexible(
+                      child: Text(
+                        mascot.customName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w800,
+                          color:
+                              isDark ? AppColors.textDark : AppColors.textLight,
+                        ),
+                      ),
+                    ),
                     const SizedBox(width: 4),
-                    Text(
-                      'Sv. ${mascot.level}',
-                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: AppColors.primary),
+                    Material(
+                      color: AppColors.primary
+                          .withValues(alpha: isDark ? 0.20 : 0.10),
+                      borderRadius: BorderRadius.circular(8),
+                      child: InkWell(
+                        onTap: () => _showNameDialog(context, provider, mascot),
+                        borderRadius: BorderRadius.circular(8),
+                        child: const Padding(
+                          padding: EdgeInsets.all(5),
+                          child: Icon(
+                            Icons.edit_rounded,
+                            size: 14,
+                            color: AppColors.primary,
+                          ),
+                        ),
+                      ),
                     ),
                   ],
                 ),
               ),
-            ],
-          ),
-          const SizedBox(height: 10),
-
-          // Orta Bölüm: Karakter Görünümü + Durum Barları
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              // Sol: Zıplayan Sevimli Karakter
-              MascotView(
-                mascot: mascot,
-                size: 110,
-                onTap: () {
-                  // Karakter dokununca konuşsun veya gardıroba gitsin
-                  ScaffoldMessenger.of(context).hideCurrentSnackBar();
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text('${mascot.customName}: "${mascot.moodMessage}"'),
-                      duration: const Duration(seconds: 2),
+              const SizedBox(width: 8),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [Color(0xFFFFB300), Color(0xFFFF8F00)],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  borderRadius: BorderRadius.circular(12),
+                  boxShadow: [
+                    BoxShadow(
+                      color: const Color(0xFFFFB300).withValues(alpha: 0.30),
+                      blurRadius: 6,
+                      offset: const Offset(0, 2),
                     ),
-                  );
-                },
-              ),
-              const SizedBox(width: 14),
-
-              // Sağ: Tamagotchi İstatistikleri
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  ],
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    // Durum Mesajı Balonu
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: statusColor.withOpacity(0.12),
-                        borderRadius: BorderRadius.circular(8),
+                    const Icon(
+                      Icons.star_rounded,
+                      color: Colors.white,
+                      size: 15,
+                    ),
+                    const SizedBox(width: 3),
+                    Text(
+                      'Sv. ${mascot.level}',
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 12,
+                        color: Colors.white,
                       ),
-                      child: Text(
-                        mascot.moodMessage,
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: statusColor,
-                        ),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-
-                    // Mutluluk Barı
-                    _buildStatBar(
-                      context,
-                      label: 'Mutluluk',
-                      icon: '💖',
-                      value: mascot.happiness / 100.0,
-                      color: Colors.pinkAccent,
-                    ),
-                    const SizedBox(height: 6),
-
-                    // Hijyen / Temizlik Barı
-                    _buildStatBar(
-                      context,
-                      label: 'Temizlik',
-                      icon: '🧼',
-                      value: mascot.hygiene / 100.0,
-                      color: Colors.lightBlueAccent,
-                    ),
-                    const SizedBox(height: 6),
-
-                    // Günlük Fırçalama Serisi
-                    Row(
-                      children: [
-                        const Text('🔥', style: TextStyle(fontSize: 14)),
-                        const SizedBox(width: 4),
-                        Text(
-                          '${mascot.streakDays} Gün Seri',
-                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
-                        ),
-                      ],
                     ),
                   ],
                 ),
@@ -221,28 +195,248 @@ class MascotHomeCard extends StatelessWidget {
           ),
           const SizedBox(height: 12),
 
-          // Alt Aksiyon Butonu (Gardırop)
-          SizedBox(
-            width: double.infinity,
-            child: ElevatedButton.icon(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primary,
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                padding: const EdgeInsets.symmetric(vertical: 10),
+          // Orta Bölüm: Sahneli Maskot + İstatistikler
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Container(
+                width: 114,
+                height: 114,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: RadialGradient(
+                    colors: [
+                      statusColor.withValues(alpha: isDark ? 0.22 : 0.14),
+                      statusColor.withValues(alpha: 0.02),
+                    ],
+                  ),
+                  border: Border.all(
+                    color: statusColor.withValues(alpha: isDark ? 0.25 : 0.16),
+                    width: 1.2,
+                  ),
+                ),
+                child: Center(
+                  child: MascotView(
+                    mascot: mascot,
+                    size: 100,
+                    onTap: () {
+                      ScaffoldMessenger.of(context).hideCurrentSnackBar();
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            '${mascot.customName}: "${mascot.moodMessage}"',
+                          ),
+                          duration: const Duration(seconds: 2),
+                        ),
+                      );
+                    },
+                  ),
+                ),
               ),
-              onPressed: () {
-                Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => MascotWardrobeScreen(
-                      brushId: brushId,
-                      userName: userName,
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 9,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: statusColor
+                            .withValues(alpha: isDark ? 0.18 : 0.11),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: statusColor.withValues(alpha: 0.25),
+                          width: 1,
+                        ),
+                      ),
+                      child: Text(
+                        mascot.moodMessage,
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: isDark
+                              ? Colors.white.withValues(alpha: 0.92)
+                              : statusColor,
+                          height: 1.25,
+                        ),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    const SizedBox(height: 9),
+                    _buildStatBar(
+                      context,
+                      label: 'Mutluluk',
+                      icon: '💖',
+                      value: mascot.happiness / 100.0,
+                      color: const Color(0xFFEC4899),
+                    ),
+                    const SizedBox(height: 7),
+                    _buildStatBar(
+                      context,
+                      label: 'Temizlik',
+                      icon: '🧼',
+                      value: mascot.hygiene / 100.0,
+                      color: AppColors.primaryLight,
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      children: [
+                        _buildMiniChip(
+                          emoji: '🔥',
+                          label: '${mascot.streakDays} Gün Seri',
+                          color: const Color(0xFFF97316),
+                          isDark: isDark,
+                        ),
+                        _buildMiniChip(
+                          emoji: '⚡',
+                          label: '${mascot.xpInCurrentLevel}/200 XP',
+                          color: AppColors.primary,
+                          isDark: isDark,
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+
+          // Alt Aksiyon Butonu (Gardırop — Fırçalamayı Başlat ile aynı tema)
+          Container(
+            width: double.infinity,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(14),
+              gradient: LinearGradient(
+                colors: isDark
+                    ? const [Color(0xFF1E6BF1), AppColors.primary, Color(0xFF00ACC1)]
+                    : const [AppColors.primary, Color(0xFF1AA3FF), AppColors.tealLight],
+                stops: const [0.0, 0.55, 1.0],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              border: Border.all(
+                color: Colors.white.withValues(alpha: isDark ? 0.20 : 0.32),
+                width: 1,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: AppColors.primary.withValues(alpha: isDark ? 0.38 : 0.30),
+                  blurRadius: 12,
+                  spreadRadius: -2,
+                  offset: const Offset(0, 5),
+                ),
+                BoxShadow(
+                  color: AppColors.primaryLight.withValues(alpha: isDark ? 0.14 : 0.20),
+                  blurRadius: 6,
+                  offset: const Offset(0, 2),
+                ),
+              ],
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(14),
+              child: Stack(
+                children: [
+                  Positioned(
+                    top: -18,
+                    right: -12,
+                    child: IgnorePointer(
+                      child: Container(
+                        width: 52,
+                        height: 52,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: Colors.white.withValues(alpha: 0.14),
+                        ),
+                      ),
                     ),
                   ),
-                );
-              },
-              icon: const Icon(Icons.checkroom, size: 20),
-              label: const Text('Gardırop & Aksesuarlar', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
+                  Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(14),
+                      splashColor: Colors.white.withValues(alpha: 0.24),
+                      highlightColor: Colors.white.withValues(alpha: 0.10),
+                      onTap: () {
+                        HapticFeedback.lightImpact();
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => MascotWardrobeScreen(
+                              brushId: brushId,
+                              userName: userName,
+                            ),
+                          ),
+                        );
+                      },
+                      child: const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 12, horizontal: 14),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              Icons.checkroom_rounded,
+                              size: 19,
+                              color: Colors.white,
+                            ),
+                            SizedBox(width: 8),
+                            Text(
+                              'Gardırop & Aksesuarlar',
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w800,
+                                color: Colors.white,
+                                letterSpacing: 0.15,
+                              ),
+                            ),
+                            SizedBox(width: 6),
+                            Icon(
+                              Icons.arrow_forward_ios_rounded,
+                              size: 13,
+                              color: Colors.white,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMiniChip({
+    required String emoji,
+    required String label,
+    required Color color,
+    required bool isDark,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: isDark ? 0.20 : 0.10),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(emoji, style: const TextStyle(fontSize: 11)),
+          const SizedBox(width: 3),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              color: isDark ? Colors.white.withValues(alpha: 0.9) : color,
             ),
           ),
         ],
@@ -257,6 +451,7 @@ class MascotHomeCard extends StatelessWidget {
     required double value,
     required Color color,
   }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -267,22 +462,35 @@ class MascotHomeCard extends StatelessWidget {
               children: [
                 Text(icon, style: const TextStyle(fontSize: 11)),
                 const SizedBox(width: 4),
-                Text(label, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w500)),
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: isDark
+                        ? AppColors.secondaryTextDark
+                        : AppColors.secondaryTextLight,
+                  ),
+                ),
               ],
             ),
             Text(
               '%${(value * 100).toInt()}',
-              style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: color),
+              style: TextStyle(
+                fontSize: 10.5,
+                fontWeight: FontWeight.w800,
+                color: color,
+              ),
             ),
           ],
         ),
-        const SizedBox(height: 2),
+        const SizedBox(height: 3),
         ClipRRect(
           borderRadius: BorderRadius.circular(6),
           child: LinearProgressIndicator(
             value: value.clamp(0.0, 1.0),
-            minHeight: 5,
-            backgroundColor: color.withOpacity(0.15),
+            minHeight: 6,
+            backgroundColor: color.withValues(alpha: isDark ? 0.22 : 0.14),
             valueColor: AlwaysStoppedAnimation<Color>(color),
           ),
         ),

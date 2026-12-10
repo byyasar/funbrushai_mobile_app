@@ -26,15 +26,13 @@ class AvatarEditorNotifier extends ChangeNotifier {
 
   Future<void> loadInitial({String? brushId}) async {
     final saved = await _repository.loadSavedConfig(brushId: brushId);
-    if (saved != null) {
-      _state = _state.copyWith(
-        config: saved,
-        undoStack: const [],
-        redoStack: const [],
-        clearError: true,
-      );
-      notifyListeners();
-    }
+    _state = _state.copyWith(
+      config: saved ?? const AvatarConfig(),
+      undoStack: const [],
+      redoStack: const [],
+      clearError: true,
+    );
+    notifyListeners();
   }
 
   List<AvatarLayerItem> get activeItems =>
@@ -50,6 +48,8 @@ class AvatarEditorNotifier extends ChangeNotifier {
         return AvatarPalettes.eyeColors;
       case AvatarCategory.clothing:
         return AvatarPalettes.clothingColors;
+      case AvatarCategory.jersey:
+        return const [];
       case AvatarCategory.accessory:
         return AvatarPalettes.accessoryColors;
       case AvatarCategory.background:
@@ -69,6 +69,8 @@ class AvatarEditorNotifier extends ChangeNotifier {
         return _state.config.eyeColor;
       case AvatarCategory.clothing:
         return _state.config.clothingColor;
+      case AvatarCategory.jersey:
+        return _state.config.jerseyPrimaryColor;
       case AvatarCategory.accessory:
         return _state.config.accessoryColor;
       case AvatarCategory.background:
@@ -91,6 +93,8 @@ class AvatarEditorNotifier extends ChangeNotifier {
         return c.mouthId;
       case AvatarCategory.clothing:
         return c.clothingId;
+      case AvatarCategory.jersey:
+        return c.jerseyId;
       case AvatarCategory.accessory:
         return c.accessoryId;
       case AvatarCategory.background:
@@ -135,7 +139,11 @@ class AvatarEditorNotifier extends ChangeNotifier {
         _pushConfig(c.copyWith(mouthId: item.id));
         break;
       case AvatarCategory.clothing:
-        _pushConfig(c.copyWith(clothingId: item.id));
+        // Kıyafet seçildiğinde forma otomatik kapanır ki seçilen kıyafet görünsün
+        _pushConfig(c.copyWith(clothingId: item.id, jerseyId: 'jersey_none'));
+        break;
+      case AvatarCategory.jersey:
+        _pushConfig(c.copyWith(jerseyId: item.id));
         break;
       case AvatarCategory.accessory:
         _pushConfig(c.copyWith(accessoryId: item.id));
@@ -159,7 +167,10 @@ class AvatarEditorNotifier extends ChangeNotifier {
         _pushConfig(c.copyWith(eyeColor: color));
         break;
       case AvatarCategory.clothing:
-        _pushConfig(c.copyWith(clothingColor: color));
+        _pushConfig(c.copyWith(clothingColor: color, jerseyId: 'jersey_none'));
+        break;
+      case AvatarCategory.jersey:
+        selectJerseyPrimaryColor(color);
         break;
       case AvatarCategory.accessory:
         _pushConfig(c.copyWith(accessoryColor: color));
@@ -170,6 +181,48 @@ class AvatarEditorNotifier extends ChangeNotifier {
       case AvatarCategory.mouth:
         break;
     }
+  }
+
+  void selectJerseyPrimaryColor(Color color) {
+    final c = _state.config;
+    _pushConfig(
+      c.copyWith(
+        jerseyId: c.hasJersey ? c.jerseyId : 'jersey_stripes_classic',
+        jerseyPrimaryColor: color,
+      ),
+    );
+  }
+
+  void selectJerseySecondaryColor(Color color) {
+    final c = _state.config;
+    _pushConfig(
+      c.copyWith(
+        jerseyId: c.hasJersey ? c.jerseyId : 'jersey_stripes_classic',
+        jerseySecondaryColor: color,
+      ),
+    );
+  }
+
+  void selectJerseyPreset(Color primary, Color secondary) {
+    final c = _state.config;
+    _pushConfig(
+      c.copyWith(
+        jerseyId: c.hasJersey ? c.jerseyId : 'jersey_stripes_classic',
+        jerseyPrimaryColor: primary,
+        jerseySecondaryColor: secondary,
+      ),
+    );
+  }
+
+  void swapJerseyColors() {
+    final c = _state.config;
+    _pushConfig(
+      c.copyWith(
+        jerseyId: c.hasJersey ? c.jerseyId : 'jersey_stripes_classic',
+        jerseyPrimaryColor: c.jerseySecondaryColor,
+        jerseySecondaryColor: c.jerseyPrimaryColor,
+      ),
+    );
   }
 
   void undo() {
@@ -224,6 +277,11 @@ class AvatarEditorNotifier extends ChangeNotifier {
       );
       final url = await _repository.uploadAndAssignAvatar(
         pngFile: file,
+        toothbrushId: toothbrushId,
+        fircaId: fircaId,
+      );
+      await _repository.saveConfigRemotely(
+        config: _state.config,
         toothbrushId: toothbrushId,
         fircaId: fircaId,
       );

@@ -5,13 +5,12 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'core/providers/theme_provider.dart';
 import 'core/providers/mascot_provider.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:intl/date_symbol_data_local.dart';
-import 'core/constants/supabase_constants.dart';
 import 'core/services/device_config_service.dart';
 import 'core/services/music_config_service.dart';
 import 'core/services/sync_service.dart';
 import 'core/theme/app_theme.dart';
+import 'data/services/supabase_service.dart';
 import 'ui/screens/home_screen.dart';
 
 import 'dart:io';
@@ -39,28 +38,17 @@ Future<void> main() async {
     debugPrint('initializeDateFormatting error: $e');
   }
 
-  // Load custom database connection if configured by the user
-  String dbUrl = '';
-  String apiKey = '';
-  try {
-    dbUrl = await DeviceConfigService.getDbUrl();
-    apiKey = await DeviceConfigService.getApiKey();
-  } catch (e) {
-    debugPrint('DeviceConfigService error: $e');
-  }
-
-  // Check KVKK consent before initializing Supabase
-  // If consent is not given, we still initialize Supabase but write operations will be blocked
-  final hasKvkkConsent = await DeviceConfigService.hasKvkkConsent();
-  debugPrint('KVKK Consent status: $hasKvkkConsent');
-
-  try {
-    await Supabase.initialize(
-      url: dbUrl.isNotEmpty ? dbUrl : SupabaseConstants.url,
-      anonKey: apiKey.isNotEmpty ? apiKey : SupabaseConstants.anonKey,
-    );
-  } catch (e) {
-    debugPrint('Supabase initialize error: $e');
+  // Sadece Supabase modu seçiliyse açılışta Supabase'i başlat.
+  // Tamamen çevrimdışı (local) modda sıfır ağ çağrısı ile açılır;
+  // kullanıcı sonradan Supabase'e geçerse lazy olarak başlatılır.
+  final storageMode = await DeviceConfigService.getStorageMode();
+  final hasSelectedMode = await DeviceConfigService.hasSelectedStorageMode();
+  if (hasSelectedMode && storageMode == StorageMode.supabase) {
+    try {
+      await SupabaseService().ensureInitialized();
+    } catch (e) {
+      debugPrint('Supabase initialize error: $e');
+    }
   }
 
   try {
@@ -111,7 +99,7 @@ class _FunBrushAiAppState extends State<FunBrushAiApp>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) {
+    if (state == AppLifecycleState.resumed && !SyncService().isLocalMode) {
       SyncService().tryAutoSyncPending();
     }
   }

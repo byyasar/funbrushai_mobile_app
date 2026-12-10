@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../constants/app_colors.dart';
+import 'app_button_styles.dart';
 
 class AppTheme {
   static ThemeData get lightTheme {
@@ -52,29 +53,95 @@ class AppTheme {
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.primary,
+          backgroundColor: Colors.transparent,
           foregroundColor: Colors.white,
-          elevation: 3,
-          shadowColor: AppColors.primary.withValues(alpha: 0.3),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          padding: const EdgeInsets.symmetric(vertical: 15, horizontal: 22),
-          textStyle: GoogleFonts.poppins(fontWeight: FontWeight.w600),
+          disabledBackgroundColor: Colors.transparent,
+          disabledForegroundColor:
+              AppColors.secondaryTextLight.withValues(alpha: 0.72),
+          overlayColor: Colors.white.withValues(alpha: 0.20),
+          elevation: 0,
+          shadowColor: Colors.transparent,
+          surfaceTintColor: Colors.transparent,
+          minimumSize: const Size(0, 44),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 18),
+          textStyle: GoogleFonts.poppins(
+            fontSize: 13.5,
+            fontWeight: FontWeight.w800,
+            letterSpacing: 0.15,
+          ),
+        ).copyWith(
+          backgroundBuilder: AppButtonStyles.gradientBackgroundBuilder(
+            baseColor: AppColors.primary,
+            radius: 14,
+          ),
+        ),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          backgroundColor: Colors.transparent,
+          foregroundColor: Colors.white,
+          disabledBackgroundColor: Colors.transparent,
+          disabledForegroundColor:
+              AppColors.secondaryTextLight.withValues(alpha: 0.72),
+          overlayColor: Colors.white.withValues(alpha: 0.20),
+          elevation: 0,
+          minimumSize: const Size(0, 44),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 18),
+          textStyle: GoogleFonts.poppins(
+            fontSize: 13.5,
+            fontWeight: FontWeight.w800,
+            letterSpacing: 0.15,
+          ),
+        ).copyWith(
+          backgroundBuilder: AppButtonStyles.gradientBackgroundBuilder(
+            baseColor: AppColors.primary,
+            radius: 14,
+          ),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
+          backgroundColor: Colors.transparent,
           foregroundColor: AppColors.primary,
-          side: const BorderSide(color: AppColors.primary, width: 1.2),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 20),
-          textStyle: GoogleFonts.poppins(fontWeight: FontWeight.w600),
+          disabledForegroundColor:
+              AppColors.secondaryTextLight.withValues(alpha: 0.72),
+          side: BorderSide.none,
+          minimumSize: const Size(0, 44),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 16),
+          textStyle: GoogleFonts.poppins(
+            fontSize: 13.5,
+            fontWeight: FontWeight.w800,
+            letterSpacing: 0.15,
+          ),
+        ).copyWith(
+          backgroundBuilder: AppButtonStyles.outlinedGlassBackgroundBuilder(
+            accentColor: AppColors.primary,
+            radius: 14,
+          ),
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: AppColors.primary,
+          disabledForegroundColor:
+              AppColors.secondaryTextLight.withValues(alpha: 0.72),
+          minimumSize: const Size(0, 40),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 14),
+          textStyle: GoogleFonts.poppins(
+            fontSize: 13.5,
+            fontWeight: FontWeight.w700,
+          ),
         ),
       ),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
         backgroundColor: AppColors.primary,
         foregroundColor: Colors.white,
-        elevation: 6,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        elevation: 4,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
@@ -191,29 +258,91 @@ class AppTheme {
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.primary,
+          backgroundColor: Colors.transparent,
           foregroundColor: Colors.white,
-          elevation: 4,
-          shadowColor: AppColors.primary.withValues(alpha: 0.35),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          padding: const EdgeInsets.symmetric(vertical: 15, horizontal: 22),
-          textStyle: GoogleFonts.poppins(fontWeight: FontWeight.w600),
+          disabledBackgroundColor: Colors.transparent,
+          disabledForegroundColor: Colors.white.withValues(alpha: 0.38),
+          overlayColor: Colors.white.withValues(alpha: 0.20),
+          elevation: 0,
+          shadowColor: Colors.transparent,
+          surfaceTintColor: Colors.transparent,
+          minimumSize: const Size(0, 44),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 18),
+          textStyle: GoogleFonts.poppins(
+            fontSize: 13.5,
+            fontWeight: FontWeight.w800,
+            letterSpacing: 0.15,
+          ),
+        ).copyWith(
+          backgroundBuilder: AppButtonStyles.gradientBackgroundBuilder(
+            baseColor: AppColors.primary,
+            radius: 14,
+          ),
+        ),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          backgroundColor: Colors.transparent,
+          foregroundColor: Colors.white,
+          disabledBackgroundColor: Colors.transparent,
+          disabledForegroundColor: Colors.white.withValues(alpha: 0.38),
+          overlayColor: Colors.white.withValues(alpha: 0.20),
+          elevation: 0,
+          minimumSize: const Size(0, 44),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 18),
+          textStyle: GoogleFonts.poppins(
+            fontSize: 13.5,
+            fontWeight: FontWeight.w800,
+            letterSpacing: 0.15,
+          ),
+        ).copyWith(
+          backgroundBuilder: AppButtonStyles.gradientBackgroundBuilder(
+            baseColor: AppColors.primary,
+            radius: 14,
+          ),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
+          backgroundColor: Colors.transparent,
           foregroundColor: AppColors.primaryLight,
-          side: const BorderSide(color: AppColors.primaryLight, width: 1.2),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 20),
-          textStyle: GoogleFonts.poppins(fontWeight: FontWeight.w600),
+          disabledForegroundColor: Colors.white.withValues(alpha: 0.38),
+          side: BorderSide.none,
+          minimumSize: const Size(0, 44),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 16),
+          textStyle: GoogleFonts.poppins(
+            fontSize: 13.5,
+            fontWeight: FontWeight.w800,
+            letterSpacing: 0.15,
+          ),
+        ).copyWith(
+          backgroundBuilder: AppButtonStyles.outlinedGlassBackgroundBuilder(
+            accentColor: AppColors.primaryLight,
+            radius: 14,
+          ),
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: AppColors.primaryLight,
+          disabledForegroundColor: Colors.white.withValues(alpha: 0.38),
+          minimumSize: const Size(0, 40),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 14),
+          textStyle: GoogleFonts.poppins(
+            fontSize: 13.5,
+            fontWeight: FontWeight.w700,
+          ),
         ),
       ),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
         backgroundColor: AppColors.primary,
         foregroundColor: Colors.white,
-        elevation: 6,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        elevation: 4,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,

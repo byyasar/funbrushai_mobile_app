@@ -4,6 +4,8 @@ import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:cross_file/cross_file.dart';
 import '../../core/constants/app_colors.dart';
+import '../../core/theme/app_button_styles.dart';
+import '../../core/services/device_config_service.dart';
 import '../../core/services/tts_save_service.dart';
 import '../../data/models/toothbrush.dart';
 import '../../data/services/supabase_service.dart';
@@ -21,8 +23,11 @@ class ToothbrushCardScreen extends StatefulWidget {
 
 class _ToothbrushCardScreenState extends State<ToothbrushCardScreen> {
   bool _isLoading = true;
+  bool _isUpdatingCount = false;
   String? _errorMessage;
   List<Toothbrush> _toothbrushes = [];
+  List<Toothbrush> _allToothbrushes = [];
+  int _brushCount = DeviceConfigService.defaultBrushCount;
   final FlutterTts _flutterTts = FlutterTts();
   String? _speakingBrushId;
 
@@ -66,11 +71,20 @@ class _ToothbrushCardScreenState extends State<ToothbrushCardScreen> {
       });
     }
     try {
+      final deviceId = await DeviceConfigService.getDeviceId();
       final toothbrushes = await SupabaseService().getAllToothbrushes();
+      final savedCount = await DeviceConfigService.getBrushCount(deviceId);
       final activeToothbrushes = toothbrushes.where((b) => b.isActive).toList();
       if (mounted) {
         setState(() {
+          _allToothbrushes = toothbrushes;
           _toothbrushes = activeToothbrushes;
+          _brushCount = toothbrushes.isNotEmpty
+              ? toothbrushes.length.clamp(
+                  DeviceConfigService.minBrushCount,
+                  DeviceConfigService.maxBrushCount,
+                )
+              : savedCount;
           _isLoading = false;
           _errorMessage = null;
         });
@@ -85,6 +99,224 @@ class _ToothbrushCardScreenState extends State<ToothbrushCardScreen> {
     }
   }
 
+  Future<void> _handleBrushCountChange(int targetCount) async {
+    if (_isUpdatingCount) return;
+    final clamped = targetCount.clamp(
+      DeviceConfigService.minBrushCount,
+      DeviceConfigService.maxBrushCount,
+    );
+    if (clamped == _brushCount) return;
+
+    if (clamped < _brushCount) {
+      final toDelete = _allToothbrushes.where((b) {
+        final num = int.tryParse(b.fircaId.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0;
+        return num > clamped;
+      }).toList();
+
+      final namesText = toDelete.isNotEmpty
+          ? toDelete
+              .map((b) =>
+                  '• ${b.fircaId}${b.userName.isNotEmpty ? ' (${b.userName})' : ''}')
+              .join('\n')
+          : '• Firca${clamped + 1}${_brushCount > clamped + 1 ? ' – Firca$_brushCount' : ''}';
+
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          title: const Row(
+            children: [
+              Icon(Icons.warning_amber_rounded, color: AppColors.redMissed),
+              SizedBox(width: 8),
+              Expanded(child: Text('Fırça Sayısını Azalt')),
+            ],
+          ),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Fırça sayısını $_brushCount → $clamped olarak azaltmak üzeresiniz. Aşağıdaki fırçalar, profilleri, avatarları ve tüm fırçalama geçmişleri kalıcı olarak silinecektir:',
+                  style: const TextStyle(fontSize: 13, height: 1.4),
+                ),
+                const SizedBox(height: 10),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: AppColors.redMissed.withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color: AppColors.redMissed.withValues(alpha: 0.35),
+                    ),
+                  ),
+                  child: Text(
+                    namesText,
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.redMissed,
+                      height: 1.45,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                const Text(
+                  'Bu işlem geri alınamaz. Devam etmek istiyor musunuz?',
+                  style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: const Text('Vazgeç'),
+            ),
+            ElevatedButton(
+              onPressed: () => Navigator.of(ctx).pop(true),
+              style: AppButtonStyles.destructive(ctx),
+              child: const Text('Kalıcı Olarak Sil'),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true) return;
+    }
+
+    setState(() => _isUpdatingCount = true);
+    try {
+      final deviceId = await DeviceConfigService.getDeviceId();
+      await SupabaseService().updateDeviceBrushCount(
+        deviceId: deviceId,
+        newCount: clamped,
+      );
+      await _loadData();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Fırça sayısı $clamped olarak güncellendi.'),
+            backgroundColor: AppColors.greenSuccess,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Fırça sayısı güncellenemedi: ${e.toString().replaceFirst('Exception: ', '')}',
+            ),
+            backgroundColor: AppColors.redMissed,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isUpdatingCount = false);
+      }
+    }
+  }
+
+  Widget _buildBrushCountBar(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(
+        color: Theme.of(context).cardColor,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: AppColors.primary.withValues(alpha: 0.25),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: isDark ? 0.18 : 0.04),
+            blurRadius: 8,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          const Icon(
+            Icons.cleaning_services_rounded,
+            color: AppColors.primary,
+            size: 20,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Fırça Sayısı',
+                  style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold),
+                ),
+                Text(
+                  '1 – 12 arası fırça tanımlayabilirsiniz',
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: isDark
+                        ? AppColors.secondaryTextDark
+                        : AppColors.secondaryTextLight,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (_isUpdatingCount)
+            const SizedBox(
+              width: 22,
+              height: 22,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          else
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                IconButton(
+                  onPressed: _brushCount > DeviceConfigService.minBrushCount
+                      ? () => _handleBrushCountChange(_brushCount - 1)
+                      : null,
+                  icon: const Icon(Icons.remove_circle_outline_rounded),
+                  color: AppColors.redMissed,
+                  tooltip: 'Fırça azalt',
+                  constraints:
+                      const BoxConstraints(minWidth: 34, minHeight: 34),
+                  padding: EdgeInsets.zero,
+                ),
+                Container(
+                  constraints: const BoxConstraints(minWidth: 34),
+                  alignment: Alignment.center,
+                  child: Text(
+                    '$_brushCount',
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.primary,
+                    ),
+                  ),
+                ),
+                IconButton(
+                  onPressed: _brushCount < DeviceConfigService.maxBrushCount
+                      ? () => _handleBrushCountChange(_brushCount + 1)
+                      : null,
+                  icon: const Icon(Icons.add_circle_outline_rounded),
+                  color: AppColors.primary,
+                  tooltip: 'Fırça artır',
+                  constraints:
+                      const BoxConstraints(minWidth: 34, minHeight: 34),
+                  padding: EdgeInsets.zero,
+                ),
+              ],
+            ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -93,6 +325,7 @@ class _ToothbrushCardScreenState extends State<ToothbrushCardScreen> {
         child: Column(
           children: [
             const AppBanner(title: 'Diş Fırçalarım', showBackButton: true),
+            if (!_isLoading) _buildBrushCountBar(context),
             Expanded(
               child: _isLoading
                   ? const Center(child: CircularProgressIndicator())
@@ -200,30 +433,13 @@ class _ToothbrushCardScreenState extends State<ToothbrushCardScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    ElevatedButton.icon(
+                    OutlinedButton.icon(
                       onPressed: () => _showEditNameDialog(toothbrush),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: isDark
-                            ? Theme.of(context).cardColor
-                            : Colors.white,
-                        foregroundColor: isDark
-                            ? AppColors.primaryLight
-                            : AppColors.primary,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(20),
-                          side: BorderSide(
-                            color: isDark
-                                ? AppColors.primaryLight
-                                : AppColors.primary,
-                          ),
-                        ),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 10,
-                        ),
-                        elevation: 0,
+                      style: AppButtonStyles.outlined(
+                        context,
+                        size: AppButtonSize.compact,
                       ),
-                      icon: const Icon(Icons.edit, size: 20),
+                      icon: const Icon(Icons.edit_rounded, size: 17),
                       label: const Text('Düzenle'),
                     ),
                     const SizedBox(height: 8),
@@ -285,24 +501,11 @@ class _ToothbrushCardScreenState extends State<ToothbrushCardScreen> {
                           }
                         }
                       },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: isDark
-                            ? AppColors.primaryDark
-                            : AppColors.primary,
-                        foregroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 10,
-                        ),
-                        elevation: 4,
-                        shadowColor:
-                            (isDark ? AppColors.primaryDark : AppColors.primary)
-                                .withValues(alpha: 0.3),
+                      style: AppButtonStyles.primary(
+                        context,
+                        size: AppButtonSize.compact,
                       ),
-                      icon: const Icon(Icons.restart_alt, size: 20),
+                      icon: const Icon(Icons.restart_alt_rounded, size: 17),
                       label: const Text('Sıfırla'),
                     ),
                   ],
@@ -354,21 +557,7 @@ class _ToothbrushCardScreenState extends State<ToothbrushCardScreen> {
                   onPressed: isSpeakingThis
                       ? null
                       : () => _speakWelcome(toothbrush),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: isSpeakingThis
-                        ? AppColors.primary.withValues(alpha: 0.6)
-                        : AppColors.primary,
-                    foregroundColor: Colors.white,
-                    minimumSize: const Size(0, 44),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 10,
-                    ),
-                    elevation: isSpeakingThis ? 0 : 2,
-                  ),
+                  style: AppButtonStyles.primary(context, fullWidth: true),
                   icon: isSpeakingThis
                       ? const SizedBox(
                           width: 18,
@@ -386,10 +575,6 @@ class _ToothbrushCardScreenState extends State<ToothbrushCardScreen> {
                     textAlign: TextAlign.center,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                    ),
                   ),
                 ),
               ),
@@ -401,29 +586,16 @@ class _ToothbrushCardScreenState extends State<ToothbrushCardScreen> {
                     Expanded(
                       child: ElevatedButton.icon(
                         onPressed: () => _saveWelcomeAsMp3(toothbrush),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.tealAccent,
-                          foregroundColor: Colors.white,
-                          minimumSize: const Size(0, 44),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 10,
-                          ),
-                          elevation: 2,
+                        style: AppButtonStyles.filled(
+                          context,
+                          color: AppColors.tealAccent,
                         ),
-                        icon: const Icon(Icons.download, size: 18),
+                        icon: const Icon(Icons.download_rounded, size: 18),
                         label: const Text(
                           'MP3 Kaydet',
                           textAlign: TextAlign.center,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                          ),
                         ),
                       ),
                     ),
@@ -431,31 +603,13 @@ class _ToothbrushCardScreenState extends State<ToothbrushCardScreen> {
                     Expanded(
                       child: OutlinedButton.icon(
                         onPressed: () => _shareWelcomeText(toothbrush.userName),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: AppColors.primary,
-                          side: const BorderSide(
-                            color: AppColors.primary,
-                            width: 2,
-                          ),
-                          minimumSize: const Size(0, 44),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 10,
-                          ),
-                        ),
-                        icon: const Icon(Icons.share, size: 18),
+                        style: AppButtonStyles.outlined(context),
+                        icon: const Icon(Icons.share_rounded, size: 18),
                         label: const Text(
                           'Paylaş',
                           textAlign: TextAlign.center,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                          ),
                         ),
                       ),
                     ),
@@ -527,29 +681,9 @@ class _ToothbrushCardScreenState extends State<ToothbrushCardScreen> {
                     Expanded(
                       child: OutlinedButton.icon(
                         onPressed: () => Navigator.of(dialogContext).pop(),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: AppColors.primary,
-                          side: const BorderSide(
-                            color: AppColors.primary,
-                            width: 1.5,
-                          ),
-                          minimumSize: const Size(0, 44),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 10,
-                          ),
-                        ),
-                        icon: const Icon(Icons.close, size: 18),
-                        label: const Text(
-                          'Kapat',
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
+                        style: AppButtonStyles.outlined(dialogContext),
+                        icon: const Icon(Icons.close_rounded, size: 18),
+                        label: const Text('Kapat'),
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -559,27 +693,9 @@ class _ToothbrushCardScreenState extends State<ToothbrushCardScreen> {
                           Navigator.of(dialogContext).pop();
                           _shareMp3File(filePath);
                         },
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.primary,
-                          foregroundColor: Colors.white,
-                          minimumSize: const Size(0, 44),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 10,
-                          ),
-                          elevation: 0,
-                        ),
-                        icon: const Icon(Icons.share, size: 18),
-                        label: const Text(
-                          'Paylaş',
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
+                        style: AppButtonStyles.primary(dialogContext),
+                        icon: const Icon(Icons.share_rounded, size: 18),
+                        label: const Text('Paylaş'),
                       ),
                     ),
                   ],

@@ -51,6 +51,7 @@ class LocalDatabaseService {
   static const String opUploadAvatar = 'upload_avatar';
   static const String opUpsertAppointment = 'upsert_appointment';
   static const String opDeleteAppointment = 'delete_appointment';
+  static const String opDeleteToothbrush = 'delete_toothbrush';
 
   String _sanitizeDevice(String deviceId) {
     final cleaned = deviceId.trim().replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '_');
@@ -430,9 +431,27 @@ class LocalDatabaseService {
             ? uri.path.split('.').last.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '')
             : 'png';
         final safeExt = (ext.isNotEmpty && ext.length <= 5) ? ext : 'png';
-        final targetPath = '${avatarsDir.path}/cached_$cleanBrush.$safeExt';
+        final fileName =
+            'cached_${cleanBrush}_${DateTime.now().millisecondsSinceEpoch}.$safeExt';
+        final targetPath = '${avatarsDir.path}/$fileName';
         final file = File(targetPath);
         await file.writeAsBytes(bytes, flush: true);
+
+        // Aynı fırçaya ait eski önbellek dosyalarını diskten temizle
+        try {
+          final prefixLegacy = 'cached_$cleanBrush.';
+          final prefixStamped = 'cached_${cleanBrush}_';
+          await for (final entity in avatarsDir.list()) {
+            if (entity is File && entity.path != targetPath) {
+              final name = entity.uri.pathSegments.last;
+              if (name.startsWith(prefixLegacy) ||
+                  name.startsWith(prefixStamped)) {
+                await entity.delete();
+              }
+            }
+          }
+        } catch (_) {}
+
         return targetPath;
       } finally {
         client.close(force: true);
@@ -533,5 +552,92 @@ class LocalDatabaseService {
   Future<int> getPendingCount(String deviceId) async {
     final queue = await getSyncQueue(deviceId);
     return queue.length;
+  }
+
+  /// Belirtilen fırçayı, ona ait tüm yerel fırçalama kayıtlarını ve yerel avatar dosyasını kalıcı olarak siler.
+  Future<void> deleteToothbrushAndRecords({
+    required String deviceId,
+    required String fircaId,
+  }) async {
+    final cleanDevice = deviceId.trim();
+    final cleanBrush = fircaId.trim();
+    if (cleanDevice.isEmpty || cleanBrush.isEmpty) return;
+
+    // 1. Fırçayı toothbrushes.json'dan sil ve varsa yerel avatar dosyasını kaldır
+    final brushes = await _readJsonList(cleanDevice, 'toothbrushes.json');
+    for (final row in brushes) {
+      if (row['firca_id']?.toString() == cleanBrush) {
+        final localAvatar = row['local_avatar_path']?.toString() ?? '';
+        final avatarVal = row['avatar']?.toString() ?? '';
+        for (final path in [localAvatar, avatarVal]) {
+          if (path.isNotEmpty &&
+              !path.startsWith('http://') &&
+              !path.startsWith('https://')) {
+            try {
+              final f = File(path);
+              if (await f.exists()) {
+                await f.delete();
+              }
+            } catch (_) {}
+          }
+        }
+      }
+    }
+    brushes.removeWhere((row) => row['firca_id']?.toString() == cleanBrush);
+    await _writeJsonList(cleanDevice, 'toothbrushes.json', brushes);
+
+    // 2. Bu fırçaya ait fırçalama kayıtlarını sil
+    final records = await _readJsonList(cleanDevice, 'brushing_records.json');
+    records.removeWhere((row) => row['firca_id']?.toString() == cleanBrush);
+    await _writeJsonList(cleanDevice, 'brushing_records.json', records);
+
+    // 3. Bekleyen kuyrukta bu fırçaya ait eski ekleme/güncelleme işlemlerini temizle
+    final queue = await getSyncQueue(cleanDevice);
+    queue.removeWhere(
+      (op) =>
+          op.type != opDeleteToothbrush &&
+          op.payload['firca_id']?.toString() == cleanBrush,
+    );
+    await _writeJsonList(
+      cleanDevice,
+      'sync_queue.json',
+      queue.map((e) => e.toJson()).toList(),
+    );
+  }
+
+  /// Kullanıcı Local modda varsayılan cihaz ID'sinde (örn. Cihaz1) veri biriktirip
+  /// buluta geçerken yeni bir Cihaz ID ile kayıt olursa yerel profilleri ve
+  /// fırçalama kayıtlarını hedef cihaza (hedef boşsa) kopyalar.
+  Future<void> copyDeviceDataIfTargetEmpty(
+    String fromDeviceId,
+    String toDeviceId,
+  ) async {
+    final fromClean = fromDeviceId.trim();
+    final toClean = toDeviceId.trim();
+    if (fromClean.isEmpty || toClean.isEmpty || fromClean == toClean) return;
+
+    final targetBrushes = await _readJsonList(toClean, 'toothbrushes.json');
+    final sourceBrushes = await _readJsonList(fromClean, 'toothbrushes.json');
+    if (targetBrushes.isEmpty && sourceBrushes.isEmpty == false) {
+      final copiedBrushes = sourceBrushes.map((row) {
+        final m = Map<String, dynamic>.from(row);
+        m['cihaz_id'] = toClean;
+        return m;
+      }).toList();
+      await _writeJsonList(toClean, 'toothbrushes.json', copiedBrushes);
+    }
+
+    final targetRecords = await _readJsonList(toClean, 'brushing_records.json');
+    final sourceRecords =
+        await _readJsonList(fromClean, 'brushing_records.json');
+    if (targetRecords.isEmpty && sourceRecords.isNotEmpty) {
+      final copiedRecords = sourceRecords.map((row) {
+        final m = Map<String, dynamic>.from(row);
+        m['cihaz_id'] = toClean;
+        m['synced'] = false;
+        return m;
+      }).toList();
+      await _writeJsonList(toClean, 'brushing_records.json', copiedRecords);
+    }
   }
 }

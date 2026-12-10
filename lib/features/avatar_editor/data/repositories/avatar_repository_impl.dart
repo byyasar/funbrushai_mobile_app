@@ -23,7 +23,14 @@ class AvatarRepositoryImpl implements AvatarRepository {
   }
 
   @override
-  Future<AvatarConfig?> loadSavedConfig({String? brushId}) {
+  Future<AvatarConfig?> loadSavedConfig({String? brushId}) async {
+    if (brushId != null && brushId.trim().isNotEmpty) {
+      final remote = await _remoteSource.loadConfig(brushId: brushId);
+      if (remote != null) {
+        await _localSource.saveConfig(remote, brushId: brushId);
+        return remote;
+      }
+    }
     return _localSource.loadConfig(brushId: brushId);
   }
 
@@ -32,6 +39,19 @@ class AvatarRepositoryImpl implements AvatarRepository {
     return _localSource.saveConfig(
       AvatarConfigModel.fromEntity(config),
       brushId: brushId,
+    );
+  }
+
+  @override
+  Future<void> saveConfigRemotely({
+    required AvatarConfig config,
+    required String toothbrushId,
+    required String fircaId,
+  }) {
+    return _remoteSource.saveConfig(
+      model: AvatarConfigModel.fromEntity(config),
+      toothbrushId: toothbrushId,
+      fircaId: fircaId,
     );
   }
 

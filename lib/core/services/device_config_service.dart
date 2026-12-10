@@ -15,9 +15,14 @@ class DeviceConfigService {
   static const String _keyKvkkConsent = 'kvkk_consent_given';
   static const String _keyKvkkConsentDate = 'kvkk_consent_date';
   static const String _keyStorageMode = 'storage_mode_v1';
+  static const String _keyStorageModeSelected = 'storage_mode_selected_v1';
   static const String _keyLastSyncTime = 'last_supabase_sync_v1';
   static const String _keyRegisteredDevices = 'registered_devices_v1';
   static const String _keyRegisteredDeviceEmails = 'registered_device_emails_v1';
+
+  static const int minBrushCount = 1;
+  static const int maxBrushCount = 12;
+  static const int defaultBrushCount = 5;
 
   /// Varsayılan Cihaz ID değeri
   static String get defaultDeviceId => dotenv.env['DEVICE_ID'] ?? 'Cihaz1';
@@ -82,6 +87,36 @@ class DeviceConfigService {
   static Future<bool> hasCustomConfig() async {
     final prefs = await SharedPreferences.getInstance();
     return prefs.containsKey(_keyDbUrl) || prefs.containsKey(_keyDeviceId);
+  }
+
+  static String _keyBrushCount(String deviceId) => 'brush_count_${deviceId.trim()}';
+
+  /// Belirtilen cihaz için kullanıcı tarafından seçilen fırça sayısını döndürür (varsayılan: 5).
+  static Future<int> getBrushCount(String deviceId) async {
+    final prefs = await SharedPreferences.getInstance();
+    final saved = prefs.getInt(_keyBrushCount(deviceId));
+    if (saved == null) return defaultBrushCount;
+    return saved.clamp(minBrushCount, maxBrushCount);
+  }
+
+  /// Belirtilen cihaz için fırça sayısını (1-12 aralığında) kaydeder.
+  static Future<void> setBrushCount(String deviceId, int count) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt(
+      _keyBrushCount(deviceId),
+      count.clamp(minBrushCount, maxBrushCount),
+    );
+  }
+
+  /// Kalıcı olarak silinen bir fırçaya ait yerel tercihleri temizler.
+  static Future<void> clearBrushPreferences(
+    String deviceId,
+    String fircaId,
+  ) async {
+    final prefs = await SharedPreferences.getInstance();
+    await setBrushActiveStatus(deviceId, fircaId, true);
+    await prefs.remove(_keyBrushRole(deviceId, fircaId));
+    await prefs.remove(_keyBrushShowMascot(deviceId, fircaId));
   }
 
   static String _keyInactiveBrushes(String deviceId) => 'inactive_brushes_${deviceId.trim()}';
@@ -206,13 +241,22 @@ class DeviceConfigService {
     return StorageMode.supabase;
   }
 
-  /// Veri depolama modunu kaydeder (`local` veya `supabase`).
+  /// Kullanıcının ilk açılışta (veya ayarlardan) depolama modu seçip seçmediğini döndürür.
+  static Future<bool> hasSelectedStorageMode() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (prefs.getBool(_keyStorageModeSelected) == true) return true;
+    // Daha önce mod kaydedilmişse (mevcut kurulumlar) seçilmiş kabul et
+    return prefs.containsKey(_keyStorageMode);
+  }
+
+  /// Veri depolama modunu kaydeder (`local` veya `supabase`) ve seçildi olarak işaretler.
   static Future<void> setStorageMode(StorageMode mode) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(
       _keyStorageMode,
       mode == StorageMode.local ? 'local' : 'supabase',
     );
+    await prefs.setBool(_keyStorageModeSelected, true);
   }
 
   /// Yerel modun aktif olup olmadığını döndürür.

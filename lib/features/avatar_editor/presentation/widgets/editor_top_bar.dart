@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../../../../core/constants/app_colors.dart';
 
 class EditorTopBar extends StatelessWidget {
@@ -34,129 +35,260 @@ class EditorTopBar extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Container(
-      padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
       decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: isDark
-              ? [AppColors.primaryDark, AppColors.primaryLightDark]
-              : [AppColors.primary, AppColors.primaryLight],
+              ? const [
+                  Color(0xFF0D3B8E),
+                  AppColors.primaryDark,
+                  Color(0xFF007A87),
+                ]
+              : const [
+                  AppColors.primary,
+                  Color(0xFF1AA3FF),
+                  AppColors.tealLight,
+                ],
+          stops: const [0.0, 0.58, 1.0],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
         borderRadius: const BorderRadius.only(
-          bottomLeft: Radius.circular(24),
-          bottomRight: Radius.circular(24),
+          bottomLeft: Radius.circular(26),
+          bottomRight: Radius.circular(26),
         ),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.primary.withValues(alpha: isDark ? 0.30 : 0.24),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
+          ),
+        ],
       ),
-      child: SafeArea(
-        bottom: false,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
+      child: ClipRRect(
+        borderRadius: const BorderRadius.only(
+          bottomLeft: Radius.circular(26),
+          bottomRight: Radius.circular(26),
+        ),
+        child: Stack(
           children: [
-            Row(
-              children: [
-                _topIconButton(
-                  icon: Icons.close_rounded,
-                  tooltip: 'Kapat',
-                  onPressed: isSaving ? null : onClose,
+            Positioned(
+              top: -36,
+              right: -24,
+              child: IgnorePointer(
+                child: Container(
+                  width: 130,
+                  height: 130,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Colors.white.withValues(alpha: 0.10),
+                  ),
                 ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
+              ),
+            ),
+            Positioned(
+              bottom: -24,
+              left: 36,
+              child: IgnorePointer(
+                child: Container(
+                  width: 84,
+                  height: 84,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Colors.white.withValues(alpha: 0.07),
+                  ),
+                ),
+              ),
+            ),
+            SafeArea(
+              bottom: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Row(
+                      children: [
+                        _topIconButton(
+                          icon: Icons.close_rounded,
+                          tooltip: 'Kapat',
+                          onPressed: isSaving
+                              ? null
+                              : () {
+                                  HapticFeedback.selectionClick();
+                                  onClose();
+                                },
                         ),
-                      ),
-                      if (subtitle != null && subtitle!.isNotEmpty)
-                        Text(
-                          subtitle!,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.85),
-                            fontSize: 12,
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                title,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: 0.2,
+                                ),
+                              ),
+                              if (subtitle != null && subtitle!.isNotEmpty) ...[
+                                const SizedBox(height: 2),
+                                Row(
+                                  children: [
+                                    Icon(
+                                      Icons.person_rounded,
+                                      size: 13,
+                                      color: Colors.white.withValues(alpha: 0.85),
+                                    ),
+                                    const SizedBox(width: 4),
+                                    Expanded(
+                                      child: Text(
+                                        subtitle!,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          color: Colors.white
+                                              .withValues(alpha: 0.88),
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w500,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ],
                           ),
                         ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 8),
-                ElevatedButton.icon(
-                  onPressed: isSaving ? null : onSave,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.white,
-                    foregroundColor: AppColors.primary,
-                    elevation: 0,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 10,
+                        const SizedBox(width: 8),
+                        _buildSaveButton(),
+                      ],
                     ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                  ),
-                  icon: isSaving
-                      ? const SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Icon(Icons.check_rounded, size: 18),
-                  label: Text(
-                    isSaving ? 'Kaydediliyor' : 'Kaydet',
-                    style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 13,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Row(
-                  children: [
-                    _actionChip(
-                      icon: Icons.undo_rounded,
-                      label: 'Geri',
-                      onTap: canUndo && !isSaving ? onUndo : null,
-                    ),
-                    const SizedBox(width: 6),
-                    _actionChip(
-                      icon: Icons.redo_rounded,
-                      label: 'İleri',
-                      onTap: canRedo && !isSaving ? onRedo : null,
-                    ),
-                  ],
-                ),
-                Row(
-                  children: [
-                    _actionChip(
-                      icon: Icons.casino_rounded,
-                      label: 'Rastgele',
-                      onTap: isSaving ? null : onRandomize,
-                    ),
-                    const SizedBox(width: 6),
-                    _actionChip(
-                      icon: Icons.restart_alt_rounded,
-                      label: 'Sıfırla',
-                      onTap: isSaving ? null : onReset,
+                    const SizedBox(height: 11),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Row(
+                          children: [
+                            _actionChip(
+                              icon: Icons.undo_rounded,
+                              label: 'Geri',
+                              onTap: canUndo && !isSaving
+                                  ? () {
+                                      HapticFeedback.selectionClick();
+                                      onUndo();
+                                    }
+                                  : null,
+                            ),
+                            const SizedBox(width: 6),
+                            _actionChip(
+                              icon: Icons.redo_rounded,
+                              label: 'İleri',
+                              onTap: canRedo && !isSaving
+                                  ? () {
+                                      HapticFeedback.selectionClick();
+                                      onRedo();
+                                    }
+                                  : null,
+                            ),
+                          ],
+                        ),
+                        Row(
+                          children: [
+                            _actionChip(
+                              icon: Icons.auto_awesome_rounded,
+                              label: 'Rastgele',
+                              highlighted: true,
+                              onTap: isSaving
+                                  ? null
+                                  : () {
+                                      HapticFeedback.lightImpact();
+                                      onRandomize();
+                                    },
+                            ),
+                            const SizedBox(width: 6),
+                            _actionChip(
+                              icon: Icons.restart_alt_rounded,
+                              label: 'Sıfırla',
+                              onTap: isSaving
+                                  ? null
+                                  : () {
+                                      HapticFeedback.selectionClick();
+                                      onReset();
+                                    },
+                            ),
+                          ],
+                        ),
+                      ],
                     ),
                   ],
                 ),
-              ],
+              ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSaveButton() {
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.14),
+            blurRadius: 8,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: isSaving
+              ? null
+              : () {
+                  HapticFeedback.mediumImpact();
+                  onSave();
+                },
+          borderRadius: BorderRadius.circular(14),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (isSaving)
+                  const SizedBox(
+                    width: 15,
+                    height: 15,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: AppColors.primary,
+                    ),
+                  )
+                else
+                  const Icon(
+                    Icons.check_circle_rounded,
+                    size: 17,
+                    color: AppColors.primary,
+                  ),
+                const SizedBox(width: 6),
+                Text(
+                  isSaving ? 'Kaydediliyor' : 'Kaydet',
+                  style: const TextStyle(
+                    color: AppColors.primary,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 13,
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );
@@ -169,16 +301,25 @@ class EditorTopBar extends StatelessWidget {
   }) {
     return Tooltip(
       message: tooltip,
-      child: Material(
-        color: Colors.white.withValues(alpha: 0.18),
-        borderRadius: BorderRadius.circular(12),
-        child: InkWell(
-          onTap: onPressed,
-          borderRadius: BorderRadius.circular(12),
-          child: SizedBox(
-            width: 42,
-            height: 42,
-            child: Icon(icon, color: Colors.white, size: 22),
+      child: Container(
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: 0.18),
+          borderRadius: BorderRadius.circular(13),
+          border: Border.all(
+            color: Colors.white.withValues(alpha: 0.24),
+            width: 1,
+          ),
+        ),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: onPressed,
+            borderRadius: BorderRadius.circular(13),
+            child: SizedBox(
+              width: 40,
+              height: 40,
+              child: Icon(icon, color: Colors.white, size: 21),
+            ),
           ),
         ),
       ),
@@ -189,34 +330,50 @@ class EditorTopBar extends StatelessWidget {
     required IconData icon,
     required String label,
     required VoidCallback? onTap,
+    bool highlighted = false,
   }) {
     final enabled = onTap != null;
-    return Material(
-      color: Colors.white.withValues(alpha: enabled ? 0.18 : 0.08),
-      borderRadius: BorderRadius.circular(10),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(10),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                icon,
-                size: 15,
-                color: Colors.white.withValues(alpha: enabled ? 1.0 : 0.4),
-              ),
-              const SizedBox(width: 4),
-              Text(
-                label,
-                style: TextStyle(
+    final bgColor = highlighted && enabled
+        ? Colors.white.withValues(alpha: 0.28)
+        : Colors.white.withValues(alpha: enabled ? 0.16 : 0.07);
+
+    return Container(
+      decoration: BoxDecoration(
+        color: bgColor,
+        borderRadius: BorderRadius.circular(11),
+        border: Border.all(
+          color: Colors.white.withValues(
+            alpha: highlighted && enabled ? 0.40 : (enabled ? 0.18 : 0.08),
+          ),
+          width: 1,
+        ),
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(11),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  icon,
+                  size: 15,
                   color: Colors.white.withValues(alpha: enabled ? 1.0 : 0.4),
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w600,
                 ),
-              ),
-            ],
+                const SizedBox(width: 4),
+                Text(
+                  label,
+                  style: TextStyle(
+                    color: Colors.white.withValues(alpha: enabled ? 1.0 : 0.4),
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

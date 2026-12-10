@@ -3,7 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../../core/constants/app_colors.dart';
+import '../../core/theme/app_button_styles.dart';
 import '../../core/providers/theme_provider.dart';
+import '../../core/services/device_config_service.dart';
+import '../../core/services/sync_service.dart';
 import '../../features/avatar_editor/presentation/screens/avatar_editor_screen.dart';
 import '../screens/device_settings_screen.dart';
 import '../screens/music_editor_screen.dart';
@@ -66,6 +69,90 @@ class AppDrawer extends StatelessWidget {
             child: ListView(
               padding: EdgeInsets.zero,
               children: [
+                Consumer<SyncService>(
+                  builder: (context, syncService, _) {
+                    final isLocal =
+                        syncService.storageMode == StorageMode.local;
+                    final accentColor = isLocal
+                        ? AppColors.greenSuccess
+                        : AppColors.primary;
+                    return Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
+                      child: Material(
+                        color: accentColor.withValues(
+                          alpha: isDark ? 0.16 : 0.09,
+                        ),
+                        borderRadius: BorderRadius.circular(12),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(12),
+                          onTap: () async {
+                            Navigator.pop(context);
+                            await Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) => const DeviceSettingsScreen(),
+                              ),
+                            );
+                            onRefreshNeeded?.call();
+                          },
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 9,
+                            ),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  isLocal
+                                      ? Icons.phone_android_rounded
+                                      : Icons.cloud_done_rounded,
+                                  color: accentColor,
+                                  size: 18,
+                                ),
+                                const SizedBox(width: 9),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        isLocal
+                                            ? 'Çevrimdışı Mod (Yerel)'
+                                            : 'Supabase (Bulut)',
+                                        style: TextStyle(
+                                          fontSize: 12.5,
+                                          fontWeight: FontWeight.bold,
+                                          color: accentColor,
+                                        ),
+                                      ),
+                                      Text(
+                                        isLocal
+                                            ? 'Veriler bu cihazda saklanıyor'
+                                            : (syncService.pendingCount > 0
+                                                ? '${syncService.pendingCount} kayıt senkronizasyon bekliyor'
+                                                : 'Bulut senkronizasyonu aktif'),
+                                        style: TextStyle(
+                                          fontSize: 10.5,
+                                          color: isDark
+                                              ? AppColors.secondaryTextDark
+                                              : AppColors.secondaryTextLight,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                Icon(
+                                  Icons.swap_horiz_rounded,
+                                  size: 18,
+                                  color: accentColor,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
                 ListTile(
                   leading: const Icon(Icons.home_rounded, color: AppColors.primary),
                   title: const Text('Ana Sayfa'),
@@ -216,9 +303,9 @@ class AppDrawer extends StatelessWidget {
             onPressed: () => Navigator.of(ctx).pop(false),
             child: const Text('İptal'),
           ),
-          TextButton(
+          ElevatedButton(
             onPressed: () => Navigator.of(ctx).pop(true),
-            style: TextButton.styleFrom(foregroundColor: AppColors.redMissed),
+            style: AppButtonStyles.destructive(ctx),
             child: const Text('Çıkış Yap'),
           ),
         ],

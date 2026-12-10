@@ -84,14 +84,6 @@ class MascotItem {
       requiredStreak: 3,
       requiredXp: 300,
     ),
-    MascotItem(
-      id: 'hat_pirate',
-      name: 'Korsan Şapkası',
-      description: 'Çürük avcısı cesur korsan!',
-      category: MascotItemCategory.hat,
-      icon: '🏴‍☠️',
-      requiredXp: 800,
-    ),
 
     // Kıyafetler / Zırh
     MascotItem(

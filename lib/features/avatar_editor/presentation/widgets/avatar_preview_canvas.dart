@@ -21,42 +21,65 @@ class AvatarPreviewCanvas extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Container(
-      width: size + 12,
-      height: size + 12,
-      padding: const EdgeInsets.all(6),
+      width: size + 20,
+      height: size + 20,
+      padding: const EdgeInsets.all(3.5),
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: isDark ? AppColors.cardDark : Colors.white,
-        border: Border.all(
-          color: AppColors.primary.withValues(alpha: 0.35),
-          width: 2.5,
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: isDark
+              ? [
+                  AppColors.primaryLight.withValues(alpha: 0.75),
+                  AppColors.primary,
+                  AppColors.tealLight.withValues(alpha: 0.8),
+                ]
+              : [
+                  AppColors.primary,
+                  AppColors.primaryLight,
+                  AppColors.tealLight,
+                ],
         ),
         boxShadow: [
           BoxShadow(
-            color: AppColors.primary.withValues(alpha: isDark ? 0.25 : 0.16),
-            blurRadius: 18,
-            offset: const Offset(0, 6),
+            color: AppColors.primary.withValues(alpha: isDark ? 0.36 : 0.24),
+            blurRadius: 24,
+            spreadRadius: -2,
+            offset: const Offset(0, 10),
+          ),
+          BoxShadow(
+            color: AppColors.tealLight.withValues(alpha: isDark ? 0.16 : 0.18),
+            blurRadius: 14,
+            offset: const Offset(0, 2),
           ),
         ],
       ),
-      child: ClipOval(
-        child: InteractiveViewer(
-          minScale: 1.0,
-          maxScale: 2.2,
-          panEnabled: true,
-          scaleEnabled: true,
-          child: RepaintBoundary(
-            key: repaintBoundaryKey,
-            child: SizedBox(
-              width: size,
-              height: size,
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  CustomPaint(
-                    painter: AvatarCompositePainter(config: config),
-                  ),
-                ],
+      child: Container(
+        padding: const EdgeInsets.all(5),
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: isDark ? AppColors.cardDark : Colors.white,
+        ),
+        child: ClipOval(
+          child: InteractiveViewer(
+            minScale: 1.0,
+            maxScale: 2.2,
+            panEnabled: true,
+            scaleEnabled: true,
+            child: RepaintBoundary(
+              key: repaintBoundaryKey,
+              child: SizedBox(
+                width: size,
+                height: size,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    CustomPaint(
+                      painter: AvatarCompositePainter(config: config),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -612,7 +635,10 @@ class AvatarCompositePainter extends CustomPainter {
       ..quadraticBezierTo(w * 0.81, h * 0.72, w * 0.88, h * 1.02)
       ..close();
 
-    if (config.clothingId == 'cloth_coat') {
+    if (config.hasJersey) {
+      _drawFootballJersey(canvas, shoulderPath, w, h, cx);
+    } else {
+      if (config.clothingId == 'cloth_coat') {
       // Beyaz doktor/laboratuvar önlüğü
       canvas.drawPath(shoulderPath, Paint()..color = const Color(0xFFF8FAFC));
       // İç renkli tişört
@@ -788,6 +814,7 @@ class AvatarCompositePainter extends CustomPainter {
         collarArc,
       );
     }
+    }
 
     // Omuz / kol ayrım çizgileri (illüstrasyon detayı)
     canvas.drawPath(shoulderPath, outlinePaint);
@@ -813,7 +840,7 @@ class AvatarCompositePainter extends CustomPainter {
       Paint()..color = Colors.black.withValues(alpha: 0.08),
     );
 
-    if (config.clothingId == 'cloth_turtleneck') {
+    if (!config.hasJersey && config.clothingId == 'cloth_turtleneck') {
       canvas.drawRRect(
         RRect.fromRectAndRadius(
           Rect.fromCenter(center: Offset(cx, h * 0.715), width: w * 0.19, height: h * 0.09),
@@ -829,6 +856,176 @@ class AvatarCompositePainter extends CustomPainter {
           ..strokeWidth = w * 0.012,
       );
     }
+  }
+
+  /// İki renkli dikey çizgili futbol takımı forması çizimi.
+  void _drawFootballJersey(
+    Canvas canvas,
+    Path shoulderPath,
+    double w,
+    double h,
+    double cx,
+  ) {
+    final primary = config.jerseyPrimaryColor;
+    final secondary = config.jerseySecondaryColor;
+    final jerseyRect = Rect.fromLTWH(w * 0.10, h * 0.70, w * 0.80, h * 0.34);
+
+    canvas.save();
+    canvas.clipPath(shoulderPath);
+
+    // 1. Ana zemin
+    canvas.drawRect(jerseyRect, Paint()..color = primary);
+
+    // 2. Forma deseni
+    final secPaint = Paint()..color = secondary;
+    switch (config.jerseyId) {
+      case 'jersey_stripes_classic':
+        // Klasik kalın dikey çubuklu (merkeze simetrik 7 şerit)
+        final stripeW = w * 0.112;
+        for (int i = -3; i <= 3; i++) {
+          if (i.isEven) {
+            final left = cx + i * stripeW - stripeW / 2;
+            canvas.drawRect(
+              Rect.fromLTWH(left, h * 0.70, stripeW, h * 0.34),
+              secPaint,
+            );
+          }
+        }
+        break;
+
+      case 'jersey_stripes_thin':
+        // İnce dikey çubuklu (merkeze simetrik 11 şerit)
+        final stripeW = w * 0.068;
+        for (int i = -5; i <= 5; i++) {
+          if (i.isEven) {
+            final left = cx + i * stripeW - stripeW / 2;
+            canvas.drawRect(
+              Rect.fromLTWH(left, h * 0.70, stripeW, h * 0.34),
+              secPaint,
+            );
+          }
+        }
+        break;
+
+      case 'jersey_halves':
+        // Klasik parçalı (sol yarı Renk 1, sağ yarı Renk 2)
+        canvas.drawRect(
+          Rect.fromLTWH(cx, h * 0.70, w * 0.42, h * 0.34),
+          secPaint,
+        );
+        break;
+
+      case 'jersey_center_band':
+        // Göğüsten dikey inen kalın orta şerit + ince çerçeve
+        final bandW = w * 0.19;
+        canvas.drawRect(
+          Rect.fromLTWH(cx - bandW / 2, h * 0.70, bandW, h * 0.34),
+          secPaint,
+        );
+        final trimW = w * 0.016;
+        final trimPaint = Paint()
+          ..color = (secondary.computeLuminance() > 0.75
+                  ? const Color(0xFF1E293B)
+                  : Colors.white)
+              .withValues(alpha: 0.78);
+        canvas.drawRect(
+          Rect.fromLTWH(cx - bandW / 2 - trimW * 1.4, h * 0.70, trimW, h * 0.34),
+          trimPaint,
+        );
+        canvas.drawRect(
+          Rect.fromLTWH(cx + bandW / 2 + trimW * 0.4, h * 0.70, trimW, h * 0.34),
+          trimPaint,
+        );
+        break;
+
+      case 'jersey_double_stripe':
+        // Kalp hizasından dikey inen ikili şerit
+        final sW = w * 0.052;
+        canvas.drawRect(
+          Rect.fromLTWH(cx + w * 0.10, h * 0.70, sW, h * 0.34),
+          secPaint,
+        );
+        canvas.drawRect(
+          Rect.fromLTWH(cx + w * 0.175, h * 0.70, sW, h * 0.34),
+          secPaint,
+        );
+        break;
+    }
+
+    // 3. Kumaş 3B gölgelemesi (omuz yanları hafif koyu, orta hafif aydınlık)
+    canvas.drawRect(
+      jerseyRect,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.centerLeft,
+          end: Alignment.centerRight,
+          colors: [
+            Colors.black.withValues(alpha: 0.14),
+            Colors.white.withValues(alpha: 0.08),
+            Colors.transparent,
+            Colors.black.withValues(alpha: 0.14),
+          ],
+          stops: const [0.0, 0.32, 0.68, 1.0],
+        ).createShader(jerseyRect),
+    );
+
+    // 4. Sportif omuz şeridi (iki omuzda ince kontrast çizgi)
+    final shoulderTrimPaint = Paint()
+      ..color = secondary.withValues(alpha: 0.90)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = w * 0.022
+      ..strokeCap = StrokeCap.round;
+    canvas.drawLine(
+      Offset(w * 0.24, h * 0.755),
+      Offset(w * 0.15, h * 0.89),
+      shoulderTrimPaint,
+    );
+    canvas.drawLine(
+      Offset(w * 0.76, h * 0.755),
+      Offset(w * 0.85, h * 0.89),
+      shoulderTrimPaint,
+    );
+
+    // 5. Sportif V-Yaka (ribana yaka + boyun gölgesi)
+    final vNeckPath = Path()
+      ..moveTo(cx - w * 0.115, h * 0.715)
+      ..lineTo(cx, h * 0.835)
+      ..lineTo(cx + w * 0.115, h * 0.715)
+      ..close();
+    canvas.drawPath(vNeckPath, Paint()..color = config.skinColor);
+    canvas.drawPath(
+      vNeckPath,
+      Paint()..color = Colors.black.withValues(alpha: 0.06),
+    );
+
+    final collarColor = secondary.computeLuminance() > 0.85 &&
+            primary.computeLuminance() > 0.85
+        ? const Color(0xFF1E293B)
+        : secondary;
+    final vRibOuter = Path()
+      ..moveTo(cx - w * 0.12, h * 0.715)
+      ..lineTo(cx, h * 0.84)
+      ..lineTo(cx + w * 0.12, h * 0.715);
+    canvas.drawPath(
+      vRibOuter,
+      Paint()
+        ..color = collarColor
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = w * 0.036
+        ..strokeJoin = StrokeJoin.round
+        ..strokeCap = StrokeCap.round,
+    );
+    canvas.drawPath(
+      vRibOuter,
+      Paint()
+        ..color = Colors.white.withValues(alpha: 0.68)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = w * 0.011
+        ..strokeJoin = StrokeJoin.round
+        ..strokeCap = StrokeCap.round,
+    );
+
+    canvas.restore();
   }
 
   void _drawFace(

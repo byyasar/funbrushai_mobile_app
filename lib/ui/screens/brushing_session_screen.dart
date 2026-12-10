@@ -6,6 +6,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../core/constants/app_colors.dart';
+import '../../core/theme/app_button_styles.dart';
 import '../../core/services/music_config_service.dart';
 import '../../core/utils/avatar_image_helper.dart';
 import '../../data/models/social_user.dart';
@@ -383,9 +384,9 @@ class _BrushingSessionScreenState extends State<BrushingSessionScreen> {
             onPressed: () => Navigator.of(ctx).pop(false),
             child: const Text('Kal'),
           ),
-          TextButton(
+          ElevatedButton(
             onPressed: () => Navigator.of(ctx).pop(true),
-            style: TextButton.styleFrom(foregroundColor: AppColors.redMissed),
+            style: AppButtonStyles.destructive(ctx),
             child: const Text('Çık'),
           ),
         ],
@@ -729,18 +730,28 @@ class _BrushingSessionScreenState extends State<BrushingSessionScreen> {
                       fontWeight: FontWeight.bold,
                     ),
                   ),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor:
-                        _isRunning ? AppColors.amberAccent : AppColors.primary,
-                    foregroundColor: Colors.white,
-                    disabledBackgroundColor:
-                        AppColors.greenSuccess.withValues(alpha: 0.25),
-                    disabledForegroundColor: AppColors.greenSuccess,
-                    padding: const EdgeInsets.symmetric(vertical: 13),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                  ),
+                  style: _isCompleted
+                      ? AppButtonStyles.tonal(
+                          context,
+                          color: AppColors.greenSuccess,
+                          size: AppButtonSize.large,
+                        ).copyWith(
+                          backgroundColor: WidgetStatePropertyAll(
+                            AppColors.greenSuccess.withValues(alpha: 0.22),
+                          ),
+                          foregroundColor: const WidgetStatePropertyAll(
+                            AppColors.greenSuccess,
+                          ),
+                        )
+                      : (_isRunning
+                          ? AppButtonStyles.warning(
+                              context,
+                              size: AppButtonSize.large,
+                            )
+                          : AppButtonStyles.primary(
+                              context,
+                              size: AppButtonSize.large,
+                            )),
                 ),
               ),
               const SizedBox(width: 10),
@@ -748,14 +759,9 @@ class _BrushingSessionScreenState extends State<BrushingSessionScreen> {
                 onPressed: _elapsedSeconds == 0 ? null : _resetSession,
                 icon: const Icon(Icons.replay_rounded, size: 19),
                 label: const Text('Sıfırla'),
-                style: OutlinedButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 13,
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
+                style: AppButtonStyles.outlined(
+                  context,
+                  size: AppButtonSize.large,
                 ),
               ),
             ],
@@ -920,20 +926,10 @@ class _BrushingSessionScreenState extends State<BrushingSessionScreen> {
                   _hasValidMusic ? 'Değiştir' : 'Müzik Seç',
                   style: const TextStyle(fontSize: 12),
                 ),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: AppColors.purpleAccent,
-                  side: BorderSide(
-                    color: AppColors.purpleAccent.withValues(alpha: 0.6),
-                  ),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 6,
-                  ),
-                  minimumSize: Size.zero,
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
-                  ),
+                style: AppButtonStyles.outlined(
+                  context,
+                  color: AppColors.purpleAccent,
+                  size: AppButtonSize.compact,
                 ),
               ),
             ],
@@ -1094,18 +1090,10 @@ class _BrushingSessionScreenState extends State<BrushingSessionScreen> {
               fontWeight: FontWeight.bold,
             ),
           ),
-          style: ElevatedButton.styleFrom(
-            backgroundColor: AppColors.greenSuccess,
-            foregroundColor: Colors.white,
-            disabledBackgroundColor: isDark
-                ? Colors.white.withValues(alpha: 0.08)
-                : Colors.grey.shade200,
-            disabledForegroundColor: isDark
-                ? Colors.white.withValues(alpha: 0.38)
-                : Colors.grey.shade500,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
-            ),
+          style: AppButtonStyles.success(
+            context,
+            size: AppButtonSize.large,
+            fullWidth: true,
           ),
         ),
       ),

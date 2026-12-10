@@ -114,23 +114,39 @@ class MascotModel {
         'levelResetAt': levelResetAt?.toIso8601String(),
       };
 
-  factory MascotModel.fromJson(Map<String, dynamic> json) => MascotModel(
-        customName: json['customName'] as String? ?? 'Pırıl Diş',
-        happiness: json['happiness'] as int? ?? 100,
-        hygiene: json['hygiene'] as int? ?? 100,
-        xp: json['xp'] as int? ?? 0,
-        streakDays: json['streakDays'] as int? ?? 0,
-        maxStreak: json['maxStreak'] as int? ?? (json['streakDays'] as int? ?? 0),
-        equippedHatId: json['equippedHatId'] as String? ?? 'hat_cap',
-        equippedCostumeId: json['equippedCostumeId'] as String? ?? 'costume_cape',
-        equippedToolId: json['equippedToolId'] as String? ?? 'tool_sparkle_brush',
-        unlockedItemIds: (json['unlockedItemIds'] as List<dynamic>?)?.map((e) => e.toString()).toList() ??
-            const ['hat_none', 'hat_cap', 'costume_none', 'costume_cape', 'tool_none', 'tool_sparkle_brush'],
-        lastBrushedAt: json['lastBrushedAt'] != null
-            ? DateTime.tryParse(json['lastBrushedAt'] as String)
-            : null,
-        levelResetAt: json['levelResetAt'] != null
-            ? DateTime.tryParse(json['levelResetAt'] as String)
-            : null,
-      );
+  factory MascotModel.fromJson(Map<String, dynamic> json) {
+    final rawHatId = json['equippedHatId'] as String? ?? 'hat_cap';
+    final safeHatId = rawHatId == 'hat_pirate' ? 'hat_none' : rawHatId;
+    final rawUnlocked = (json['unlockedItemIds'] as List<dynamic>?)
+            ?.map((e) => e.toString())
+            .where((id) => id != 'hat_pirate')
+            .toList() ??
+        const [
+          'hat_none',
+          'hat_cap',
+          'costume_none',
+          'costume_cape',
+          'tool_none',
+          'tool_sparkle_brush',
+        ];
+
+    return MascotModel(
+      customName: json['customName'] as String? ?? 'Pırıl Diş',
+      happiness: json['happiness'] as int? ?? 100,
+      hygiene: json['hygiene'] as int? ?? 100,
+      xp: json['xp'] as int? ?? 0,
+      streakDays: json['streakDays'] as int? ?? 0,
+      maxStreak: json['maxStreak'] as int? ?? (json['streakDays'] as int? ?? 0),
+      equippedHatId: safeHatId,
+      equippedCostumeId: json['equippedCostumeId'] as String? ?? 'costume_cape',
+      equippedToolId: json['equippedToolId'] as String? ?? 'tool_sparkle_brush',
+      unlockedItemIds: rawUnlocked,
+      lastBrushedAt: json['lastBrushedAt'] != null
+          ? DateTime.tryParse(json['lastBrushedAt'] as String)
+          : null,
+      levelResetAt: json['levelResetAt'] != null
+          ? DateTime.tryParse(json['levelResetAt'] as String)
+          : null,
+    );
+  }
 }

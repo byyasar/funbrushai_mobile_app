@@ -65,10 +65,14 @@ class SyncService extends ChangeNotifier {
 
   Future<void> init() async {
     await refreshStatus();
-    _startAutoSyncTimer();
-    // Açılışta Supabase modundaysak ve bekleyen kayıt varsa arka planda dene
-    if (_storageMode == StorageMode.supabase && _pendingCount > 0) {
-      unawaited(tryAutoSyncPending());
+    if (_storageMode == StorageMode.supabase) {
+      _startAutoSyncTimer();
+      // Açılışta Supabase modundaysak ve bekleyen kayıt varsa arka planda dene
+      if (_pendingCount > 0) {
+        unawaited(tryAutoSyncPending());
+      }
+    } else {
+      _stopAutoSyncTimer();
     }
   }
 
@@ -79,6 +83,11 @@ class SyncService extends ChangeNotifier {
         unawaited(tryAutoSyncPending());
       }
     });
+  }
+
+  void _stopAutoSyncTimer() {
+    _autoSyncTimer?.cancel();
+    _autoSyncTimer = null;
   }
 
   Future<void> refreshStatus() async {
@@ -92,6 +101,16 @@ class SyncService extends ChangeNotifier {
   Future<void> setStorageMode(StorageMode mode) async {
     await DeviceConfigService.setStorageMode(mode);
     _storageMode = mode;
+    if (mode == StorageMode.supabase) {
+      try {
+        await _supabaseService.ensureInitialized();
+      } catch (e) {
+        debugPrint('Supabase lazy init error on mode switch: $e');
+      }
+      _startAutoSyncTimer();
+    } else {
+      _stopAutoSyncTimer();
+    }
     await refreshStatus();
     if (mode == StorageMode.supabase && _pendingCount > 0) {
       unawaited(tryAutoSyncPending());
@@ -147,6 +166,7 @@ class SyncService extends ChangeNotifier {
     int appointmentsSynced = 0;
 
     try {
+      await _supabaseService.ensureInitialized();
       final client = _supabaseService.remoteClient;
       final queue = await _localDb.getSyncQueue(deviceId);
 
@@ -244,6 +264,24 @@ class SyncService extends ChangeNotifier {
               await _localDb.removeSyncOperation(deviceId, op.id);
               break;
 
+            case LocalDatabaseService.opDeleteToothbrush:
+              final fircaId = op.payload['firca_id']?.toString() ?? '';
+              if (fircaId.isNotEmpty) {
+                await client
+                    .from('fircalama_kayitlari')
+                    .delete()
+                    .eq('cihaz_id', deviceId)
+                    .eq('firca_id', fircaId);
+                await client
+                    .from('dis_fircalari')
+                    .delete()
+                    .eq('cihaz_id', deviceId)
+                    .eq('firca_id', fircaId);
+                brushesSynced++;
+              }
+              await _localDb.removeSyncOperation(deviceId, op.id);
+              break;
+
             default:
               await _localDb.removeSyncOperation(deviceId, op.id);
           }
@@ -299,6 +337,7 @@ class SyncService extends ChangeNotifier {
     int appointmentsSynced = queueReport.appointmentsSynced;
 
     try {
+      await _supabaseService.ensureInitialized();
       final client = _supabaseService.remoteClient;
 
       // 2. Tüm yerel fırçaları ve yerel avatarları Supabase'e gönder
@@ -335,6 +374,8 @@ class SyncService extends ChangeNotifier {
           if (row['rol'] != null) 'rol': row['rol'],
           if (row['maskot_goster'] is bool)
             'maskot_goster': row['maskot_goster'],
+          if (row['avatar_config'] is Map)
+            'avatar_config': row['avatar_config'],
         };
 
         await _ensureRemoteBrushAndUpdate(
@@ -417,6 +458,7 @@ class SyncService extends ChangeNotifier {
     int appointmentsCount = 0;
 
     try {
+      await _supabaseService.ensureInitialized();
       final client = _supabaseService.remoteClient;
 
       final brushesRes = await client

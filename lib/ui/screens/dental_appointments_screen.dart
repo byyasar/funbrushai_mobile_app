@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import '../../core/constants/app_colors.dart';
+import '../../core/theme/app_button_styles.dart';
 import '../../core/services/dental_appointment_service.dart';
 import '../../data/models/dental_appointment.dart';
 import '../../data/models/toothbrush.dart';
@@ -119,16 +121,7 @@ class _DentalAppointmentsScreenState extends State<DentalAppointmentsScreen> {
         heroAppointment != null ? filtered.skip(1).toList() : filtered;
 
     return Scaffold(
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _openAddForm,
-        backgroundColor: AppColors.primary,
-        foregroundColor: Colors.white,
-        icon: const Icon(Icons.add_rounded),
-        label: const Text(
-          'Randevu Ekle',
-          style: TextStyle(fontWeight: FontWeight.bold),
-        ),
-      ),
+      floatingActionButton: _buildGradientFab(context, isDark),
       body: SafeArea(
         top: false,
         child: Column(
@@ -149,7 +142,7 @@ class _DentalAppointmentsScreenState extends State<DentalAppointmentsScreen> {
                 children: [
                   // Aile Üyesi Filtresi
                   SizedBox(
-                    height: 40,
+                    height: 38,
                     child: ListView.separated(
                       scrollDirection: Axis.horizontal,
                       itemCount: _memberFilterOptions.length,
@@ -157,19 +150,76 @@ class _DentalAppointmentsScreenState extends State<DentalAppointmentsScreen> {
                       itemBuilder: (context, index) {
                         final name = _memberFilterOptions[index];
                         final selected = _selectedMember == name;
-                        return ChoiceChip(
-                          label: Text(name),
-                          selected: selected,
-                          selectedColor: AppColors.primary,
-                          labelStyle: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: selected
-                                ? Colors.white
-                                : Theme.of(context).textTheme.bodyMedium?.color,
+                        return GestureDetector(
+                          onTap: () {
+                            HapticFeedback.selectionClick();
+                            setState(() => _selectedMember = name);
+                          },
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 180),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 8,
+                            ),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(12),
+                              gradient: selected
+                                  ? LinearGradient(
+                                      begin: Alignment.topLeft,
+                                      end: Alignment.bottomRight,
+                                      colors: AppButtonStyles.primaryGradient(
+                                        isDark,
+                                      ),
+                                      stops: const [0.0, 0.55, 1.0],
+                                    )
+                                  : null,
+                              color: selected
+                                  ? null
+                                  : (isDark
+                                      ? AppColors.cardDark
+                                      : Colors.white),
+                              border: Border.all(
+                                color: selected
+                                    ? Colors.white.withValues(
+                                        alpha: isDark ? 0.22 : 0.32,
+                                      )
+                                    : (isDark
+                                        ? AppColors.borderDark
+                                            .withValues(alpha: 0.5)
+                                        : AppColors.borderLight),
+                                width: 1,
+                              ),
+                              boxShadow: selected
+                                  ? [
+                                      BoxShadow(
+                                        color: AppColors.primary.withValues(
+                                          alpha: isDark ? 0.34 : 0.24,
+                                        ),
+                                        blurRadius: 10,
+                                        spreadRadius: -2,
+                                        offset: const Offset(0, 4),
+                                      ),
+                                    ]
+                                  : null,
+                            ),
+                            child: Center(
+                              child: Text(
+                                name,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: selected
+                                      ? FontWeight.w800
+                                      : FontWeight.w600,
+                                  color: selected
+                                      ? Colors.white
+                                      : Theme.of(context)
+                                          .textTheme
+                                          .bodyMedium
+                                          ?.color,
+                                ),
+                              ),
+                            ),
                           ),
-                          onSelected: (_) =>
-                              setState(() => _selectedMember = name),
                         );
                       },
                     ),
@@ -350,6 +400,109 @@ class _DentalAppointmentsScreenState extends State<DentalAppointmentsScreen> {
     );
   }
 
+  Widget _buildGradientFab(BuildContext context, bool isDark) {
+    final borderRadius = BorderRadius.circular(16);
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: borderRadius,
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: AppButtonStyles.primaryGradient(isDark),
+          stops: const [0.0, 0.55, 1.0],
+        ),
+        border: Border.all(
+          color: Colors.white.withValues(alpha: isDark ? 0.22 : 0.34),
+          width: 1,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.primary.withValues(alpha: isDark ? 0.42 : 0.34),
+            blurRadius: 14,
+            spreadRadius: -2,
+            offset: const Offset(0, 6),
+          ),
+          BoxShadow(
+            color: AppColors.primaryLight.withValues(alpha: isDark ? 0.16 : 0.22),
+            blurRadius: 6,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: borderRadius,
+        child: Stack(
+          children: [
+            Positioned(
+              top: -16,
+              right: -10,
+              child: IgnorePointer(
+                child: Container(
+                  width: 52,
+                  height: 52,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Colors.white.withValues(alpha: 0.15),
+                  ),
+                ),
+              ),
+            ),
+            Material(
+              color: Colors.transparent,
+              child: InkWell(
+                borderRadius: borderRadius,
+                splashColor: Colors.white.withValues(alpha: 0.24),
+                highlightColor: Colors.white.withValues(alpha: 0.10),
+                onTap: () {
+                  HapticFeedback.lightImpact();
+                  _openAddForm();
+                },
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 13,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 24,
+                        height: 24,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: Colors.white.withValues(alpha: 0.24),
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.38),
+                            width: 1,
+                          ),
+                        ),
+                        child: const Icon(
+                          Icons.add_rounded,
+                          color: Colors.white,
+                          size: 16,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      const Text(
+                        'Randevu Ekle',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w800,
+                          color: Colors.white,
+                          letterSpacing: 0.15,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildSegmentButton({
     required String label,
     required bool active,
@@ -359,20 +512,48 @@ class _DentalAppointmentsScreenState extends State<DentalAppointmentsScreen> {
     final inactiveColor =
         isDark ? AppColors.secondaryTextDark : AppColors.secondaryTextLight;
     return GestureDetector(
-      onTap: onTap,
+      onTap: () {
+        HapticFeedback.selectionClick();
+        onTap();
+      },
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 180),
         padding: const EdgeInsets.symmetric(vertical: 10),
         decoration: BoxDecoration(
-          color: active ? AppColors.primary : Colors.transparent,
+          gradient: active
+              ? LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: AppButtonStyles.primaryGradient(isDark),
+                  stops: const [0.0, 0.55, 1.0],
+                )
+              : null,
+          color: active ? null : Colors.transparent,
           borderRadius: BorderRadius.circular(11),
+          border: active
+              ? Border.all(
+                  color: Colors.white.withValues(alpha: isDark ? 0.20 : 0.30),
+                  width: 1,
+                )
+              : null,
+          boxShadow: active
+              ? [
+                  BoxShadow(
+                    color: AppColors.primary
+                        .withValues(alpha: isDark ? 0.34 : 0.24),
+                    blurRadius: 10,
+                    spreadRadius: -2,
+                    offset: const Offset(0, 4),
+                  ),
+                ]
+              : null,
         ),
         child: Text(
           label,
           textAlign: TextAlign.center,
           style: TextStyle(
             fontSize: 13,
-            fontWeight: FontWeight.bold,
+            fontWeight: FontWeight.w800,
             color: active ? Colors.white : inactiveColor,
           ),
         ),
@@ -653,6 +834,10 @@ class _DentalAppointmentsScreenState extends State<DentalAppointmentsScreen> {
             const SizedBox(height: 18),
             ElevatedButton.icon(
               onPressed: _openAddForm,
+              style: AppButtonStyles.primary(
+                context,
+                size: AppButtonSize.large,
+              ),
               icon: const Icon(Icons.add_rounded),
               label: const Text('İlk Randevuyu Ekle'),
             ),

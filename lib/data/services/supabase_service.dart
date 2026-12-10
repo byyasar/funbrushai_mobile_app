@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../core/constants/supabase_constants.dart';
 import '../../core/services/device_config_service.dart';
 import '../../core/services/local_database_service.dart';
 import '../models/brushing_record.dart';
@@ -8,6 +9,12 @@ import '../models/dental_appointment.dart';
 import '../models/social_user.dart';
 import '../models/toothbrush.dart';
 import '../models/family_member_score.dart';
+
+enum RemoteDeviceAuthStatus {
+  verified,
+  notRegistered,
+  wrongPassword,
+}
 
 class SupabaseService {
   static final SupabaseService _instance = SupabaseService._internal();
@@ -18,9 +25,50 @@ class SupabaseService {
 
   SupabaseClient? _customClient;
   String? _currentDeviceId;
+  bool _supabaseInitialized = false;
 
-  SupabaseClient get _client => _customClient ?? Supabase.instance.client;
+  SupabaseClient get _client {
+    if (_customClient != null) return _customClient!;
+    return Supabase.instance.client;
+  }
+
   SupabaseClient get remoteClient => _client;
+
+  /// Supabase istemcisini yalnızca gerektiğinde (lazy) başlatır.
+  /// Uygulama tamamen çevrimdışı (local) modda açıldığında çağrılmaz;
+  /// kullanıcı Supabase moduna geçerse veya senkronizasyon başlatırsa çağrılır.
+  Future<void> ensureInitialized() async {
+    if (_supabaseInitialized) return;
+    try {
+      // Zaten başlatılmışsa doğrudan işaretle
+      Supabase.instance.client;
+      _supabaseInitialized = true;
+      return;
+    } catch (_) {
+      // Henüz başlatılmamış, şimdi başlat
+    }
+
+    String dbUrl = '';
+    String apiKey = '';
+    try {
+      dbUrl = await DeviceConfigService.getDbUrl();
+      apiKey = await DeviceConfigService.getApiKey();
+    } catch (e) {
+      debugPrint('DeviceConfigService error during Supabase init: $e');
+    }
+
+    final resolvedUrl = dbUrl.isNotEmpty ? dbUrl : SupabaseConstants.url;
+    final resolvedKey = apiKey.isNotEmpty ? apiKey : SupabaseConstants.anonKey;
+    if (resolvedUrl.isEmpty || resolvedKey.isEmpty) {
+      throw Exception('Supabase URL veya API anahtarı yapılandırılmamış.');
+    }
+
+    await Supabase.initialize(
+      url: resolvedUrl,
+      publishableKey: resolvedKey,
+    );
+    _supabaseInitialized = true;
+  }
 
   Future<bool> _isLocalMode() => DeviceConfigService.isLocalMode();
 
@@ -62,7 +110,10 @@ class SupabaseService {
   }
 
   Future<void> testConnection({String? url, String? anonKey, String? deviceId}) async {
-    final clientToTest = (url != null && anonKey != null && url.isNotEmpty && anonKey.isNotEmpty)
+    if (url == null || anonKey == null || url.isEmpty || anonKey.isEmpty) {
+      await ensureInitialized();
+    }
+    final clientToTest = (url != null && anonKey != null && url.isNotEmpty && anonKey.isEmpty == false)
         ? SupabaseClient(url, anonKey)
         : _client;
 
@@ -80,6 +131,7 @@ class SupabaseService {
     required String deviceId,
     required String password,
     required String email,
+    bool forceRemote = false,
   }) async {
     final cleanId = deviceId.trim();
     final cleanPass = password.trim();
@@ -95,7 +147,7 @@ class SupabaseService {
       throw Exception('Lütfen geçerli bir e-posta adresi girin.');
     }
 
-    if (await _isLocalMode()) {
+    if (!forceRemote && await _isLocalMode()) {
       if (await DeviceConfigService.hasRegisteredDevice(cleanId)) {
         throw Exception('Bu Cihaz ID zaten kayıtlı.');
       }
@@ -114,6 +166,7 @@ class SupabaseService {
     }
 
     try {
+      await ensureInitialized();
       final existing = await _client
           .from('cihazlar')
           .select('cihaz_id')
@@ -148,7 +201,7 @@ class SupabaseService {
         cleanPass,
         email: cleanEmail,
       );
-      await ensureDeviceToothbrushesExist(cleanId);
+      await ensureDeviceToothbrushesExist(cleanId, forceRemote: forceRemote);
     } on PostgrestException catch (e) {
       if (e.code == '42P01' || e.code == 'PGRST205') {
         throw Exception(
@@ -163,6 +216,56 @@ class SupabaseService {
           );
         }
         throw Exception('Bu Cihaz ID zaten kayıtlı.');
+      }
+      rethrow;
+    }
+  }
+
+  /// Local moddan buluta geçişte doğrudan Supabase `cihazlar` tablosunda
+  /// Cihaz ID ve 8 haneli parolayı kontrol eder.
+  Future<RemoteDeviceAuthStatus> checkRemoteDeviceCredentials({
+    required String deviceId,
+    required String password,
+  }) async {
+    final cleanId = deviceId.trim();
+    final cleanPass = password.trim();
+
+    if (cleanId.isEmpty) {
+      throw Exception('Cihaz ID boş bırakılamaz.');
+    }
+    if (cleanPass.length != 8) {
+      throw Exception('Cihaz parolası tam 8 haneli olmalıdır.');
+    }
+
+    try {
+      await ensureInitialized();
+      final row = await _client
+          .from('cihazlar')
+          .select('cihaz_id, parola, email')
+          .eq('cihaz_id', cleanId)
+          .maybeSingle();
+
+      if (row == null) {
+        return RemoteDeviceAuthStatus.notRegistered;
+      }
+
+      final remotePass = row['parola']?.toString().trim() ?? '';
+      if (remotePass != cleanPass) {
+        return RemoteDeviceAuthStatus.wrongPassword;
+      }
+
+      final remoteEmail = row['email']?.toString().trim().toLowerCase();
+      await DeviceConfigService.saveRegisteredDevice(
+        cleanId,
+        cleanPass,
+        email: remoteEmail,
+      );
+      return RemoteDeviceAuthStatus.verified;
+    } on PostgrestException catch (e) {
+      if (e.code == '42P01' || e.code == 'PGRST205') {
+        throw Exception(
+          'Supabase veritabanında "cihazlar" tablosu bulunamadı. Lütfen supabase/cihazlar.sql dosyasını çalıştırın.',
+        );
       }
       rethrow;
     }
@@ -242,6 +345,7 @@ class SupabaseService {
       sendDevicePasswordToEmail({
     required String deviceId,
     required String email,
+    bool forceRemote = false,
   }) async {
     final cleanId = deviceId.trim();
     final cleanEmail = email.trim().toLowerCase();
@@ -253,7 +357,7 @@ class SupabaseService {
       throw Exception('Lütfen geçerli bir e-posta adresi girin.');
     }
 
-    if (await _isLocalMode()) {
+    if (!forceRemote && await _isLocalMode()) {
       final savedEmail = await DeviceConfigService.getDeviceEmail(cleanId);
       final savedPass = await DeviceConfigService.getDevicePassword(cleanId);
       if (savedPass == null) {
@@ -270,6 +374,7 @@ class SupabaseService {
     }
 
     try {
+      await ensureInitialized();
       final row = await _client
           .from('cihazlar')
           .select('cihaz_id, email')
@@ -565,6 +670,7 @@ class SupabaseService {
       }
       users.add(u.copyWith(role: resolvedRole, showMascot: resolvedShowMascot));
     }
+    users.sort((a, b) => _brushNumber(a.brushId).compareTo(_brushNumber(b.brushId)));
     return users;
   }
 
@@ -735,13 +841,30 @@ class SupabaseService {
     }
   }
 
-  Future<void> _ensureLocalToothbrushesExist(String deviceId) async {
+  List<String> _buildRequiredBrushIds(int count) {
+    final safeCount = count.clamp(
+      DeviceConfigService.minBrushCount,
+      DeviceConfigService.maxBrushCount,
+    );
+    return List.generate(safeCount, (i) => 'Firca${i + 1}');
+  }
+
+  int _brushNumber(String fircaId) {
+    return int.tryParse(fircaId.replaceAll(RegExp(r'[^0-9]'), '')) ?? 999;
+  }
+
+  Future<void> _ensureLocalToothbrushesExist(
+    String deviceId, {
+    int? brushCount,
+  }) async {
     final cleanDeviceId = deviceId.trim();
     if (cleanDeviceId.isEmpty) return;
     final existing = await _localDb.getRawToothbrushes(cleanDeviceId);
     final existingIds =
         existing.map((e) => e['firca_id']?.toString() ?? '').toSet();
-    final requiredBrushes = ['Firca1', 'Firca2', 'Firca3', 'Firca4', 'Firca5'];
+    final targetCount =
+        brushCount ?? await DeviceConfigService.getBrushCount(cleanDeviceId);
+    final requiredBrushes = _buildRequiredBrushIds(targetCount);
     final now = DateTime.now();
     final renewalDate = now.add(
       const Duration(days: Toothbrush.defaultRenewalPeriodDays),
@@ -806,6 +929,7 @@ class SupabaseService {
         ),
       );
     }
+    result.sort((a, b) => _brushNumber(a.fircaId).compareTo(_brushNumber(b.fircaId)));
     return result;
   }
 
@@ -870,18 +994,26 @@ class SupabaseService {
   }
 
   /// Belirtilen cihaz ID'si için veritabanını kontrol eder.
-  /// 5 adet fırça (Firca1, Firca2, Firca3, Firca4, Firca5) yoksa eksik olanları
+  /// Yapılandırılan fırça sayısı kadar (Firca1..FircaN) yoksa eksik olanları
   /// kullanici_adi boş olacak şekilde dis_fircalari tablosuna ekler.
-  Future<void> ensureDeviceToothbrushesExist(String deviceId) async {
+  Future<void> ensureDeviceToothbrushesExist(
+    String deviceId, {
+    bool forceRemote = false,
+    int? brushCount,
+  }) async {
     final cleanDeviceId = deviceId.trim();
     if (cleanDeviceId.isEmpty) return;
 
-    if (await _isLocalMode()) {
-      await _ensureLocalToothbrushesExist(cleanDeviceId);
+    final targetCount =
+        brushCount ?? await DeviceConfigService.getBrushCount(cleanDeviceId);
+
+    if (!forceRemote && await _isLocalMode()) {
+      await _ensureLocalToothbrushesExist(cleanDeviceId, brushCount: targetCount);
       return;
     }
 
     try {
+      await ensureInitialized();
       final response = await _client
           .from('dis_fircalari')
           .select('firca_id')
@@ -892,7 +1024,7 @@ class SupabaseService {
           .map((item) => item['firca_id']?.toString() ?? '')
           .toSet();
 
-      final requiredBrushes = ['Firca1', 'Firca2', 'Firca3', 'Firca4', 'Firca5'];
+      final requiredBrushes = _buildRequiredBrushIds(targetCount);
       final missingBrushes = requiredBrushes
           .where((brushId) => !existingBrushIds.contains(brushId))
           .toList();
@@ -939,6 +1071,102 @@ class SupabaseService {
     } catch (e) {
       debugPrint('Error ensuring device toothbrushes exist: $e');
     }
+  }
+
+  /// Belirtilen cihazın fırça sayısını (1-12) günceller.
+  /// Sayı artırıldığında eksik fırçalar oluşturulur; azaltıldığında
+  /// sınırın üzerindeki fırçalar ve fırçalama kayıtları kalıcı olarak silinir.
+  Future<List<Toothbrush>> updateDeviceBrushCount({
+    required String deviceId,
+    required int newCount,
+  }) async {
+    final cleanDeviceId = deviceId.trim().isNotEmpty
+        ? deviceId.trim()
+        : await _getDeviceId();
+    final clampedCount = newCount.clamp(
+      DeviceConfigService.minBrushCount,
+      DeviceConfigService.maxBrushCount,
+    );
+
+    final isLocal = await _isLocalMode();
+    if (!isLocal) {
+      await _checkKvkkConsent();
+    }
+
+    // 1. Mevcut tüm fırça ID'lerini topla (yerel + gerekirse uzak)
+    final localRows = await _localDb.getRawToothbrushes(cleanDeviceId);
+    final allBrushIds = <String>{
+      ...localRows
+          .map((r) => r['firca_id']?.toString() ?? '')
+          .where((id) => id.isNotEmpty),
+    };
+
+    if (!isLocal) {
+      try {
+        await ensureInitialized();
+        final remoteRes = await _client
+            .from('dis_fircalari')
+            .select('firca_id')
+            .eq('cihaz_id', cleanDeviceId);
+        for (final item in (remoteRes as List<dynamic>)) {
+          if (item is Map && item['firca_id'] != null) {
+            final fid = item['firca_id'].toString().trim();
+            if (fid.isNotEmpty) allBrushIds.add(fid);
+          }
+        }
+      } catch (e) {
+        debugPrint('Remote brush list check failed during count update: $e');
+      }
+    }
+
+    // 2. Sınırın üzerindeki fırçaları tespit et ve kalıcı olarak sil
+    final toDelete = allBrushIds
+        .where((fid) => _brushNumber(fid) > clampedCount)
+        .toList()
+      ..sort((a, b) => _brushNumber(a).compareTo(_brushNumber(b)));
+
+    for (final fircaId in toDelete) {
+      await _localDb.deleteToothbrushAndRecords(
+        deviceId: cleanDeviceId,
+        fircaId: fircaId,
+      );
+      await DeviceConfigService.clearBrushPreferences(cleanDeviceId, fircaId);
+
+      if (!isLocal) {
+        try {
+          await ensureInitialized();
+          await _client
+              .from('fircalama_kayitlari')
+              .delete()
+              .eq('cihaz_id', cleanDeviceId)
+              .eq('firca_id', fircaId);
+          await _client
+              .from('dis_fircalari')
+              .delete()
+              .eq('cihaz_id', cleanDeviceId)
+              .eq('firca_id', fircaId);
+        } catch (e) {
+          debugPrint('Remote permanent delete queued offline ($fircaId): $e');
+          await _localDb.enqueueSyncOperation(
+            deviceId: cleanDeviceId,
+            type: LocalDatabaseService.opDeleteToothbrush,
+            payload: {'firca_id': fircaId},
+          );
+        }
+      }
+    }
+
+    // 3. Yeni fırça sayısını kaydet ve eksik fırçaları oluştur
+    await DeviceConfigService.setBrushCount(cleanDeviceId, clampedCount);
+    await _ensureLocalToothbrushesExist(cleanDeviceId, brushCount: clampedCount);
+    if (!isLocal) {
+      await ensureDeviceToothbrushesExist(
+        cleanDeviceId,
+        brushCount: clampedCount,
+      );
+    }
+
+    return getAllToothbrushes(targetDeviceId: cleanDeviceId);
   }
 
   Future<List<Toothbrush>> getAllToothbrushes({String? targetDeviceId}) async {
@@ -1263,27 +1491,46 @@ class SupabaseService {
   Future<void> updateToothbrushAvatar(String id, String avatarUrl) async {
     final deviceId = await _getDeviceId();
     final fircaId = await _resolveFircaIdById(deviceId, id);
+    final isLocalPath = !avatarUrl.startsWith('http://') &&
+        !avatarUrl.startsWith('https://');
+
     await _localDb.updateToothbrushFields(
       deviceId: deviceId,
       id: id,
       fircaId: fircaId,
-      updates: {'avatar': avatarUrl},
+      updates: {
+        'avatar': avatarUrl,
+        'local_avatar_path': isLocalPath ? avatarUrl : null,
+        '_cached_avatar_url': null,
+      },
     );
 
     // Yerel modda veya yerel dosya yoluysa zaten upload_avatar kuyruğunda işlenecek
-    final isLocalPath = !avatarUrl.startsWith('http://') &&
-        !avatarUrl.startsWith('https://');
     if (await _isLocalMode() || isLocalPath) {
       return;
     }
 
     await _checkKvkkConsent();
     try {
-      await _client
-          .from('dis_fircalari')
-          .update({'avatar': avatarUrl})
-          .eq('id', id);
-      debugPrint('Updated avatar for brush $id to $avatarUrl');
+      await ensureInitialized();
+      final isLocalSyntheticId =
+          id.trim().isEmpty || id.trim().startsWith('local_brush_');
+      if (!isLocalSyntheticId) {
+        await _client
+            .from('dis_fircalari')
+            .update({'avatar': avatarUrl})
+            .eq('id', id);
+      } else if (fircaId != null && fircaId.isNotEmpty) {
+        var query = _client
+            .from('dis_fircalari')
+            .update({'avatar': avatarUrl})
+            .eq('firca_id', fircaId);
+        if (deviceId.isNotEmpty) {
+          query = query.eq('cihaz_id', deviceId);
+        }
+        await query;
+      }
+      debugPrint('Updated avatar for brush $id ($fircaId) to $avatarUrl');
     } catch (e) {
       if (_isKvkkError(e)) rethrow;
       debugPrint('Avatar URL update queued offline: $e');
@@ -1296,6 +1543,122 @@ class SupabaseService {
           'updates': {'avatar': avatarUrl},
         },
       );
+    }
+  }
+
+  /// Kullanıcının avatar düzenleyici konfigürasyonunu (parçalar ve renkler)
+  /// yerel DB'ye ve Supabase `dis_fircalari.avatar_config` sütununa kaydeder.
+  Future<void> saveToothbrushAvatarConfig({
+    required String brushId,
+    required Map<String, dynamic> avatarConfig,
+    String? id,
+  }) async {
+    final deviceId = await _getDeviceId();
+    final updates = <String, dynamic>{'avatar_config': avatarConfig};
+
+    await _localDb.updateToothbrushFields(
+      deviceId: deviceId,
+      id: id,
+      fircaId: brushId,
+      updates: updates,
+    );
+
+    if (await _isLocalMode()) {
+      return;
+    }
+
+    try {
+      await ensureInitialized();
+      await _checkKvkkConsent();
+      if (id != null && id.isNotEmpty) {
+        await _client.from('dis_fircalari').update(updates).eq('id', id);
+      } else {
+        var query = _client
+            .from('dis_fircalari')
+            .update(updates)
+            .eq('firca_id', brushId);
+        if (deviceId.isNotEmpty) {
+          query = query.eq('cihaz_id', deviceId);
+        }
+        await query;
+      }
+      debugPrint('Saved avatar_config for brush $brushId');
+    } on PostgrestException catch (e) {
+      // Sütun henüz Supabase'de eklenmediyse (42703 / PGRST204) uygulamayı kırmadan atla
+      if (e.code == '42703' || e.code == 'PGRST204') {
+        debugPrint(
+          'avatar_config column not found in Supabase yet (run supabase/add_avatar_config.sql): ${e.message}',
+        );
+        return;
+      }
+      debugPrint('Avatar config update queued offline: $e');
+      await _localDb.enqueueSyncOperation(
+        deviceId: deviceId,
+        type: LocalDatabaseService.opUpsertToothbrush,
+        payload: {'id': id, 'firca_id': brushId, 'updates': updates},
+      );
+    } catch (e) {
+      if (_isKvkkError(e)) return;
+      debugPrint('Avatar config update queued offline: $e');
+      await _localDb.enqueueSyncOperation(
+        deviceId: deviceId,
+        type: LocalDatabaseService.opUpsertToothbrush,
+        payload: {'id': id, 'firca_id': brushId, 'updates': updates},
+      );
+    }
+  }
+
+  /// Belirtilen fırça için kayıtlı avatar düzenleyici konfigürasyonunu
+  /// (Supabase veya yerel DB üzerinden) döndürür.
+  Future<Map<String, dynamic>?> getToothbrushAvatarConfig(
+    String brushId,
+  ) async {
+    final cleanBrushId = brushId.trim();
+    if (cleanBrushId.isEmpty) return null;
+    final deviceId = await _getDeviceId();
+
+    Map<String, dynamic>? readFromLocalRows(List<Map<String, dynamic>> rows) {
+      for (final row in rows) {
+        if (row['firca_id']?.toString() == cleanBrushId) {
+          final cfg = row['avatar_config'];
+          if (cfg is Map) {
+            return Map<String, dynamic>.from(cfg);
+          }
+        }
+      }
+      return null;
+    }
+
+    if (await _isLocalMode()) {
+      final rows = await _localDb.getRawToothbrushes(deviceId);
+      return readFromLocalRows(rows);
+    }
+
+    try {
+      await ensureInitialized();
+      var query = _client
+          .from('dis_fircalari')
+          .select('avatar_config')
+          .eq('firca_id', cleanBrushId);
+      if (deviceId.isNotEmpty) {
+        query = query.eq('cihaz_id', deviceId);
+      }
+      final row = await query.maybeSingle();
+      final cfg = row?['avatar_config'];
+      if (cfg is Map) {
+        final parsed = Map<String, dynamic>.from(cfg);
+        await _localDb.updateToothbrushFields(
+          deviceId: deviceId,
+          fircaId: cleanBrushId,
+          updates: {'avatar_config': parsed},
+        );
+        return parsed;
+      }
+      return null;
+    } catch (e) {
+      debugPrint('getToothbrushAvatarConfig fallback to local: $e');
+      final rows = await _localDb.getRawToothbrushes(deviceId);
+      return readFromLocalRows(rows);
     }
   }
 
@@ -1356,6 +1719,10 @@ class SupabaseService {
   Future<List<DentalAppointment>> getDentalAppointments({
     String? targetDeviceId,
   }) async {
+    if (await _isLocalMode()) {
+      return [];
+    }
+    await ensureInitialized();
     final deviceId = (targetDeviceId ?? await _getDeviceId()).trim();
     var query = _client.from('dis_randevulari').select();
     if (deviceId.isNotEmpty) {
@@ -1373,6 +1740,8 @@ class SupabaseService {
     DentalAppointment appointment, {
     String? targetDeviceId,
   }) async {
+    if (await _isLocalMode()) return;
+    await ensureInitialized();
     await _checkKvkkConsent();
     final deviceId = (targetDeviceId ?? await _getDeviceId()).trim();
     final effectiveDeviceId =
@@ -1386,6 +1755,8 @@ class SupabaseService {
     String id, {
     String? targetDeviceId,
   }) async {
+    if (await _isLocalMode()) return;
+    await ensureInitialized();
     await _checkKvkkConsent();
     final deviceId = (targetDeviceId ?? await _getDeviceId()).trim();
     var query = _client.from('dis_randevulari').delete().eq('id', id);

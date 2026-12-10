@@ -6,6 +6,7 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:share_plus/share_plus.dart';
 import '../../core/constants/app_colors.dart';
+import '../../core/theme/app_button_styles.dart';
 import '../../core/services/dental_appointment_service.dart';
 import '../../core/services/device_calendar_service.dart';
 import '../../data/models/dental_appointment.dart';
@@ -124,9 +125,9 @@ class _DentalAppointmentDetailScreenState
             onPressed: () => Navigator.of(ctx).pop(false),
             child: const Text('Vazgeç'),
           ),
-          TextButton(
+          ElevatedButton(
             onPressed: () => Navigator.of(ctx).pop(true),
-            style: TextButton.styleFrom(foregroundColor: AppColors.redMissed),
+            style: AppButtonStyles.destructive(ctx),
             child: const Text('Sil'),
           ),
         ],
@@ -656,14 +657,11 @@ class _DentalAppointmentDetailScreenState
                   const SizedBox(width: 10),
                   ElevatedButton(
                     onPressed: _isGeneratingPdf ? null : _shareBrushingPdfReport,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.white,
-                      foregroundColor: const Color(0xFF7C3AED),
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 14, vertical: 10),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
+                    style: AppButtonStyles.filled(
+                      context,
+                      color: Colors.white,
+                      foregroundColor: AppColors.purpleAccent,
+                      size: AppButtonSize.compact,
                     ),
                     child: _isGeneratingPdf
                         ? const SizedBox(
@@ -671,11 +669,7 @@ class _DentalAppointmentDetailScreenState
                             height: 16,
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
-                        : const Text(
-                            'PDF Paylaş',
-                            style: TextStyle(
-                                fontWeight: FontWeight.bold, fontSize: 12),
-                          ),
+                        : const Text('PDF Paylaş'),
                   ),
                 ],
               ),
@@ -799,10 +793,9 @@ class _DentalAppointmentDetailScreenState
                   flex: 2,
                   child: ElevatedButton.icon(
                     onPressed: _toggleCompletedOrScheduleNext,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.greenSuccess,
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(vertical: 14),
+                    style: AppButtonStyles.success(
+                      context,
+                      size: AppButtonSize.large,
                     ),
                     icon: Icon(_appointment.isCompleted
                         ? Icons.event_repeat_rounded
@@ -811,27 +804,19 @@ class _DentalAppointmentDetailScreenState
                       _appointment.isCompleted
                           ? '6 Ay Sonra Planla'
                           : 'Tamamlandı İşaretle',
-                      style: const TextStyle(fontWeight: FontWeight.bold),
                     ),
                   ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: OutlinedButton.icon(
+                  child: ElevatedButton.icon(
                     onPressed: _deleteAppointment,
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: AppColors.redMissed,
-                      side: const BorderSide(color: AppColors.redMissed),
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
-                      ),
+                    style: AppButtonStyles.destructive(
+                      context,
+                      size: AppButtonSize.large,
                     ),
                     icon: const Icon(Icons.delete_outline_rounded, size: 18),
-                    label: const Text(
-                      'Sil',
-                      style: TextStyle(fontWeight: FontWeight.bold),
-                    ),
+                    label: const Text('Sil'),
                   ),
                 ),
               ],

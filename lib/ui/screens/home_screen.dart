@@ -1,14 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../core/constants/app_colors.dart';
+import '../../core/theme/app_button_styles.dart';
 import '../../core/constants/kvkk_constants.dart';
 import '../../core/services/device_config_service.dart';
 import '../../core/services/dental_appointment_service.dart';
+import '../../core/services/sync_service.dart';
 import '../../data/models/dental_appointment.dart';
 import '../../data/models/toothbrush.dart';
 import '../../data/services/supabase_service.dart';
 import '../widgets/app_banner.dart';
 import '../widgets/app_state_view.dart';
+import '../widgets/cloud_auth_dialog.dart';
+import '../widgets/storage_mode_picker_dialog.dart';
 import '../widgets/toothbrush_lifespan_card.dart';
 import 'dental_appointments_screen.dart';
 import 'device_settings_screen.dart';
@@ -34,8 +38,56 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
-    _checkAndShowKvkkConsent();
-    _loadToothbrushes();
+    _initializeHomeFlow();
+  }
+
+  Future<void> _initializeHomeFlow() async {
+    final hasSelectedMode = await DeviceConfigService.hasSelectedStorageMode();
+    if (!hasSelectedMode && mounted) {
+      // İlk açılışta kullanıcıya Çevrimdışı / Supabase modunu sor
+      await Future<void>.delayed(Duration.zero);
+      if (!mounted) return;
+      final selected = await StorageModePickerDialog.show(context);
+      final chosenMode = selected ?? StorageMode.local;
+
+      if (chosenMode == StorageMode.supabase) {
+        // Bulut seçildiyse önce KVKK onayı, sonra Cihaz ID & Parola giriş/kayıt zorunlu
+        await _checkAndShowKvkkConsent();
+        final hasConsent = await DeviceConfigService.hasKvkkConsent();
+        if (!hasConsent || !mounted) {
+          await SyncService().setStorageMode(StorageMode.local);
+        } else {
+          final authResult = await CloudAuthDialog.show(context);
+          if (authResult == null) {
+            // Kayıt/giriş yapılmazsa Local modda devam et
+            await SyncService().setStorageMode(StorageMode.local);
+            if (mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text(
+                    'Bulut girişi/kaydı yapılmadığı için Çevrimdışı (Yerel) modda başlatıldı.',
+                  ),
+                ),
+              );
+            }
+          } else {
+            await DeviceConfigService.saveDeviceId(authResult.deviceId);
+            SupabaseService().setDeviceId(authResult.deviceId);
+            await SyncService().setStorageMode(StorageMode.supabase);
+          }
+        }
+      } else {
+        await SyncService().setStorageMode(StorageMode.local);
+      }
+    } else {
+      // Mevcut kurulum: KVKK bulut onayı yalnızca Supabase modunda sorulur
+      final isLocal = await DeviceConfigService.isLocalMode();
+      if (!isLocal) {
+        await _checkAndShowKvkkConsent();
+      }
+    }
+
+    await _loadToothbrushes();
   }
 
   Future<void> _checkAndShowKvkkConsent() async {
@@ -87,16 +139,16 @@ class _HomeScreenState extends State<HomeScreen> {
                 Navigator.of(dialogContext).pop();
                 // Reddedilse bile uygulama kapanmaz, sadece yazma engellenir
               },
-              style: TextButton.styleFrom(
-                foregroundColor: AppColors.redMissed,
-              ),
+              style: AppButtonStyles.text(dialogContext, destructive: true),
               child: Text(KvkkConstants.declineButtonText),
             ),
             ElevatedButton(
               onPressed: () async {
                 await DeviceConfigService.setKvkkConsent(true);
-                if (mounted) {
+                if (dialogContext.mounted) {
                   Navigator.of(dialogContext).pop();
+                }
+                if (mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
                       content: Text(KvkkConstants.consentGivenMessage),
@@ -105,10 +157,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   );
                 }
               },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primary,
-                foregroundColor: Colors.white,
-              ),
+              style: AppButtonStyles.primary(dialogContext),
               child: Text(KvkkConstants.acceptButtonText),
             ),
           ],
@@ -145,14 +194,32 @@ class _HomeScreenState extends State<HomeScreen> {
       }
     } catch (e) {
       if (mounted) {
+        final isLocal = await DeviceConfigService.isLocalMode();
+        if (!mounted) return;
         setState(() {
           _isLoading = false;
           _loadError = 'Kullanıcı ve fırça bilgileri yüklenemedi.';
         });
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Veriler yüklenirken bir sorun oluştu. Lütfen bağlantınızı kontrol edin.'),
+          SnackBar(
+            content: Text(
+              isLocal
+                  ? 'Yerel veriler yüklenirken bir sorun oluştu.'
+                  : 'Supabase bağlantısı kurulamadı. Çevrimdışı moda geçebilirsiniz.',
+            ),
             backgroundColor: AppColors.redMissed,
+            action: isLocal
+                ? null
+                : SnackBarAction(
+                    label: 'Çevrimdışı Geç',
+                    textColor: Colors.white,
+                    onPressed: () async {
+                      await SyncService().setStorageMode(StorageMode.local);
+                      if (mounted) {
+                        _loadToothbrushes();
+                      }
+                    },
+                  ),
           ),
         );
       }

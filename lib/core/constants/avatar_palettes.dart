@@ -74,6 +74,72 @@ class AvatarPalettes {
     Color(0xFFE2E8F0),
   ];
 
+  /// Futbol forması için 12 canlı takım rengi.
+  static const List<Color> jerseyColors = [
+    Color(0xFFFACC15), // Sarı
+    Color(0xFF1E3A8A), // Lacivert
+    Color(0xFFDC2626), // Kırmızı
+    Color(0xFF111827), // Siyah
+    Color(0xFFF8FAFC), // Beyaz
+    Color(0xFF881337), // Bordo
+    Color(0xFF0EA5E9), // Açık Mavi
+    Color(0xFF2563EB), // Kraliyet Mavisi
+    Color(0xFF16A34A), // Yeşil
+    Color(0xFFF97316), // Turuncu
+    Color(0xFF7C3AED), // Mor
+    Color(0xFF0D9488), // Turkuaz
+  ];
+
+  /// Tek dokunuşla seçilebilen 2 renkli futbol takımı kombinasyonları.
+  static const List<({String name, Color primary, Color secondary})>
+      jerseyPresets = [
+    (
+      name: 'Sarı - Lacivert',
+      primary: Color(0xFFFACC15),
+      secondary: Color(0xFF1E3A8A),
+    ),
+    (
+      name: 'Sarı - Kırmızı',
+      primary: Color(0xFFFACC15),
+      secondary: Color(0xFFDC2626),
+    ),
+    (
+      name: 'Siyah - Beyaz',
+      primary: Color(0xFF111827),
+      secondary: Color(0xFFF8FAFC),
+    ),
+    (
+      name: 'Bordo - Mavi',
+      primary: Color(0xFF881337),
+      secondary: Color(0xFF0EA5E9),
+    ),
+    (
+      name: 'Kırmızı - Beyaz',
+      primary: Color(0xFFDC2626),
+      secondary: Color(0xFFF8FAFC),
+    ),
+    (
+      name: 'Yeşil - Beyaz',
+      primary: Color(0xFF16A34A),
+      secondary: Color(0xFFF8FAFC),
+    ),
+    (
+      name: 'Mavi - Beyaz',
+      primary: Color(0xFF2563EB),
+      secondary: Color(0xFFF8FAFC),
+    ),
+    (
+      name: 'Turuncu - Siyah',
+      primary: Color(0xFFF97316),
+      secondary: Color(0xFF111827),
+    ),
+    (
+      name: 'Mor - Beyaz',
+      primary: Color(0xFF7C3AED),
+      secondary: Color(0xFFF8FAFC),
+    ),
+  ];
+
   static String colorToHex(Color color) {
     final argb = color.toARGB32();
     return '#${(argb & 0xFFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase()}';

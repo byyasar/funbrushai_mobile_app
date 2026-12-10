@@ -83,28 +83,28 @@ class ToothbrushLifespanCard extends StatelessWidget {
                 _CircularProgressBar(
                   progress: progress,
                   color: progressColor,
-                  size: 56,
+                  size: 72,
                   strokeWidth: 4.0,
-                  child: Padding(
-                    padding: const EdgeInsets.all(3.5),
-                    child: CircleAvatar(
-                      backgroundImage: resolveAvatarImage(toothbrush.avatar),
-                      onBackgroundImageError:
-                          resolveAvatarImage(toothbrush.avatar) != null
-                              ? (_, __) {}
-                              : null,
-                      backgroundColor: Colors.grey.shade300,
-                      child: resolveAvatarImage(toothbrush.avatar) == null
-                          ? Text(
-                              toothbrush.userName.isNotEmpty ? toothbrush.userName[0].toUpperCase() : '?',
-                              style: const TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.bold,
-                                color: AppColors.primary,
-                              ),
-                            )
-                          : null,
-                    ),
+                  child: CircleAvatar(
+                    radius: 30,
+                    backgroundImage: resolveAvatarImage(toothbrush.avatar),
+                    onBackgroundImageError:
+                        resolveAvatarImage(toothbrush.avatar) != null
+                            ? (_, __) {}
+                            : null,
+                    backgroundColor: Colors.grey.shade300,
+                    child: resolveAvatarImage(toothbrush.avatar) == null
+                        ? Text(
+                            toothbrush.userName.isNotEmpty
+                                ? toothbrush.userName[0].toUpperCase()
+                                : '?',
+                            style: const TextStyle(
+                              fontSize: 22,
+                              fontWeight: FontWeight.bold,
+                              color: AppColors.primary,
+                            ),
+                          )
+                        : null,
                   ),
                 ),
                 Positioned(

@@ -6,6 +6,7 @@ enum AvatarCategory {
   eyes,
   mouth,
   clothing,
+  jersey,
   accessory,
   background,
 }
@@ -23,6 +24,8 @@ extension AvatarCategoryX on AvatarCategory {
         return 'İfade';
       case AvatarCategory.clothing:
         return 'Kıyafet';
+      case AvatarCategory.jersey:
+        return 'Forma';
       case AvatarCategory.accessory:
         return 'Aksesuar';
       case AvatarCategory.background:
@@ -42,6 +45,8 @@ extension AvatarCategoryX on AvatarCategory {
         return Icons.sentiment_satisfied_alt_rounded;
       case AvatarCategory.clothing:
         return Icons.checkroom_rounded;
+      case AvatarCategory.jersey:
+        return Icons.sports_soccer_rounded;
       case AvatarCategory.accessory:
         return Icons.auto_awesome_rounded;
       case AvatarCategory.background:
@@ -52,6 +57,7 @@ extension AvatarCategoryX on AvatarCategory {
   bool get supportsColorPalette {
     switch (this) {
       case AvatarCategory.mouth:
+      case AvatarCategory.jersey:
         return false;
       default:
         return true;

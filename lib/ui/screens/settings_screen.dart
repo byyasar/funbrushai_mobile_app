@@ -8,6 +8,7 @@ import 'package:permission_handler/permission_handler.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 import '../../core/constants/app_colors.dart';
+import '../../core/theme/app_button_styles.dart';
 import '../../core/providers/mascot_provider.dart';
 import '../../core/utils/avatar_image_helper.dart';
 import '../../data/models/toothbrush.dart';
@@ -182,10 +183,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
           ElevatedButton(
             onPressed: () => Navigator.of(ctx).pop(true),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.redMissed,
-              foregroundColor: Colors.white,
-            ),
+            style: AppButtonStyles.destructive(ctx),
             child: const Text('Sıfırla'),
           ),
         ],
@@ -917,12 +915,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                                       _imageFile = null;
                                                     });
                                                   },
-                                            style: OutlinedButton.styleFrom(
-                                              minimumSize: const Size.fromHeight(44),
-                                              shape: RoundedRectangleBorder(
-                                                borderRadius: BorderRadius.circular(12),
-                                              ),
-                                            ),
+                                            style: AppButtonStyles.outlined(context),
                                             child: const Text('İptal'),
                                           ),
                                         ),
@@ -931,13 +924,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                           flex: 2,
                                           child: ElevatedButton(
                                             onPressed: _isUploading ? null : _uploadAvatar,
-                                            style: ElevatedButton.styleFrom(
-                                              backgroundColor: AppColors.primary,
-                                              minimumSize: const Size.fromHeight(44),
-                                              shape: RoundedRectangleBorder(
-                                                borderRadius: BorderRadius.circular(12),
-                                              ),
-                                            ),
+                                            style: AppButtonStyles.primary(context),
                                             child: _isUploading
                                                 ? const SizedBox(
                                                     height: 20,
@@ -947,14 +934,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                                       strokeWidth: 2,
                                                     ),
                                                   )
-                                                : const Text(
-                                                    'Avatarı Kaydet',
-                                                    style: TextStyle(
-                                                      fontSize: 14,
-                                                      fontWeight: FontWeight.bold,
-                                                      color: Colors.white,
-                                                    ),
-                                                  ),
+                                                : const Text('Avatarı Kaydet'),
                                           ),
                                         ),
                                       ],
@@ -1042,23 +1022,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                                 ),
                                               ),
                                               const SizedBox(height: 8),
-                                              SizedBox(
-                                                height: 32,
-                                                child: OutlinedButton.icon(
-                                                  onPressed: () => _showImageSourceActionSheet(context),
-                                                  icon: const Icon(Icons.photo_camera, size: 15),
-                                                  label: const Text(
-                                                    'Fotoğrafı Değiştir',
-                                                    style: TextStyle(fontSize: 12),
-                                                  ),
-                                                  style: OutlinedButton.styleFrom(
-                                                    foregroundColor: AppColors.primary,
-                                                    side: const BorderSide(color: AppColors.primary),
-                                                    padding: const EdgeInsets.symmetric(horizontal: 10),
-                                                    shape: RoundedRectangleBorder(
-                                                      borderRadius: BorderRadius.circular(10),
-                                                    ),
-                                                  ),
+                                              OutlinedButton.icon(
+                                                onPressed: () => _showImageSourceActionSheet(context),
+                                                icon: const Icon(Icons.photo_camera_rounded, size: 15),
+                                                label: const Text('Fotoğrafı Değiştir'),
+                                                style: AppButtonStyles.outlined(
+                                                  context,
+                                                  size: AppButtonSize.compact,
                                                 ),
                                               ),
                                             ],
@@ -1200,26 +1170,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                               trailing: TextButton(
                                                 onPressed:
                                                     _confirmResetSelectedUserLevel,
-                                                style: TextButton.styleFrom(
-                                                  foregroundColor:
-                                                      AppColors.redMissed,
-                                                  padding: const EdgeInsets
-                                                      .symmetric(
-                                                    horizontal: 10,
-                                                    vertical: 4,
-                                                  ),
-                                                  minimumSize: Size.zero,
-                                                  tapTargetSize:
-                                                      MaterialTapTargetSize
-                                                          .shrinkWrap,
+                                                style: AppButtonStyles.text(
+                                                  context,
+                                                  destructive: true,
+                                                  compact: true,
                                                 ),
-                                                child: const Text(
-                                                  'Sıfırla',
-                                                  style: TextStyle(
-                                                    fontSize: 12,
-                                                    fontWeight: FontWeight.bold,
-                                                  ),
-                                                ),
+                                                child: const Text('Sıfırla'),
                                               ),
                                               onTap:
                                                   _confirmResetSelectedUserLevel,

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import '../../core/constants/app_colors.dart';
+import '../../core/theme/app_button_styles.dart';
 import '../../core/services/audio_mixer_service.dart';
 import '../../core/services/music_config_service.dart';
 import '../widgets/app_banner.dart';
@@ -291,10 +292,7 @@ class _MusicEditorScreenState extends State<MusicEditorScreen> {
                                   nameFocusNode.unfocus();
                                   Navigator.pop(sheetCtx);
                                 },
-                                style: OutlinedButton.styleFrom(
-                                  padding: const EdgeInsets.symmetric(vertical: 12),
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                                ),
+                                style: AppButtonStyles.outlined(sheetCtx),
                                 child: const Text('Vazgeç'),
                               ),
                             ),
@@ -302,12 +300,7 @@ class _MusicEditorScreenState extends State<MusicEditorScreen> {
                             Expanded(
                               flex: 2,
                               child: ElevatedButton.icon(
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: AppColors.primary,
-                                  foregroundColor: Colors.white,
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                                  padding: const EdgeInsets.symmetric(vertical: 12),
-                                ),
+                                style: AppButtonStyles.primary(sheetCtx),
                                 icon: const Icon(Icons.check, size: 18),
                                 label: const Text('Kaydet', style: TextStyle(fontWeight: FontWeight.bold)),
                                 onPressed: () async {
@@ -582,19 +575,11 @@ class _MusicEditorScreenState extends State<MusicEditorScreen> {
                           : const Icon(Icons.save_rounded, color: Colors.white),
                       label: Text(
                         _isSaving ? _savingStatusText : 'Fırçalama Müziğini Kaydet',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                        ),
                       ),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.primary,
-                        padding: const EdgeInsets.symmetric(vertical: 16),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                        elevation: 3,
+                      style: AppButtonStyles.primary(
+                        context,
+                        size: AppButtonSize.large,
+                        fullWidth: true,
                       ),
                     ),
                     const SizedBox(height: 24),
@@ -714,10 +699,10 @@ class _MusicEditorScreenState extends State<MusicEditorScreen> {
                     )
                   : const Icon(Icons.upload_file_rounded),
               label: Text(_isLoadingFile ? 'Yükleniyor...' : 'Cihazdan Müzik Seç (.mp3 / .m4a / .wav)'),
-              style: OutlinedButton.styleFrom(
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                side: const BorderSide(color: AppColors.primary, width: 1.5),
+              style: AppButtonStyles.outlined(
+                context,
+                size: AppButtonSize.large,
+                fullWidth: true,
               ),
             ),
           ],

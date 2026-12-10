@@ -7,6 +7,11 @@ abstract class AvatarRepository {
   List<AvatarLayerItem> getItemsByCategory(AvatarCategory category);
   Future<AvatarConfig?> loadSavedConfig({String? brushId});
   Future<void> saveConfigLocally(AvatarConfig config, {String? brushId});
+  Future<void> saveConfigRemotely({
+    required AvatarConfig config,
+    required String toothbrushId,
+    required String fircaId,
+  });
   Future<String?> uploadAndAssignAvatar({
     required File pngFile,
     required String toothbrushId,

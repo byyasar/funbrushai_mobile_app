@@ -4,13 +4,16 @@ import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../../core/constants/app_colors.dart';
+import '../../core/theme/app_button_styles.dart';
 import '../../core/constants/kvkk_constants.dart';
 import '../../core/constants/supabase_constants.dart';
 import '../../core/services/device_config_service.dart';
+import '../../core/services/local_database_service.dart';
 import '../../core/services/sync_service.dart';
 import '../../data/models/toothbrush.dart';
 import '../../data/services/supabase_service.dart';
 import '../widgets/app_banner.dart';
+import '../widgets/cloud_auth_dialog.dart';
 
 class DeviceSettingsScreen extends StatefulWidget {
   const DeviceSettingsScreen({super.key});
@@ -36,6 +39,8 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
 
   bool _isLoading = true;
   bool _isLoadingBrushes = false;
+  int _brushCount = DeviceConfigService.defaultBrushCount;
+  bool _isUpdatingBrushCount = false;
   bool _isTesting = false;
   bool _isSaving = false;
   bool _isSavingDeviceId = false;
@@ -97,9 +102,120 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
     });
   }
 
+  Future<bool> _requestKvkkConsentForCloud() async {
+    if (await DeviceConfigService.hasKvkkConsent()) {
+      return true;
+    }
+    if (!mounted) return false;
+    final accepted = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Supabase İçin KVKK Onayı'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Verilerinizi Supabase bulut sunucusuna göndermek için KVKK ve çocuk verisi gizliliği onayı gereklidir. Çevrimdışı (Yerel) modda bu onaya gerek yoktur.',
+                style: TextStyle(fontSize: 13, height: 1.4),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                KvkkConstants.fullText,
+                style: const TextStyle(fontSize: 12, height: 1.45),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Vazgeç'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            style: AppButtonStyles.primary(ctx),
+            child: const Text('Onayla ve Devam Et'),
+          ),
+        ],
+      ),
+    );
+    if (accepted == true) {
+      await _grantKvkkConsent();
+      return true;
+    }
+    return false;
+  }
+
   Future<void> _changeStorageMode(StorageMode mode) async {
     final syncService = context.read<SyncService>();
     if (syncService.storageMode == mode) return;
+
+    // Yerel -> Supabase geçişinde önce KVKK onayı, internet ve Cihaz ID + Parola doğrulaması/kaydı zorunlu
+    if (mode == StorageMode.supabase) {
+      final hasConsent = await _requestKvkkConsentForCloud();
+      if (!hasConsent) return;
+
+      if (!await syncService.hasInternetConnection()) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text(
+                'Bulut moduna geçmek için internet bağlantısı gereklidir. Yerel modda devam ediliyor.',
+              ),
+              backgroundColor: AppColors.redMissed,
+            ),
+          );
+        }
+        return;
+      }
+
+      if (!mounted) return;
+      final oldDeviceId = _savedDeviceId.isNotEmpty
+          ? _savedDeviceId
+          : await DeviceConfigService.getDeviceId();
+      if (!mounted) return;
+
+      final authResult = await CloudAuthDialog.show(
+        context,
+        initialDeviceId: oldDeviceId,
+      );
+
+      // Kullanıcı giriş/kayıt yapmadan vazgeçtiyse Local modda kal
+      if (authResult == null) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text(
+                'Bulut girişi/kaydı yapılmadığı için Çevrimdışı (Yerel) modda devam ediliyor.',
+              ),
+            ),
+          );
+        }
+        return;
+      }
+
+      // Yeni kayıt ile farklı bir Cihaz ID seçildiyse eski yerel verileri taşı
+      if (authResult.isNewRegistration && oldDeviceId != authResult.deviceId) {
+        await LocalDatabaseService().copyDeviceDataIfTargetEmpty(
+          oldDeviceId,
+          authResult.deviceId,
+        );
+      }
+
+      await DeviceConfigService.saveDeviceId(authResult.deviceId);
+      _supabaseService.setDeviceId(authResult.deviceId);
+      if (mounted) {
+        setState(() {
+          _savedDeviceId = authResult.deviceId;
+          _deviceIdController.text = authResult.deviceId;
+          _devicePasswordController.clear();
+          _deviceAuthError = null;
+        });
+      }
+    }
 
     // Yerel moda geçerken internet varsa mevcut Supabase verilerini ve avatarlarını otomatik yerele al
     if (mode == StorageMode.local) {
@@ -114,23 +230,66 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
 
     await syncService.setStorageMode(mode);
     await _loadToothbrushesForDevice(_deviceIdController.text);
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            mode == StorageMode.local
-                ? 'Yerel Depolama modu etkinleştirildi. Mevcut profiller, kayıtlar ve avatarlar cihaza alındı.'
-                : 'Supabase Bulut modu etkinleştirildi. Çevrimdışı kayıtlar internet gelince otomatik gönderilir.',
+    if (!mounted) return;
+
+    if (mode == StorageMode.supabase) {
+      final action = await showDialog<String>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Supabase Bulut Modu Aktif'),
+          content: const Text(
+            'Mevcut verilerinizi şimdi senkronize etmek ister misiniz?',
           ),
-          backgroundColor: AppColors.greenSuccess,
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop('later'),
+              child: const Text('Şimdi Değil'),
+            ),
+            OutlinedButton(
+              onPressed: () => Navigator.of(ctx).pop('pull'),
+              child: const Text('Buluttan İndir'),
+            ),
+            ElevatedButton(
+              onPressed: () => Navigator.of(ctx).pop('push'),
+              style: AppButtonStyles.primary(ctx),
+              child: const Text('Yereli Gönder'),
+            ),
+          ],
         ),
       );
+      if (!mounted) return;
+      if (action == 'push') {
+        await _pushLocalToSupabase();
+      } else if (action == 'pull') {
+        await _pullSupabaseToLocal();
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Supabase Bulut modu etkinleştirildi. Çevrimdışı kayıtlar internet gelince otomatik gönderilir.',
+            ),
+            backgroundColor: AppColors.greenSuccess,
+          ),
+        );
+      }
+      return;
     }
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text(
+          'Çevrimdışı (Yerel) mod etkinleştirildi. Tüm veriler yalnızca bu cihazda saklanır.',
+        ),
+        backgroundColor: AppColors.greenSuccess,
+      ),
+    );
   }
 
   Future<void> _pushLocalToSupabase() async {
     final syncService = context.read<SyncService>();
     if (syncService.isSyncing) return;
+    final hasConsent = await _requestKvkkConsentForCloud();
+    if (!hasConsent) return;
     try {
       final report = await syncService.pushAllLocalDataToSupabase();
       await _loadToothbrushesForDevice(_deviceIdController.text);
@@ -267,7 +426,7 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
               overflow: TextOverflow.ellipsis,
             ),
           ),
-          if (syncService.pendingCount > 0) ...[
+          if (!isLocal && syncService.pendingCount > 0) ...[
             const SizedBox(width: 8),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
@@ -359,17 +518,10 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
                         ),
                       )
                     : const Icon(Icons.cloud_upload_rounded, size: 17),
-                label: const Text(
-                  'Supabase\'e Gönder',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
-                ),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primary,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 11),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
+                label: const Text('Supabase\'e Gönder'),
+                style: AppButtonStyles.primary(
+                  context,
+                  size: AppButtonSize.compact,
                 ),
               ),
             ),
@@ -378,19 +530,10 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
               child: OutlinedButton.icon(
                 onPressed: syncService.isSyncing ? null : _pullSupabaseToLocal,
                 icon: const Icon(Icons.cloud_download_rounded, size: 17),
-                label: const Text(
-                  'Yerele İndir',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
-                ),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: AppColors.primary,
-                  side: BorderSide(
-                    color: AppColors.primary.withValues(alpha: 0.6),
-                  ),
-                  padding: const EdgeInsets.symmetric(vertical: 11),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
+                label: const Text('Yerele İndir'),
+                style: AppButtonStyles.outlined(
+                  context,
+                  size: AppButtonSize.compact,
                 ),
               ),
             ),
@@ -518,6 +661,13 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
     try {
       final brushes = await _supabaseService.getAllToothbrushes(targetDeviceId: cleanId);
       final inactiveSet = await DeviceConfigService.getInactiveBrushIds(cleanId);
+      final savedCount = await DeviceConfigService.getBrushCount(cleanId);
+      final resolvedCount = brushes.isNotEmpty
+          ? brushes.length.clamp(
+              DeviceConfigService.minBrushCount,
+              DeviceConfigService.maxBrushCount,
+            )
+          : savedCount;
       final statusMap = <String, bool>{};
       for (final b in brushes) {
         statusMap[b.fircaId] = !inactiveSet.contains(b.fircaId);
@@ -526,6 +676,7 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
         setState(() {
           _toothbrushes = brushes;
           _activeStatusMap = statusMap;
+          _brushCount = resolvedCount;
         });
       }
     } catch (e) {
@@ -533,6 +684,139 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
     } finally {
       if (mounted) {
         setState(() => _isLoadingBrushes = false);
+      }
+    }
+  }
+
+  Future<void> _handleBrushCountChange(int targetCount) async {
+    if (_isUpdatingBrushCount) return;
+    final clamped = targetCount.clamp(
+      DeviceConfigService.minBrushCount,
+      DeviceConfigService.maxBrushCount,
+    );
+    if (clamped == _brushCount) return;
+
+    final activeId = _savedDeviceId.isNotEmpty
+        ? _savedDeviceId
+        : _deviceIdController.text.trim();
+    if (activeId.isEmpty) return;
+
+    // Sayı azaltılıyorsa silinecek fırçaları listele ve kullanıcıdan kalıcı silme onayı al
+    if (clamped < _brushCount) {
+      final toDelete = _toothbrushes.where((b) {
+        final num = int.tryParse(b.fircaId.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0;
+        return num > clamped;
+      }).toList();
+
+      final namesText = toDelete.isNotEmpty
+          ? toDelete
+              .map((b) =>
+                  '• ${b.fircaId}${b.userName.isNotEmpty ? ' (${b.userName})' : ''}')
+              .join('\n')
+          : '• Firca${clamped + 1}${_brushCount > clamped + 1 ? ' – Firca$_brushCount' : ''}';
+
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          title: const Row(
+            children: [
+              Icon(Icons.warning_amber_rounded, color: AppColors.redMissed),
+              SizedBox(width: 8),
+              Expanded(child: Text('Fırça Sayısını Azalt')),
+            ],
+          ),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Fırça sayısını $_brushCount → $clamped olarak azaltmak üzeresiniz. Aşağıdaki fırçalar, profilleri, avatarları ve tüm fırçalama geçmişleri kalıcı olarak silinecektir:',
+                  style: const TextStyle(fontSize: 13, height: 1.4),
+                ),
+                const SizedBox(height: 10),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: AppColors.redMissed.withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color: AppColors.redMissed.withValues(alpha: 0.35),
+                    ),
+                  ),
+                  child: Text(
+                    namesText,
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.redMissed,
+                      height: 1.45,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                const Text(
+                  'Bu işlem geri alınamaz. Devam etmek istiyor musunuz?',
+                  style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: const Text('Vazgeç'),
+            ),
+            ElevatedButton(
+              onPressed: () => Navigator.of(ctx).pop(true),
+              style: AppButtonStyles.destructive(ctx),
+              child: const Text('Kalıcı Olarak Sil'),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true) return;
+    }
+
+    setState(() => _isUpdatingBrushCount = true);
+    try {
+      final updated = await _supabaseService.updateDeviceBrushCount(
+        deviceId: activeId,
+        newCount: clamped,
+      );
+      final inactiveSet = await DeviceConfigService.getInactiveBrushIds(activeId);
+      final statusMap = <String, bool>{};
+      for (final b in updated) {
+        statusMap[b.fircaId] = !inactiveSet.contains(b.fircaId);
+      }
+      if (!mounted) return;
+      setState(() {
+        _toothbrushes = updated;
+        _activeStatusMap = statusMap;
+        _brushCount = clamped;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Fırça sayısı $clamped olarak güncellendi.'),
+          backgroundColor: AppColors.greenSuccess,
+        ),
+      );
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Fırça sayısı güncellenemedi: ${e.toString().replaceFirst('Exception: ', '')}',
+            ),
+            backgroundColor: AppColors.redMissed,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isUpdatingBrushCount = false);
       }
     }
   }
@@ -748,10 +1032,7 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
                 Navigator.of(ctx).pop();
                 await _grantKvkkConsent();
               },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primary,
-                foregroundColor: Colors.white,
-              ),
+              style: AppButtonStyles.primary(ctx),
               child: const Text('Onay Ver'),
             ),
         ],
@@ -798,10 +1079,7 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
           ),
           ElevatedButton(
             onPressed: () => Navigator.of(ctx).pop(true),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.redMissed,
-              foregroundColor: Colors.white,
-            ),
+            style: AppButtonStyles.destructive(ctx),
             child: const Text('Geri Çek'),
           ),
         ],
@@ -1009,10 +1287,7 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
             child: const Text('Vazgeç'),
           ),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.missedRed,
-              foregroundColor: Colors.white,
-            ),
+            style: AppButtonStyles.destructive(ctx),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Sıfırla'),
           ),
@@ -1258,21 +1533,10 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
                                       Icons.help_outline_rounded,
                                       size: 16,
                                     ),
-                                    label: const Text(
-                                      'Parolamı Unuttum',
-                                      style: TextStyle(
-                                        fontSize: 12.5,
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                    style: TextButton.styleFrom(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 8,
-                                        vertical: 2,
-                                      ),
-                                      minimumSize: Size.zero,
-                                      tapTargetSize:
-                                          MaterialTapTargetSize.shrinkWrap,
+                                    label: const Text('Parolamı Unuttum'),
+                                    style: AppButtonStyles.text(
+                                      context,
+                                      compact: true,
                                     ),
                                   ),
                                 ),
@@ -1331,22 +1595,11 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
                                             Icons.verified_user_outlined,
                                             size: 18,
                                           ),
-                                    label: const Text(
-                                      'Doğrula ve Kaydet',
-                                      style: TextStyle(
-                                        fontWeight: FontWeight.bold,
-                                        fontSize: 14,
-                                      ),
-                                    ),
-                                    style: ElevatedButton.styleFrom(
-                                      backgroundColor: AppColors.primary,
-                                      foregroundColor: Colors.white,
-                                      padding: const EdgeInsets.symmetric(
-                                        vertical: 13,
-                                      ),
-                                      shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(12),
-                                      ),
+                                    label: const Text('Doğrula ve Kaydet'),
+                                    style: AppButtonStyles.primary(
+                                      context,
+                                      size: AppButtonSize.large,
+                                      fullWidth: true,
                                     ),
                                   ),
                                 ),
@@ -1528,22 +1781,11 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
                                             Icons.add_rounded,
                                             size: 20,
                                           ),
-                                    label: const Text(
-                                      'Cihazı Oluştur',
-                                      style: TextStyle(
-                                        fontWeight: FontWeight.bold,
-                                        fontSize: 14,
-                                      ),
-                                    ),
-                                    style: ElevatedButton.styleFrom(
-                                      backgroundColor: AppColors.primary,
-                                      foregroundColor: Colors.white,
-                                      padding: const EdgeInsets.symmetric(
-                                        vertical: 13,
-                                      ),
-                                      shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(12),
-                                      ),
+                                    label: const Text('Cihazı Oluştur'),
+                                    style: AppButtonStyles.primary(
+                                      context,
+                                      size: AppButtonSize.large,
+                                      fullWidth: true,
                                     ),
                                   ),
                                 ),
@@ -1605,6 +1847,134 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
                                   ),
                                   children: [
                                     const SizedBox(height: 6),
+                                    // Fırça Sayısı Kontrol Çubuğu (1 - 12)
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 12,
+                                        vertical: 10,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: isDark
+                                            ? AppColors.inputFillDark
+                                            : AppColors.inputFillLight,
+                                        borderRadius: BorderRadius.circular(14),
+                                        border: Border.all(
+                                          color: AppColors.primary
+                                              .withValues(alpha: 0.25),
+                                        ),
+                                      ),
+                                      child: Row(
+                                        children: [
+                                          const Icon(
+                                            Icons.cleaning_services_rounded,
+                                            color: AppColors.primary,
+                                            size: 20,
+                                          ),
+                                          const SizedBox(width: 10),
+                                          Expanded(
+                                            child: Column(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              children: [
+                                                const Text(
+                                                  'Fırça Sayısı',
+                                                  style: TextStyle(
+                                                    fontSize: 13,
+                                                    fontWeight: FontWeight.bold,
+                                                  ),
+                                                ),
+                                                Text(
+                                                  '1 – 12 arası seçilebilir',
+                                                  style: TextStyle(
+                                                    fontSize: 11,
+                                                    color: isDark
+                                                        ? AppColors
+                                                            .secondaryTextDark
+                                                        : AppColors
+                                                            .secondaryTextLight,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                          if (_isUpdatingBrushCount)
+                                            const SizedBox(
+                                              width: 22,
+                                              height: 22,
+                                              child: CircularProgressIndicator(
+                                                strokeWidth: 2,
+                                              ),
+                                            )
+                                          else
+                                            Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                IconButton(
+                                                  onPressed: _brushCount >
+                                                          DeviceConfigService
+                                                              .minBrushCount
+                                                      ? () =>
+                                                          _handleBrushCountChange(
+                                                            _brushCount - 1,
+                                                          )
+                                                      : null,
+                                                  icon: const Icon(
+                                                    Icons
+                                                        .remove_circle_outline_rounded,
+                                                  ),
+                                                  color: AppColors.redMissed,
+                                                  tooltip: 'Fırça azalt',
+                                                  constraints:
+                                                      const BoxConstraints(
+                                                    minWidth: 34,
+                                                    minHeight: 34,
+                                                  ),
+                                                  padding: EdgeInsets.zero,
+                                                ),
+                                                Container(
+                                                  constraints:
+                                                      const BoxConstraints(
+                                                    minWidth: 34,
+                                                  ),
+                                                  alignment: Alignment.center,
+                                                  child: Text(
+                                                    '$_brushCount',
+                                                    style: const TextStyle(
+                                                      fontSize: 16,
+                                                      fontWeight:
+                                                          FontWeight.bold,
+                                                      color: AppColors.primary,
+                                                    ),
+                                                  ),
+                                                ),
+                                                IconButton(
+                                                  onPressed: _brushCount <
+                                                          DeviceConfigService
+                                                              .maxBrushCount
+                                                      ? () =>
+                                                          _handleBrushCountChange(
+                                                            _brushCount + 1,
+                                                          )
+                                                      : null,
+                                                  icon: const Icon(
+                                                    Icons
+                                                        .add_circle_outline_rounded,
+                                                  ),
+                                                  color: AppColors.primary,
+                                                  tooltip: 'Fırça artır',
+                                                  constraints:
+                                                      const BoxConstraints(
+                                                    minWidth: 34,
+                                                    minHeight: 34,
+                                                  ),
+                                                  padding: EdgeInsets.zero,
+                                                ),
+                                              ],
+                                            ),
+                                        ],
+                                      ),
+                                    ),
+                                    const SizedBox(height: 12),
                                     Text(
                                       'Bu cihaza bağlı kullanıcıları aktif/pasif yapın. 4 kullanıcı aktif olduğunda 2x2 düzeninde listelenir.',
                                       style: TextStyle(
@@ -1766,7 +2136,9 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
                                         ?.copyWith(fontWeight: FontWeight.bold),
                                   ),
                                   subtitle: Text(
-                                    'Supabase URL ve API anahtarı',
+                                    context.watch<SyncService>().isLocalMode
+                                        ? 'Supabase modunda kullanılır • Şu an çevrimdışı'
+                                        : 'Supabase URL ve API anahtarı',
                                     style: TextStyle(
                                       fontSize: 12,
                                       color: isDark
@@ -1894,23 +2266,14 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
                                       children: [
                                         // Bağlantıyı Test Et Butonu
                                         Expanded(
+                                          flex: 2,
                                           child: OutlinedButton(
                                             onPressed: (_isTesting || _isSaving)
                                                 ? null
                                                 : _testConnectionInternal,
-                                            style: OutlinedButton.styleFrom(
-                                              padding:
-                                                  const EdgeInsets.symmetric(
-                                                vertical: 14,
-                                              ),
-                                              side: const BorderSide(
-                                                color: AppColors.primary,
-                                                width: 1.5,
-                                              ),
-                                              shape: RoundedRectangleBorder(
-                                                borderRadius:
-                                                    BorderRadius.circular(12),
-                                              ),
+                                            style: AppButtonStyles.outlined(
+                                              context,
+                                              size: AppButtonSize.large,
                                             ),
                                             child: _isTesting
                                                 ? const SizedBox(
@@ -1921,49 +2284,38 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
                                                       strokeWidth: 2,
                                                     ),
                                                   )
-                                                : const Row(
-                                                    mainAxisAlignment:
-                                                        MainAxisAlignment
-                                                            .center,
-                                                    children: [
-                                                      Icon(
-                                                        Icons.network_check,
-                                                        size: 18,
-                                                      ),
-                                                      SizedBox(width: 6),
-                                                      Text(
-                                                        'Test Et',
-                                                        style: TextStyle(
-                                                          fontWeight:
-                                                              FontWeight.bold,
+                                                : const FittedBox(
+                                                    fit: BoxFit.scaleDown,
+                                                    child: Row(
+                                                      mainAxisSize:
+                                                          MainAxisSize.min,
+                                                      mainAxisAlignment:
+                                                          MainAxisAlignment
+                                                              .center,
+                                                      children: [
+                                                        Icon(
+                                                          Icons.network_check,
+                                                          size: 18,
                                                         ),
-                                                      ),
-                                                    ],
+                                                        SizedBox(width: 6),
+                                                        Text('Test Et'),
+                                                      ],
+                                                    ),
                                                   ),
                                           ),
                                         ),
-                                        const SizedBox(width: 12),
+                                        const SizedBox(width: 10),
 
                                         // Kaydet ve Bağlan Butonu
                                         Expanded(
-                                          flex: 2,
+                                          flex: 3,
                                           child: ElevatedButton(
                                             onPressed: (_isTesting || _isSaving)
                                                 ? null
                                                 : _handleSaveAndConnect,
-                                            style: ElevatedButton.styleFrom(
-                                              backgroundColor:
-                                                  AppColors.primary,
-                                              foregroundColor: Colors.white,
-                                              padding:
-                                                  const EdgeInsets.symmetric(
-                                                vertical: 14,
-                                              ),
-                                              elevation: 2,
-                                              shape: RoundedRectangleBorder(
-                                                borderRadius:
-                                                    BorderRadius.circular(12),
-                                              ),
+                                            style: AppButtonStyles.primary(
+                                              context,
+                                              size: AppButtonSize.large,
                                             ),
                                             child: _isSaving
                                                 ? const SizedBox(
@@ -1975,25 +2327,25 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
                                                       color: Colors.white,
                                                     ),
                                                   )
-                                                : const Row(
-                                                    mainAxisAlignment:
-                                                        MainAxisAlignment
-                                                            .center,
-                                                    children: [
-                                                      Icon(
-                                                        Icons.save_outlined,
-                                                        size: 20,
-                                                      ),
-                                                      SizedBox(width: 6),
-                                                      Text(
-                                                        'Kaydet ve Bağlan',
-                                                        style: TextStyle(
-                                                          fontWeight:
-                                                              FontWeight.bold,
-                                                          fontSize: 15,
+                                                : const FittedBox(
+                                                    fit: BoxFit.scaleDown,
+                                                    child: Row(
+                                                      mainAxisSize:
+                                                          MainAxisSize.min,
+                                                      mainAxisAlignment:
+                                                          MainAxisAlignment
+                                                              .center,
+                                                      children: [
+                                                        Icon(
+                                                          Icons.save_outlined,
+                                                          size: 19,
                                                         ),
-                                                      ),
-                                                    ],
+                                                        SizedBox(width: 6),
+                                                        Text(
+                                                          'Kaydet ve Bağlan',
+                                                        ),
+                                                      ],
+                                                    ),
                                                   ),
                                           ),
                                         ),
@@ -2164,15 +2516,11 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
                                           icon: const Icon(Icons.privacy_tip_outlined, size: 18),
                                           label: const Text(
                                             'KVKK Metnini Gör ve Onayla',
-                                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
                                           ),
-                                          style: ElevatedButton.styleFrom(
-                                            backgroundColor: AppColors.primary,
-                                            foregroundColor: Colors.white,
-                                            padding: const EdgeInsets.symmetric(vertical: 14),
-                                            shape: RoundedRectangleBorder(
-                                              borderRadius: BorderRadius.circular(12),
-                                            ),
+                                          style: AppButtonStyles.primary(
+                                            context,
+                                            size: AppButtonSize.large,
+                                            fullWidth: true,
                                           ),
                                         ),
                                       )
@@ -2183,17 +2531,8 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
                                             child: OutlinedButton.icon(
                                               onPressed: _showKvkkConsentDialog,
                                               icon: const Icon(Icons.description_outlined, size: 18),
-                                              label: const Text(
-                                                'Metni Görüntüle',
-                                                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
-                                              ),
-                                              style: OutlinedButton.styleFrom(
-                                                padding: const EdgeInsets.symmetric(vertical: 12),
-                                                side: const BorderSide(color: AppColors.primary, width: 1.5),
-                                                shape: RoundedRectangleBorder(
-                                                  borderRadius: BorderRadius.circular(12),
-                                                ),
-                                              ),
+                                              label: const Text('Metni Görüntüle'),
+                                              style: AppButtonStyles.outlined(context),
                                             ),
                                           ),
                                           const SizedBox(width: 12),
@@ -2201,18 +2540,8 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
                                             child: ElevatedButton.icon(
                                               onPressed: _revokeKvkkConsent,
                                               icon: const Icon(Icons.block_outlined, size: 18),
-                                              label: const Text(
-                                                'Onayı Geri Çek',
-                                                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
-                                              ),
-                                              style: ElevatedButton.styleFrom(
-                                                backgroundColor: AppColors.redMissed,
-                                                foregroundColor: Colors.white,
-                                                padding: const EdgeInsets.symmetric(vertical: 12),
-                                                shape: RoundedRectangleBorder(
-                                                  borderRadius: BorderRadius.circular(12),
-                                                ),
-                                              ),
+                                              label: const Text('Onayı Geri Çek'),
+                                              style: AppButtonStyles.destructive(context),
                                             ),
                                           ),
                                         ],
@@ -2445,10 +2774,7 @@ class _ForgotPasswordDialogState extends State<_ForgotPasswordDialog> {
                 )
               : const Icon(Icons.send_rounded, size: 17),
           label: const Text('Parolayı Gönder'),
-          style: ElevatedButton.styleFrom(
-            backgroundColor: AppColors.primary,
-            foregroundColor: Colors.white,
-          ),
+          style: AppButtonStyles.primary(context),
         ),
       ],
     );
