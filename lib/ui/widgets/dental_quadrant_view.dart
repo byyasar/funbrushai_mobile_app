@@ -136,7 +136,7 @@ class _DentalQuadrantViewState extends State<DentalQuadrantView>
         ),
         const SizedBox(height: 6),
         Container(
-          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 4.5),
+          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4.5),
           decoration: BoxDecoration(
             color: badgeColor.withValues(alpha: isDark ? 0.18 : 0.10),
             borderRadius: BorderRadius.circular(20),
@@ -152,19 +152,19 @@ class _DentalQuadrantViewState extends State<DentalQuadrantView>
                 widget.isCompleted
                     ? Icons.check_circle_rounded
                     : Icons.my_location_rounded,
-                size: 13,
+                size: 12.5,
                 color: badgeColor,
               ),
-              const SizedBox(width: 5),
+              const SizedBox(width: 4),
               Flexible(
                 child: Text(
                   badgeText,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: 10.5,
                     fontWeight: FontWeight.w700,
-                    letterSpacing: 0.1,
+                    letterSpacing: 0.05,
                     color: badgeColor,
                   ),
                 ),
@@ -360,7 +360,7 @@ class _DentalArchPainter extends CustomPainter {
 
     final tables = curves.map((c) => c.buildArcLengthTable(steps: 96)).toList();
     final avgArcLen = (tables[0].last.distance + tables[2].last.distance) * 0.5;
-    final gumBandWidth = (avgArcLen / 6.0).clamp(13.0, 21.0);
+    final gumBandWidth = (avgArcLen / 5.7).clamp(14.0, 22.0);
 
     // 1. İnce 4 bölge ayırıcı kılavuz çizgileri (+)
     _drawCenterGuides(
@@ -378,6 +378,15 @@ class _DentalArchPainter extends CustomPainter {
       rightCurve: curves[0],
       leftCurve: curves[1],
       gumBandWidth: gumBandWidth,
+    );
+    // Üst çene sert damak (hard palate) dolgusu - üst diş eti kemeriyle pürüzsüz bütünleşir
+    _drawUpperPalate(
+      canvas: canvas,
+      cx: cx,
+      upperApexY: upperApexY,
+      upperEndY: upperEndY,
+      rightCurve: curves[0],
+      leftCurve: curves[1],
     );
     _drawJawGumArch(
       canvas: canvas,
@@ -604,6 +613,124 @@ class _DentalArchPainter extends CustomPainter {
     canvas.drawPath(archPath, highlightPaint);
   }
 
+  /// Üst çene sert damak (hard palate) dolgusu.
+  /// Üst diş kemerinin içini doldurur ve alt kenarı yumuşak ters-U kemerle açılır.
+  void _drawUpperPalate({
+    required Canvas canvas,
+    required double cx,
+    required double upperApexY,
+    required double upperEndY,
+    required _CubicBezier rightCurve,
+    required _CubicBezier leftCurve,
+  }) {
+    final leftEnd = leftCurve.p3;
+    final rightEnd = rightCurve.p3;
+    final upperH = upperEndY - upperApexY;
+
+    // Alt damak kemerinin tepe yüksekliği (üst çenenin ~%56 aşağısında yumuşak ters-U)
+    final archPeakY = upperApexY + upperH * 0.56;
+    final ctrlRightX = cx + (rightEnd.dx - cx) * 0.44;
+    final ctrlLeftX = cx + (leftEnd.dx - cx) * 0.44;
+
+    final palatePath = Path()
+      ..moveTo(leftEnd.dx, leftEnd.dy)
+      ..cubicTo(
+        leftCurve.p2.dx,
+        leftCurve.p2.dy,
+        leftCurve.p1.dx,
+        leftCurve.p1.dy,
+        leftCurve.p0.dx,
+        leftCurve.p0.dy,
+      )
+      ..cubicTo(
+        rightCurve.p1.dx,
+        rightCurve.p1.dy,
+        rightCurve.p2.dx,
+        rightCurve.p2.dy,
+        rightEnd.dx,
+        rightEnd.dy,
+      )
+      ..cubicTo(
+        ctrlRightX,
+        archPeakY,
+        ctrlLeftX,
+        archPeakY,
+        leftEnd.dx,
+        leftEnd.dy,
+      )
+      ..close();
+
+    final palateBounds = Rect.fromLTRB(
+      leftEnd.dx,
+      upperApexY,
+      rightEnd.dx,
+      upperEndY,
+    );
+
+    // Üst diş eti bandıyla pürüzsüz bütünleşen sıcak pembe damak gradyanı
+    final palateColors = isDark
+        ? const [Color(0xFFE68BB1), Color(0xFFD9789E), Color(0xFFCC6B91)]
+        : const [Color(0xFFF9A8C9), Color(0xFFF68E9E), Color(0xFFF38396)];
+
+    final palateFillPaint = Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: palateColors,
+        stops: const [0.0, 0.58, 1.0],
+      ).createShader(palateBounds)
+      ..style = PaintingStyle.fill
+      ..isAntiAlias = true;
+    canvas.drawPath(palatePath, palateFillPaint);
+
+    // Damak merkezinde çok hafif doğal derinlik vurgusu
+    final softHighlightPaint = Paint()
+      ..color = Colors.white.withValues(alpha: isDark ? 0.06 : 0.14)
+      ..style = PaintingStyle.fill
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6.0);
+    canvas.drawOval(
+      Rect.fromCenter(
+        center: Offset(cx, upperApexY + upperH * 0.34),
+        width: (rightEnd.dx - leftEnd.dx) * 0.42,
+        height: upperH * 0.24,
+      ),
+      softHighlightPaint,
+    );
+
+    // Alt ters-U damak sınırında temiz ince kontur çizgisi
+    final lowerArchEdge = Path()
+      ..moveTo(rightEnd.dx, rightEnd.dy)
+      ..cubicTo(
+        ctrlRightX,
+        archPeakY,
+        ctrlLeftX,
+        archPeakY,
+        leftEnd.dx,
+        leftEnd.dy,
+      );
+    final edgePaint = Paint()
+      ..color = isDark ? const Color(0xFFC2648D) : const Color(0xFFE582AC)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.15
+      ..strokeCap = StrokeCap.round
+      ..isAntiAlias = true;
+    canvas.drawPath(lowerArchEdge, edgePaint);
+
+    // Üst 1. ve 2. bölge ayrımını okunaklı tutan çok ince orta hat çizgisi
+    final midArchBottomY = upperEndY * 0.25 + archPeakY * 0.75;
+    final midLinePaint = Paint()
+      ..color = isDark
+          ? Colors.white.withValues(alpha: 0.14)
+          : Colors.white.withValues(alpha: 0.32)
+      ..strokeWidth = 0.9
+      ..isAntiAlias = true;
+    canvas.drawLine(
+      Offset(cx, upperApexY + 6),
+      Offset(cx, midArchBottomY - 1.0),
+      midLinePaint,
+    );
+  }
+
   void _drawQuadrantGumHighlight({
     required Canvas canvas,
     required _CubicBezier curve,
@@ -715,9 +842,10 @@ class _DentalArchPainter extends CustomPainter {
     required bool isActive,
   }) {
     final totalLen = table.last.distance;
-    const startMarginWeight = 0.22;
-    const endMarginWeight = 0.26;
-    const gapWeight = 0.17;
+    // Sıfır aralık: orta hattaki kesiciler dahil tüm komşu dişler kenar kenara sıkıca temas eder
+    const startMarginWeight = 0.0;
+    const endMarginWeight = 0.14;
+    const gapWeight = 0.0;
 
     var sumWidths = 0.0;
     for (final s in specs) {
@@ -729,8 +857,8 @@ class _DentalArchPainter extends CustomPainter {
         gapWeight * (specs.length - 1);
     final unitLen = totalLen / totalUnits;
 
-    // Diş derinliği (labial-lingual kalınlık) pembe diş eti bandının içine zarifçe sığar
-    final baseDepth = gumBandWidth * 0.72;
+    // Diş derinliği (labial-lingual kalınlık) pembe diş eti bandının içine dolgun biçimde oturur
+    final baseDepth = gumBandWidth * 0.78;
 
     var cursorDist = startMarginWeight * unitLen;
 
@@ -739,6 +867,10 @@ class _DentalArchPainter extends CustomPainter {
       final toothWidth = spec.widthWeight * unitLen;
       final toothDepth = baseDepth * spec.depthFactor;
       final centerDist = cursorDist + toothWidth * 0.5;
+
+      // Kontur kalınlığının yarısı kadar (~0.55px) kenar paylaşımı:
+      // komşu dişlerin konturları tek çizgi gibi birleşir, arada pembe boşluk kalmaz
+      final drawWidth = toothWidth + 0.55;
 
       final sample = _sampleAtDistance(table, centerDist);
       final tangentAngle = math.atan2(sample.tangent.dy, sample.tangent.dx);
@@ -758,7 +890,7 @@ class _DentalArchPainter extends CustomPainter {
       _drawSingleTooth(
         canvas: canvas,
         kind: spec.kind,
-        width: toothWidth,
+        width: drawWidth,
         depth: toothDepth,
         isDone: isDone,
         isActive: isActive,
@@ -883,28 +1015,28 @@ class _DentalArchPainter extends CustomPainter {
     switch (kind) {
       case _ToothKind.centralIncisor:
       case _ToothKind.lateralIncisor:
-        // Dış yüzeyi (üst, -hd) yumuşak kavisli, iç yüzeyi (+hd) hafif daralan kesici diş
-        final innerHw = hw * 0.78;
+        // Yan kenarları komşu dişle sıkıca temas eden, dış yüzeyi hafif kavisli kesici diş
+        final innerHw = hw * 0.90;
         return Path()
-          ..moveTo(-hw * 0.84, -hd * 0.62)
-          ..quadraticBezierTo(0, -hd * 1.08, hw * 0.84, -hd * 0.62)
-          ..quadraticBezierTo(hw * 1.02, -hd * 0.08, innerHw, hd * 0.66)
-          ..quadraticBezierTo(0, hd * 1.06, -innerHw, hd * 0.66)
-          ..quadraticBezierTo(-hw * 1.02, -hd * 0.08, -hw * 0.84, -hd * 0.62)
+          ..moveTo(-hw * 0.96, -hd * 0.64)
+          ..quadraticBezierTo(0, -hd * 1.06, hw * 0.96, -hd * 0.64)
+          ..cubicTo(hw * 1.02, -hd * 0.16, hw * 1.00, hd * 0.28, innerHw, hd * 0.72)
+          ..quadraticBezierTo(0, hd * 1.04, -innerHw, hd * 0.72)
+          ..cubicTo(-hw * 1.00, hd * 0.28, -hw * 1.02, -hd * 0.16, -hw * 0.96, -hd * 0.64)
           ..close();
 
       case _ToothKind.canine:
-        // Hafif damla / kalkan şeklinde sivri yuvarlatılmış köpek dişi
+        // Yanlardan komşu dişlere sıkı yaslanan, dış ucu hafif sivri yuvarlatılmış köpek dişi
         return Path()
           ..moveTo(0, -hd * 1.08)
-          ..cubicTo(hw * 0.85, -hd * 0.92, hw * 1.06, -hd * 0.12, hw * 0.76, hd * 0.68)
-          ..quadraticBezierTo(0, hd * 1.12, -hw * 0.76, hd * 0.68)
-          ..cubicTo(-hw * 1.06, -hd * 0.12, -hw * 0.85, -hd * 0.92, 0, -hd * 1.08)
+          ..cubicTo(hw * 0.94, -hd * 0.92, hw * 1.04, -hd * 0.18, hw * 0.90, hd * 0.72)
+          ..quadraticBezierTo(0, hd * 1.08, -hw * 0.90, hd * 0.72)
+          ..cubicTo(-hw * 1.04, -hd * 0.18, -hw * 0.94, -hd * 0.92, 0, -hd * 1.08)
           ..close();
 
       case _ToothKind.firstPremolar:
       case _ToothKind.secondPremolar:
-        // Yuvarlatılmış dolgun oval premolar formu
+        // Dolgun, yan temas yüzeyi geniş yuvarlatılmış oval premolar formu
         final rect = Rect.fromCenter(
           center: Offset.zero,
           width: w,
@@ -914,16 +1046,16 @@ class _DentalArchPainter extends CustomPainter {
           ..addRRect(
             RRect.fromRectAndCorners(
               rect,
-              topLeft: Radius.circular(w * 0.44),
-              topRight: Radius.circular(w * 0.44),
-              bottomLeft: Radius.circular(w * 0.48),
-              bottomRight: Radius.circular(w * 0.48),
+              topLeft: Radius.circular(w * 0.30),
+              topRight: Radius.circular(w * 0.30),
+              bottomLeft: Radius.circular(w * 0.34),
+              bottomRight: Radius.circular(w * 0.34),
             ),
           );
 
       case _ToothKind.firstMolar:
       case _ToothKind.secondMolar:
-        // Yuvarlatılmış kare/dikdörtgen azı dişi formu
+        // Dolgun, kenar kenara oturan yuvarlatılmış kare/dikdörtgen azı dişi formu
         final rect = Rect.fromCenter(
           center: Offset.zero,
           width: w,
@@ -933,7 +1065,7 @@ class _DentalArchPainter extends CustomPainter {
           ..addRRect(
             RRect.fromRectAndRadius(
               rect,
-              Radius.circular(math.min(w, d) * 0.34),
+              Radius.circular(math.min(w, d) * 0.24),
             ),
           );
     }
