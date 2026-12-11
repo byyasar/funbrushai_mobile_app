@@ -15,129 +15,97 @@ import '../../core/constants/app_colors.dart';
 ///   sakin biçimde bekler.
 /// - Her 30 saniyelik çeyrek (0–29, 30–59, 60–89, 90–119 sn) farklı canlı
 ///   LED rengiyle parlar; 2 dakika tamamlandığında alt matris yeşile döner.
-class DotMatrixHourglassTimer extends StatefulWidget {
-  final int elapsedSeconds;
-  final int targetSeconds;
-  final bool isRunning;
-  final bool isCompleted;
-  final double width;
-  final VoidCallback? onTap;
-
-  const DotMatrixHourglassTimer({
-    super.key,
-    required this.elapsedSeconds,
-    this.targetSeconds = 120,
-    required this.isRunning,
-    required this.isCompleted,
-    this.width = 146,
-    this.onTap,
-  });
-
-  @override
-  State<DotMatrixHourglassTimer> createState() =>
-      _DotMatrixHourglassTimerState();
-}
-
-class _DotMatrixHourglassTimerState extends State<DotMatrixHourglassTimer>
-    with SingleTickerProviderStateMixin {
+/// 45° döndürülmüş 2 adet 8×8 Dot-Matrix LED Kum Saati'nin hücresel kum fiziği
+/// durumunu yöneten ve birden fazla [DotMatrixHourglassTimer] (ör. normal + tam
+/// ekran görünüm) arasında birebir aynı kum dizilimini paylaşan kontrolcü.
+class DotMatrixHourglassController extends ChangeNotifier {
   static const int _totalGrains = 60;
   static const Duration _frameDelay = Duration(milliseconds: 80);
 
-  late final AnimationController _celebrationController;
   final math.Random _random = math.Random();
   Timer? _physicsTimer;
 
-  /// Üst 8×8 elmas matrisi (`null` = sönük, `0..3` = dolu).
   late List<List<int?>> _topMatrix;
-
-  /// Alt 8×8 elmas matrisi (`null` = sönük, `0..3` = düştüğü çeyrek rengi).
   late List<List<int?>> _bottomMatrix;
 
   int _droppedCount = 0;
   int _simVersion = 0;
 
-  /// 4 çeyrek (her 30 sn = 16 LED) için canlı LED renk paletleri.
-  static const List<_LedPalette> _quarterPalettes = [
-    // 0–29 sn (1. Bölge): Canlı Kırmızı
-    _LedPalette(
-      bright: Color(0xFFFF7A73),
-      base: Color(0xFFFF3B30),
-      deep: Color(0xFFC41914),
-      coreTint: Color(0xFFFFD4D1),
-      rim: Color(0xFFFF9E99),
-      glow: Color(0xFFFF3B30),
-    ),
-    // 30–59 sn (2. Bölge): Parlak Turuncu / Amber
-    _LedPalette(
-      bright: Color(0xFFFFBE55),
-      base: Color(0xFFFF9500),
-      deep: Color(0xFFC76300),
-      coreTint: Color(0xFFFFE8C4),
-      rim: Color(0xFFFFCF86),
-      glow: Color(0xFFFF9500),
-    ),
-    // 60–89 sn (3. Bölge): Canlı Mavi / Turkuaz
-    _LedPalette(
-      bright: Color(0xFF66DAFF),
-      base: Color(0xFF00B8FF),
-      deep: Color(0xFF0077B6),
-      coreTint: Color(0xFFD6F5FF),
-      rim: Color(0xFF94E5FF),
-      glow: Color(0xFF00B8FF),
-    ),
-    // 90–119 sn (4. Bölge): Parlak Mor / Eflatun
-    _LedPalette(
-      bright: Color(0xFFC78DFF),
-      base: Color(0xFFA855F7),
-      deep: Color(0xFF6D28D9),
-      coreTint: Color(0xFFF1DEFF),
-      rim: Color(0xFFDAB6FF),
-      glow: Color(0xFFA855F7),
-    ),
-  ];
+  bool _initialized = false;
+  int _elapsedSeconds = 0;
+  int _targetSeconds = 120;
+  bool _isRunning = false;
+  bool _isCompleted = false;
 
-  /// Tamamlanma (2 dk bitti) için canlı Yeşil LED paleti.
-  static const _LedPalette _completedGreenPalette = _LedPalette(
-    bright: Color(0xFF4ADE80),
-    base: Color(0xFF22C55E),
-    deep: Color(0xFF15803D),
-    coreTint: Color(0xFFD1FAE5),
-    rim: Color(0xFF86EFAC),
-    glow: Color(0xFF10B981),
-  );
-
-  @override
-  void initState() {
-    super.initState();
-    _celebrationController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1800),
-    );
+  DotMatrixHourglassController() {
     _resetSand();
-    _fastForwardToElapsed();
-    _syncTimers();
   }
 
-  @override
-  void didUpdateWidget(covariant DotMatrixHourglassTimer oldWidget) {
-    super.didUpdateWidget(oldWidget);
+  List<List<int?>> get topMatrix => _topMatrix;
+  List<List<int?>> get bottomMatrix => _bottomMatrix;
+  int get simVersion => _simVersion;
 
-    if (widget.elapsedSeconds == 0 &&
-        !widget.isCompleted &&
-        (oldWidget.elapsedSeconds > 0 || oldWidget.isCompleted)) {
-      _resetSand();
-    } else if (widget.elapsedSeconds < oldWidget.elapsedSeconds) {
+  int get _activeQuarterIndex {
+    if (_targetSeconds <= 0) return 3;
+    final safeElapsed = _elapsedSeconds.clamp(0, _targetSeconds);
+    return ((safeElapsed * 4) ~/ _targetSeconds).clamp(0, 3);
+  }
+
+  int get _targetDroppedCount {
+    if (_isCompleted) return _totalGrains;
+    if (_targetSeconds <= 0) return _totalGrains;
+    if (_elapsedSeconds <= 0) return 0;
+    final progress = (_elapsedSeconds / _targetSeconds).clamp(0.0, 1.0);
+    return (progress * _totalGrains).floor().clamp(0, _totalGrains);
+  }
+
+  /// Widget parametrelerini simülasyon durumuyla senkronize eder.
+  /// Aynı parametrelerle tekrar çağrıldığında mevcut kum dizilimini korur.
+  void sync({
+    required int elapsedSeconds,
+    required int targetSeconds,
+    required bool isRunning,
+    required bool isCompleted,
+  }) {
+    if (!_initialized) {
+      _initialized = true;
+      _elapsedSeconds = elapsedSeconds;
+      _targetSeconds = targetSeconds;
+      _isRunning = isRunning;
+      _isCompleted = isCompleted;
       _resetSand();
       _fastForwardToElapsed();
-    } else if (widget.isCompleted && !oldWidget.isCompleted) {
+      _syncTimer();
+      return;
+    }
+
+    if (_elapsedSeconds == elapsedSeconds &&
+        _targetSeconds == targetSeconds &&
+        _isRunning == isRunning &&
+        _isCompleted == isCompleted) {
+      return;
+    }
+
+    final prevElapsed = _elapsedSeconds;
+    final prevCompleted = _isCompleted;
+
+    _elapsedSeconds = elapsedSeconds;
+    _targetSeconds = targetSeconds;
+    _isRunning = isRunning;
+    _isCompleted = isCompleted;
+
+    if (elapsedSeconds == 0 &&
+        !isCompleted &&
+        (prevElapsed > 0 || prevCompleted)) {
+      _resetSand();
+    } else if (elapsedSeconds < prevElapsed) {
+      _resetSand();
+      _fastForwardToElapsed();
+    } else if (isCompleted && !prevCompleted) {
       _settleRemainingForCompletion();
     }
 
-    if (oldWidget.isRunning != widget.isRunning ||
-        oldWidget.isCompleted != widget.isCompleted ||
-        oldWidget.elapsedSeconds != widget.elapsedSeconds) {
-      _syncTimers();
-    }
+    _syncTimer();
   }
 
   void _resetSand() {
@@ -160,15 +128,6 @@ class _DotMatrixHourglassTimerState extends State<DotMatrixHourglassTimer>
       }
     }
     _simVersion++;
-  }
-
-  int get _targetDroppedCount {
-    if (widget.isCompleted) return _totalGrains;
-    if (widget.targetSeconds <= 0) return _totalGrains;
-    if (widget.elapsedSeconds <= 0) return 0;
-    final progress =
-        (widget.elapsedSeconds / widget.targetSeconds).clamp(0.0, 1.0);
-    return (progress * _totalGrains).floor().clamp(0, _totalGrains);
   }
 
   void _fastForwardToElapsed() {
@@ -212,27 +171,16 @@ class _DotMatrixHourglassTimerState extends State<DotMatrixHourglassTimer>
     _simVersion++;
   }
 
-  void _syncTimers() {
-    if (widget.isCompleted) {
+  void _syncTimer() {
+    if (_isCompleted || !_isRunning) {
       _physicsTimer?.cancel();
       _physicsTimer = null;
-      if (!_celebrationController.isAnimating) {
-        _celebrationController.repeat(reverse: true);
-      }
-    } else if (widget.isRunning) {
-      _celebrationController.stop();
-      _celebrationController.value = 0.0;
-      _physicsTimer ??= Timer.periodic(_frameDelay, (_) => _onPhysicsTick());
     } else {
-      _physicsTimer?.cancel();
-      _physicsTimer = null;
-      _celebrationController.stop();
-      _celebrationController.value = 0.0;
+      _physicsTimer ??= Timer.periodic(_frameDelay, (_) => _onPhysicsTick());
     }
   }
 
   void _onPhysicsTick() {
-    if (!mounted) return;
     bool changed = false;
 
     // 1. Mevcut hareketli taneleri 1 hücresel adım hareket ettir (DELAY_FRAME = 80ms)
@@ -252,9 +200,8 @@ class _DotMatrixHourglassTimerState extends State<DotMatrixHourglassTimer>
     }
 
     if (changed) {
-      setState(() {
-        _simVersion++;
-      });
+      _simVersion++;
+      notifyListeners();
     }
   }
 
@@ -328,6 +275,149 @@ class _DotMatrixHourglassTimerState extends State<DotMatrixHourglassTimer>
   @override
   void dispose() {
     _physicsTimer?.cancel();
+    _physicsTimer = null;
+    super.dispose();
+  }
+}
+
+class DotMatrixHourglassTimer extends StatefulWidget {
+  final int elapsedSeconds;
+  final int targetSeconds;
+  final bool isRunning;
+  final bool isCompleted;
+  final double width;
+  final VoidCallback? onTap;
+  final DotMatrixHourglassController? controller;
+
+  const DotMatrixHourglassTimer({
+    super.key,
+    required this.elapsedSeconds,
+    this.targetSeconds = 120,
+    required this.isRunning,
+    required this.isCompleted,
+    this.width = 146,
+    this.onTap,
+    this.controller,
+  });
+
+  @override
+  State<DotMatrixHourglassTimer> createState() =>
+      _DotMatrixHourglassTimerState();
+}
+
+class _DotMatrixHourglassTimerState extends State<DotMatrixHourglassTimer>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _celebrationController;
+  late DotMatrixHourglassController _effectiveController;
+  late bool _ownsController;
+
+  /// 4 çeyrek (her 30 sn = 16 LED) için canlı LED renk paletleri.
+  static const List<_LedPalette> _quarterPalettes = [
+    // 0–29 sn (1. Bölge): Canlı Kırmızı
+    _LedPalette(
+      bright: Color(0xFFFF7A73),
+      base: Color(0xFFFF3B30),
+      deep: Color(0xFFC41914),
+      coreTint: Color(0xFFFFD4D1),
+      rim: Color(0xFFFF9E99),
+      glow: Color(0xFFFF3B30),
+    ),
+    // 30–59 sn (2. Bölge): Parlak Turuncu / Amber
+    _LedPalette(
+      bright: Color(0xFFFFBE55),
+      base: Color(0xFFFF9500),
+      deep: Color(0xFFC76300),
+      coreTint: Color(0xFFFFE8C4),
+      rim: Color(0xFFFFCF86),
+      glow: Color(0xFFFF9500),
+    ),
+    // 60–89 sn (3. Bölge): Canlı Mavi / Turkuaz
+    _LedPalette(
+      bright: Color(0xFF66DAFF),
+      base: Color(0xFF00B8FF),
+      deep: Color(0xFF0077B6),
+      coreTint: Color(0xFFD6F5FF),
+      rim: Color(0xFF94E5FF),
+      glow: Color(0xFF00B8FF),
+    ),
+    // 90–119 sn (4. Bölge): Parlak Mor / Eflatun
+    _LedPalette(
+      bright: Color(0xFFC78DFF),
+      base: Color(0xFFA855F7),
+      deep: Color(0xFF6D28D9),
+      coreTint: Color(0xFFF1DEFF),
+      rim: Color(0xFFDAB6FF),
+      glow: Color(0xFFA855F7),
+    ),
+  ];
+
+  /// Tamamlanma (2 dk bitti) için canlı Yeşil LED paleti.
+  static const _LedPalette _completedGreenPalette = _LedPalette(
+    bright: Color(0xFF4ADE80),
+    base: Color(0xFF22C55E),
+    deep: Color(0xFF15803D),
+    coreTint: Color(0xFFD1FAE5),
+    rim: Color(0xFF86EFAC),
+    glow: Color(0xFF10B981),
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    _celebrationController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1800),
+    );
+    _ownsController = widget.controller == null;
+    _effectiveController = widget.controller ?? DotMatrixHourglassController();
+    _syncController();
+    _syncCelebration();
+  }
+
+  @override
+  void didUpdateWidget(covariant DotMatrixHourglassTimer oldWidget) {
+    super.didUpdateWidget(oldWidget);
+
+    if (oldWidget.controller != widget.controller) {
+      if (_ownsController) {
+        _effectiveController.dispose();
+      }
+      _ownsController = widget.controller == null;
+      _effectiveController = widget.controller ?? DotMatrixHourglassController();
+    }
+
+    _syncController();
+
+    if (oldWidget.isCompleted != widget.isCompleted) {
+      _syncCelebration();
+    }
+  }
+
+  void _syncController() {
+    _effectiveController.sync(
+      elapsedSeconds: widget.elapsedSeconds,
+      targetSeconds: widget.targetSeconds,
+      isRunning: widget.isRunning,
+      isCompleted: widget.isCompleted,
+    );
+  }
+
+  void _syncCelebration() {
+    if (widget.isCompleted) {
+      if (!_celebrationController.isAnimating) {
+        _celebrationController.repeat(reverse: true);
+      }
+    } else {
+      _celebrationController.stop();
+      _celebrationController.value = 0.0;
+    }
+  }
+
+  @override
+  void dispose() {
+    if (_ownsController) {
+      _effectiveController.dispose();
+    }
     _celebrationController.dispose();
     super.dispose();
   }
@@ -384,14 +474,17 @@ class _DotMatrixHourglassTimerState extends State<DotMatrixHourglassTimer>
         mainAxisSize: MainAxisSize.min,
         children: [
           AnimatedBuilder(
-            animation: _celebrationController,
+            animation: Listenable.merge([
+              _celebrationController,
+              _effectiveController,
+            ]),
             builder: (context, _) {
               return CustomPaint(
                 size: Size(widget.width, canvasHeight),
                 painter: _DotMatrixHourglassPainter(
-                  topMatrix: _topMatrix,
-                  bottomMatrix: _bottomMatrix,
-                  simVersion: _simVersion,
+                  topMatrix: _effectiveController.topMatrix,
+                  bottomMatrix: _effectiveController.bottomMatrix,
+                  simVersion: _effectiveController.simVersion,
                   activeQuarterIndex: activeQuarter,
                   isCompleted: widget.isCompleted,
                   celebrationValue: _celebrationController.value,

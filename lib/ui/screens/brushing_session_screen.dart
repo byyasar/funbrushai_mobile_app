@@ -48,6 +48,8 @@ class _BrushingSessionScreenState extends State<BrushingSessionScreen> {
   bool _continueMusicAfterFinish = false;
   BrushingTimerStyle _timerStyle = BrushingTimerStyle.digital;
   bool _isHourglassFullscreen = false;
+  final DotMatrixHourglassController _hourglassController =
+      DotMatrixHourglassController();
   String? _loadedAudioSourcePath;
 
   String? _musicPath;
@@ -213,6 +215,7 @@ class _BrushingSessionScreenState extends State<BrushingSessionScreen> {
   @override
   void dispose() {
     _timer?.cancel();
+    _hourglassController.dispose();
     _posSub?.cancel();
     _durSub?.cancel();
     _stateSub?.cancel();
@@ -570,7 +573,7 @@ class _BrushingSessionScreenState extends State<BrushingSessionScreen> {
             ),
             if (_isHourglassFullscreen &&
                 _timerStyle == BrushingTimerStyle.hourglass)
-              _buildFullscreenHourglassOverlay(context, isDark),
+              _buildFullscreenHourglassOverlay(context),
           ],
         ),
       ),
@@ -682,6 +685,7 @@ class _BrushingSessionScreenState extends State<BrushingSessionScreen> {
             children: [
               if (_timerStyle == BrushingTimerStyle.hourglass)
                 DotMatrixHourglassTimer(
+                  controller: _hourglassController,
                   elapsedSeconds: _elapsedSeconds,
                   targetSeconds: _targetSeconds,
                   isRunning: _isRunning,
@@ -1321,7 +1325,7 @@ class _BrushingSessionScreenState extends State<BrushingSessionScreen> {
     );
   }
 
-  Widget _buildFullscreenHourglassOverlay(BuildContext context, bool isDark) {
+  Widget _buildFullscreenHourglassOverlay(BuildContext context) {
     final media = MediaQuery.of(context);
     final availableW = media.size.width - 32;
     final availableH = media.size.height - media.padding.top - media.padding.bottom - 140;
@@ -1338,8 +1342,7 @@ class _BrushingSessionScreenState extends State<BrushingSessionScreen> {
           setState(() => _isHourglassFullscreen = false);
         },
         child: Container(
-          color: (isDark ? const Color(0xFF06090F) : const Color(0xFF0B1018))
-              .withValues(alpha: 0.95),
+          color: Colors.black,
           child: SafeArea(
             child: Column(
               children: [
@@ -1412,6 +1415,7 @@ class _BrushingSessionScreenState extends State<BrushingSessionScreen> {
                         brightness: Brightness.dark,
                       ),
                       child: DotMatrixHourglassTimer(
+                        controller: _hourglassController,
                         elapsedSeconds: _elapsedSeconds,
                         targetSeconds: _targetSeconds,
                         isRunning: _isRunning,
