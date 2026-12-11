@@ -43,9 +43,12 @@ class _BrushingSessionScreenState extends State<BrushingSessionScreen> {
   bool _isLoadingMusic = false;
   bool _isMusicPlaying = false;
   bool _isMuted = false;
+  double _musicVolume = 0.8;
   bool _voiceGuidanceEnabled = true;
+  bool _continueMusicAfterFinish = false;
   BrushingTimerStyle _timerStyle = BrushingTimerStyle.digital;
   bool _isHourglassFullscreen = false;
+  String? _loadedAudioSourcePath;
 
   String? _musicPath;
   String? _musicName;
@@ -79,7 +82,9 @@ class _BrushingSessionScreenState extends State<BrushingSessionScreen> {
     super.initState();
     _initAudioPlayer();
     _loadUserMusic();
+    _loadUserMusicVolume();
     _loadUserVoiceGuidance();
+    _loadContinueMusicPreference();
     _loadUserTimerStyle();
   }
 
@@ -114,6 +119,37 @@ class _BrushingSessionScreenState extends State<BrushingSessionScreen> {
     });
   }
 
+  Future<void> _loadUserMusicVolume() async {
+    final vol =
+        await _musicService.loadMusicVolumeForBrush(widget.user.brushId);
+    if (!mounted) return;
+    setState(() {
+      _musicVolume = vol;
+      _isMuted = vol <= 0.0;
+    });
+    try {
+      await _audioPlayer.setVolume(_effectiveVolume);
+    } catch (_) {}
+  }
+
+  Future<void> _onMusicVolumeChanged(double value) async {
+    final clamped = value.clamp(0.0, 1.0);
+    setState(() {
+      _musicVolume = clamped;
+      _isMuted = clamped <= 0.0;
+    });
+    try {
+      await _audioPlayer.setVolume(_effectiveVolume);
+    } catch (_) {}
+  }
+
+  Future<void> _onMusicVolumeChangeEnd(double value) async {
+    await _musicService.saveMusicVolumeForBrush(
+      brushId: widget.user.brushId,
+      volume: value.clamp(0.0, 1.0),
+    );
+  }
+
   Future<void> _loadUserVoiceGuidance() async {
     final enabled =
         await _musicService.loadVoiceGuidanceForBrush(widget.user.brushId);
@@ -121,6 +157,29 @@ class _BrushingSessionScreenState extends State<BrushingSessionScreen> {
     setState(() {
       _voiceGuidanceEnabled = enabled;
     });
+  }
+
+  Future<void> _loadContinueMusicPreference() async {
+    final enabled = await _musicService
+        .loadContinueMusicAfterFinishForBrush(widget.user.brushId);
+    if (!mounted) return;
+    setState(() {
+      _continueMusicAfterFinish = enabled;
+    });
+  }
+
+  Future<void> _toggleContinueMusicAfterFinish(bool enabled) async {
+    setState(() => _continueMusicAfterFinish = enabled);
+    await _musicService.saveContinueMusicAfterFinishForBrush(
+      brushId: widget.user.brushId,
+      enabled: enabled,
+    );
+    if (_isCompleted && !enabled && _isMusicPlaying) {
+      await _audioPlayer.stop();
+      if (mounted) {
+        setState(() => _musicPosition = Duration.zero);
+      }
+    }
   }
 
   Future<void> _loadUserTimerStyle() async {
@@ -174,6 +233,14 @@ class _BrushingSessionScreenState extends State<BrushingSessionScreen> {
       if (result != null && result.files.single.path != null) {
         final rawPath = result.files.single.path!;
         final fileName = result.files.single.name;
+        final shouldAutoPlay = _isRunning || _isMusicPlaying;
+
+        // Önce mevcut native player kaynağını tamamen serbest bırak
+        try {
+          await _audioPlayer.stop();
+          await _audioPlayer.release();
+        } catch (_) {}
+        _loadedAudioSourcePath = null;
 
         final saved = await _musicService.saveMusicForBrush(
           brushId: widget.user.brushId,
@@ -182,8 +249,6 @@ class _BrushingSessionScreenState extends State<BrushingSessionScreen> {
         );
 
         if (saved != null && mounted) {
-          final wasRunning = _isRunning;
-          await _audioPlayer.stop();
           setState(() {
             _musicPath = saved.musicPath;
             _musicName = saved.musicName;
@@ -191,8 +256,19 @@ class _BrushingSessionScreenState extends State<BrushingSessionScreen> {
             _musicDuration = Duration.zero;
           });
 
-          if (wasRunning && _hasValidMusic) {
-            await _startMusicPlayback();
+          if (_hasValidMusic) {
+            try {
+              await _audioPlayer.setReleaseMode(ReleaseMode.loop);
+              await _audioPlayer.setVolume(_effectiveVolume);
+              if (shouldAutoPlay) {
+                await _startMusicPlayback(forceReload: true);
+              } else {
+                await _audioPlayer.setSource(DeviceFileSource(_musicPath!));
+                _loadedAudioSourcePath = _musicPath;
+              }
+            } catch (e) {
+              debugPrint('Error preparing newly selected music: $e');
+            }
           }
 
           if (mounted) {
@@ -222,17 +298,22 @@ class _BrushingSessionScreenState extends State<BrushingSessionScreen> {
     }
   }
 
-  double get _effectiveVolume =>
-      _isMuted ? 0.0 : _musicService.config.musicVolume;
+  double get _effectiveVolume => _isMuted ? 0.0 : _musicVolume;
 
-  Future<void> _startMusicPlayback() async {
+  Future<void> _startMusicPlayback({bool forceReload = false}) async {
     if (!_hasValidMusic) return;
     try {
+      await _audioPlayer.setReleaseMode(ReleaseMode.loop);
       await _audioPlayer.setVolume(_effectiveVolume);
-      if (_audioPlayer.state == PlayerState.paused) {
+      final sourceChanged = _loadedAudioSourcePath != _musicPath;
+      if (!forceReload &&
+          !sourceChanged &&
+          _audioPlayer.state == PlayerState.paused) {
         await _audioPlayer.resume();
       } else {
+        await _audioPlayer.stop();
         await _audioPlayer.play(DeviceFileSource(_musicPath!));
+        _loadedAudioSourcePath = _musicPath;
       }
     } catch (e) {
       debugPrint('Error playing session music: $e');
@@ -249,7 +330,16 @@ class _BrushingSessionScreenState extends State<BrushingSessionScreen> {
   }
 
   Future<void> _toggleMute() async {
-    setState(() => _isMuted = !_isMuted);
+    setState(() {
+      if (_isMuted) {
+        _isMuted = false;
+        if (_musicVolume <= 0.0) {
+          _musicVolume = 0.8;
+        }
+      } else {
+        _isMuted = true;
+      }
+    });
     try {
       await _audioPlayer.setVolume(_effectiveVolume);
     } catch (_) {}
@@ -301,9 +391,11 @@ class _BrushingSessionScreenState extends State<BrushingSessionScreen> {
           await _audioPlayer.setVolume(_effectiveVolume * 0.25);
         }
         await _musicService.playSessionCue(i);
-        if (elapsed < _targetSeconds) {
-          Future.delayed(const Duration(milliseconds: 2000), () {
-            if (mounted && _isRunning && !_isMuted) {
+        if (elapsed < _targetSeconds || _continueMusicAfterFinish) {
+          Future.delayed(const Duration(milliseconds: 2200), () {
+            if (mounted &&
+                (_isRunning || (_isCompleted && _continueMusicAfterFinish)) &&
+                !_isMuted) {
               _audioPlayer.setVolume(_effectiveVolume);
             }
           });
@@ -319,9 +411,11 @@ class _BrushingSessionScreenState extends State<BrushingSessionScreen> {
     setState(() {
       _isRunning = false;
     });
-    await _audioPlayer.stop();
-    if (mounted) {
-      setState(() => _musicPosition = Duration.zero);
+    if (!_continueMusicAfterFinish) {
+      await _audioPlayer.stop();
+      if (mounted) {
+        setState(() => _musicPosition = Duration.zero);
+      }
     }
   }
 
@@ -1077,6 +1171,78 @@ class _BrushingSessionScreenState extends State<BrushingSessionScreen> {
                 ],
               ),
             ),
+            const SizedBox(height: 8),
+            // Ses seviyesi ayarlama çubuğu (kişiye özel hatırlanır)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: isDark
+                    ? AppColors.inputFillDark
+                    : AppColors.inputFillLight,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    _isMuted || _musicVolume <= 0.0
+                        ? Icons.volume_off_rounded
+                        : (_musicVolume < 0.5
+                            ? Icons.volume_down_rounded
+                            : Icons.volume_up_rounded),
+                    size: 18,
+                    color: _isMuted || _musicVolume <= 0.0
+                        ? mutedColor
+                        : AppColors.purpleAccent,
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    'Ses',
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w600,
+                      color: mutedColor,
+                    ),
+                  ),
+                  Expanded(
+                    child: SliderTheme(
+                      data: SliderTheme.of(context).copyWith(
+                        trackHeight: 3.5,
+                        thumbShape: const RoundSliderThumbShape(
+                          enabledThumbRadius: 6.5,
+                        ),
+                        overlayShape: const RoundSliderOverlayShape(
+                          overlayRadius: 12,
+                        ),
+                      ),
+                      child: Slider(
+                        value: _isMuted ? 0.0 : _musicVolume,
+                        min: 0.0,
+                        max: 1.0,
+                        activeColor: AppColors.purpleAccent,
+                        inactiveColor:
+                            AppColors.purpleAccent.withValues(alpha: 0.2),
+                        onChanged: _onMusicVolumeChanged,
+                        onChangeEnd: _onMusicVolumeChangeEnd,
+                      ),
+                    ),
+                  ),
+                  SizedBox(
+                    width: 34,
+                    child: Text(
+                      '${((_isMuted ? 0.0 : _musicVolume) * 100).round()}%',
+                      textAlign: TextAlign.end,
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.bold,
+                        color: _isMuted || _musicVolume <= 0.0
+                            ? mutedColor
+                            : AppColors.purpleAccent,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ] else ...[
             const SizedBox(height: 8),
             Text(
@@ -1084,6 +1250,72 @@ class _BrushingSessionScreenState extends State<BrushingSessionScreen> {
               style: TextStyle(fontSize: 11.5, color: mutedColor),
             ),
           ],
+          const SizedBox(height: 10),
+          // Süre bittiğinde müzik devam etsin onay kutusu (kişiye özel hatırlanır)
+          Material(
+            color: isDark ? AppColors.inputFillDark : AppColors.inputFillLight,
+            borderRadius: BorderRadius.circular(12),
+            child: InkWell(
+              onTap: () =>
+                  _toggleContinueMusicAfterFinish(!_continueMusicAfterFinish),
+              borderRadius: BorderRadius.circular(12),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                child: Row(
+                  children: [
+                    SizedBox(
+                      width: 24,
+                      height: 24,
+                      child: Checkbox(
+                        value: _continueMusicAfterFinish,
+                        onChanged: (val) =>
+                            _toggleContinueMusicAfterFinish(val ?? false),
+                        activeColor: AppColors.purpleAccent,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(5),
+                        ),
+                        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Icon(
+                      _continueMusicAfterFinish
+                          ? Icons.all_inclusive_rounded
+                          : Icons.stop_circle_outlined,
+                      size: 18,
+                      color: _continueMusicAfterFinish
+                          ? AppColors.purpleAccent
+                          : mutedColor,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Süre bittiğinde müzik devam etsin',
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          Text(
+                            _continueMusicAfterFinish
+                                ? '2 dakika dolsa da müzik çalmaya devam eder'
+                                : '2 dakika dolunca müzik otomatik durur',
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: mutedColor,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
         ],
       ),
     );

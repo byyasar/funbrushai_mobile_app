@@ -83,6 +83,8 @@ class MusicConfigService {
   static const String _keyUserMusicPathPrefix = 'brushing_user_music_path_';
   static const String _keyUserMusicNamePrefix = 'brushing_user_music_name_';
   static const String _keyUserVoiceGuidancePrefix = 'brushing_user_voice_guidance_';
+  static const String _keyUserContinueMusicPrefix = 'brushing_user_continue_music_';
+  static const String _keyUserMusicVolumePrefix = 'brushing_user_music_vol_';
 
   static final MusicConfigService _instance = MusicConfigService._internal();
   factory MusicConfigService() => _instance;
@@ -298,14 +300,26 @@ class MusicConfigService {
 
       final key = _sanitizeBrushKey(brushId);
       final ext = sourcePath.contains('.') ? sourcePath.split('.').last : 'mp3';
-      final targetPath = '${musicDir.path}/user_music_$key.$ext';
-      final targetFile = File(targetPath);
-
-      if (await targetFile.exists()) {
-        await targetFile.delete();
-      }
+      final targetPath =
+          '${musicDir.path}/user_music_${key}_${DateTime.now().millisecondsSinceEpoch}.$ext';
 
       final savedFile = await File(sourcePath).copy(targetPath);
+
+      // Aynı kişiye ait eski müzik dosyalarını temizle (yeni dosya yolu benzersiz kalır)
+      try {
+        final legacyPrefix = 'user_music_$key.';
+        final stampedPrefix = 'user_music_${key}_';
+        await for (final entity in musicDir.list()) {
+          if (entity is File && entity.path != savedFile.path) {
+            final name = entity.uri.pathSegments.last;
+            if (name.startsWith(legacyPrefix) ||
+                name.startsWith(stampedPrefix)) {
+              await entity.delete();
+            }
+          }
+        }
+      } catch (_) {}
+
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString('$_keyUserMusicPathPrefix$key', savedFile.path);
       await prefs.setString('$_keyUserMusicNamePrefix$key', fileName);
@@ -359,6 +373,65 @@ class MusicConfigService {
       await prefs.setBool('$_keyUserVoiceGuidancePrefix$key', enabled);
     } catch (e) {
       debugPrint('Error saving voice guidance for brush $brushId: $e');
+    }
+  }
+
+  /// Belirli bir kişi (brushId) için 2 dakika bitince müziğin devam etmesi tercihini yükler.
+  Future<bool> loadContinueMusicAfterFinishForBrush(String brushId) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final key = _sanitizeBrushKey(brushId);
+      return prefs.getBool('$_keyUserContinueMusicPrefix$key') ?? false;
+    } catch (e) {
+      debugPrint('Error loading continue music pref for brush $brushId: $e');
+      return false;
+    }
+  }
+
+  /// Belirli bir kişi (brushId) için 2 dakika bitince müziğin devam etmesi tercihini kaydeder.
+  Future<void> saveContinueMusicAfterFinishForBrush({
+    required String brushId,
+    required bool enabled,
+  }) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final key = _sanitizeBrushKey(brushId);
+      await prefs.setBool('$_keyUserContinueMusicPrefix$key', enabled);
+    } catch (e) {
+      debugPrint('Error saving continue music pref for brush $brushId: $e');
+    }
+  }
+
+  /// Belirli bir kişi (brushId) için fırçalama müziği ses seviyesini (0.0 - 1.0) yükler.
+  Future<double> loadMusicVolumeForBrush(String brushId) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final key = _sanitizeBrushKey(brushId);
+      final saved = prefs.getDouble('$_keyUserMusicVolumePrefix$key');
+      if (saved != null) {
+        return saved.clamp(0.0, 1.0);
+      }
+      return _config.musicVolume.clamp(0.0, 1.0);
+    } catch (e) {
+      debugPrint('Error loading music volume for brush $brushId: $e');
+      return _config.musicVolume.clamp(0.0, 1.0);
+    }
+  }
+
+  /// Belirli bir kişi (brushId) için fırçalama müziği ses seviyesini (0.0 - 1.0) kaydeder.
+  Future<void> saveMusicVolumeForBrush({
+    required String brushId,
+    required double volume,
+  }) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final key = _sanitizeBrushKey(brushId);
+      await prefs.setDouble(
+        '$_keyUserMusicVolumePrefix$key',
+        volume.clamp(0.0, 1.0),
+      );
+    } catch (e) {
+      debugPrint('Error saving music volume for brush $brushId: $e');
     }
   }
 
