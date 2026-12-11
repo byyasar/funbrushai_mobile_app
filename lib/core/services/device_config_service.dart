@@ -8,6 +8,11 @@ enum StorageMode {
   local,
 }
 
+enum BrushingTimerStyle {
+  digital,
+  hourglass,
+}
+
 class DeviceConfigService {
   static const String _keyDeviceId = 'device_id';
   static const String _keyDbUrl = 'custom_supabase_url';
@@ -117,6 +122,34 @@ class DeviceConfigService {
     await setBrushActiveStatus(deviceId, fircaId, true);
     await prefs.remove(_keyBrushRole(deviceId, fircaId));
     await prefs.remove(_keyBrushShowMascot(deviceId, fircaId));
+    await prefs.remove(_keyBrushTimerStyle(deviceId, fircaId));
+  }
+
+  static String _keyBrushTimerStyle(String deviceId, String fircaId) =>
+      'brush_timer_style_${deviceId.trim()}_${fircaId.trim()}';
+
+  /// Belirtilen cihaz ve fırça için fırçalama sayacı stilini döndürür (varsayılan: dijital saat).
+  static Future<BrushingTimerStyle> getBrushTimerStyle(
+    String deviceId,
+    String fircaId,
+  ) async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_keyBrushTimerStyle(deviceId, fircaId));
+    if (raw == 'hourglass') return BrushingTimerStyle.hourglass;
+    return BrushingTimerStyle.digital;
+  }
+
+  /// Belirtilen cihaz ve fırça için fırçalama sayacı stilini kaydeder.
+  static Future<void> setBrushTimerStyle(
+    String deviceId,
+    String fircaId,
+    BrushingTimerStyle style,
+  ) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      _keyBrushTimerStyle(deviceId, fircaId),
+      style == BrushingTimerStyle.hourglass ? 'hourglass' : 'digital',
+    );
   }
 
   static String _keyInactiveBrushes(String deviceId) => 'inactive_brushes_${deviceId.trim()}';

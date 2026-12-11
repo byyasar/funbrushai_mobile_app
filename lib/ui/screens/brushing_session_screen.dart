@@ -7,12 +7,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/theme/app_button_styles.dart';
+import '../../core/services/device_config_service.dart';
 import '../../core/services/music_config_service.dart';
 import '../../core/utils/avatar_image_helper.dart';
 import '../../data/models/social_user.dart';
 import '../../data/services/supabase_service.dart';
 import '../widgets/app_banner.dart';
 import '../widgets/dental_quadrant_view.dart';
+import '../widgets/dot_matrix_hourglass_timer.dart';
 import '../widgets/toothbrush_icon.dart';
 
 class BrushingSessionScreen extends StatefulWidget {
@@ -42,6 +44,8 @@ class _BrushingSessionScreenState extends State<BrushingSessionScreen> {
   bool _isMusicPlaying = false;
   bool _isMuted = false;
   bool _voiceGuidanceEnabled = true;
+  BrushingTimerStyle _timerStyle = BrushingTimerStyle.digital;
+  bool _isHourglassFullscreen = false;
 
   String? _musicPath;
   String? _musicName;
@@ -76,6 +80,7 @@ class _BrushingSessionScreenState extends State<BrushingSessionScreen> {
     _initAudioPlayer();
     _loadUserMusic();
     _loadUserVoiceGuidance();
+    _loadUserTimerStyle();
   }
 
   void _initAudioPlayer() {
@@ -115,6 +120,18 @@ class _BrushingSessionScreenState extends State<BrushingSessionScreen> {
     if (!mounted) return;
     setState(() {
       _voiceGuidanceEnabled = enabled;
+    });
+  }
+
+  Future<void> _loadUserTimerStyle() async {
+    final deviceId = await DeviceConfigService.getDeviceId();
+    final style = await DeviceConfigService.getBrushTimerStyle(
+      deviceId,
+      widget.user.brushId,
+    );
+    if (!mounted) return;
+    setState(() {
+      _timerStyle = style;
     });
   }
 
@@ -415,9 +432,13 @@ class _BrushingSessionScreenState extends State<BrushingSessionScreen> {
         isDark ? AppColors.secondaryTextDark : AppColors.secondaryTextLight;
 
     return PopScope(
-      canPop: _elapsedSeconds == 0 || _isSaved,
+      canPop: !_isHourglassFullscreen && (_elapsedSeconds == 0 || _isSaved),
       onPopInvokedWithResult: (didPop, _) async {
         if (didPop) return;
+        if (_isHourglassFullscreen) {
+          setState(() => _isHourglassFullscreen = false);
+          return;
+        }
         final navigator = Navigator.of(context);
         final leave = await _confirmLeaveIfActive();
         if (leave && mounted) {
@@ -425,31 +446,38 @@ class _BrushingSessionScreenState extends State<BrushingSessionScreen> {
         }
       },
       child: Scaffold(
-        body: SafeArea(
-          top: false,
-          child: Column(
-            children: [
-              AppBanner(
-                title: 'Fırçalama Seansı',
-                subtitle: widget.user.name,
-                showBackButton: true,
-              ),
-              Expanded(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      _buildTimerCard(context, cardColor, isDark, mutedColor),
-                      const SizedBox(height: 6),
-                      _buildMusicPlayerCard(context, cardColor, isDark, mutedColor),
-                    ],
+        body: Stack(
+          children: [
+            SafeArea(
+              top: false,
+              child: Column(
+                children: [
+                  AppBanner(
+                    title: 'Fırçalama Seansı',
+                    subtitle: widget.user.name,
+                    showBackButton: true,
                   ),
-                ),
+                  Expanded(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          _buildTimerCard(context, cardColor, isDark, mutedColor),
+                          const SizedBox(height: 6),
+                          _buildMusicPlayerCard(context, cardColor, isDark, mutedColor),
+                        ],
+                      ),
+                    ),
+                  ),
+                  _buildBottomSaveBar(context, isDark),
+                ],
               ),
-              _buildBottomSaveBar(context, isDark),
-            ],
-          ),
+            ),
+            if (_isHourglassFullscreen &&
+                _timerStyle == BrushingTimerStyle.hourglass)
+              _buildFullscreenHourglassOverlay(context, isDark),
+          ],
         ),
       ),
     );
@@ -554,14 +582,27 @@ class _BrushingSessionScreenState extends State<BrushingSessionScreen> {
           ),
           const SizedBox(height: 18),
 
-          // Sol: Dairesel Geri Sayım Sayacı | Sağ: 4 Bölgeli Aktif Diş Haritası
+          // Sol: Geri Sayım Sayacı (Dijital Saat veya 2 Dot-Matrix LED Kum Saati) | Sağ: 4 Bölgeli Aktif Diş Haritası
           Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              SizedBox(
-                width: 146,
-                height: 146,
-                child: Stack(
+              if (_timerStyle == BrushingTimerStyle.hourglass)
+                DotMatrixHourglassTimer(
+                  elapsedSeconds: _elapsedSeconds,
+                  targetSeconds: _targetSeconds,
+                  isRunning: _isRunning,
+                  isCompleted: _isCompleted,
+                  width: 146,
+                  onTap: () {
+                    HapticFeedback.selectionClick();
+                    setState(() => _isHourglassFullscreen = true);
+                  },
+                )
+              else
+                SizedBox(
+                  width: 146,
+                  height: 146,
+                  child: Stack(
                   alignment: Alignment.center,
                   children: [
                     CustomPaint(
@@ -1044,6 +1085,128 @@ class _BrushingSessionScreenState extends State<BrushingSessionScreen> {
             ),
           ],
         ],
+      ),
+    );
+  }
+
+  Widget _buildFullscreenHourglassOverlay(BuildContext context, bool isDark) {
+    final media = MediaQuery.of(context);
+    final availableW = media.size.width - 32;
+    final availableH = media.size.height - media.padding.top - media.padding.bottom - 140;
+    // İki 45° elmas üst üste (toplam yükseklik ≈ width * 1.85 + alt rozet ~36px)
+    final double fullscreenWidth = math
+        .min(availableW * 0.92, (availableH - 44) / 1.85)
+        .clamp(180.0, 360.0);
+
+    return Positioned.fill(
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () {
+          HapticFeedback.selectionClick();
+          setState(() => _isHourglassFullscreen = false);
+        },
+        child: Container(
+          color: (isDark ? const Color(0xFF06090F) : const Color(0xFF0B1018))
+              .withValues(alpha: 0.95),
+          child: SafeArea(
+            child: Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            widget.user.name,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          Text(
+                            _isCompleted
+                                ? '2 dakikalık fırçalama tamamlandı!'
+                                : 'Aktif Bölge: ${_quarterLabels[_activeQuarterIndex]}',
+                            style: TextStyle(
+                              color: _isCompleted
+                                  ? AppColors.greenSuccess
+                                  : Colors.white70,
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ],
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.10),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: const Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.close_fullscreen_rounded,
+                              color: Colors.white70,
+                              size: 15,
+                            ),
+                            SizedBox(width: 5),
+                            Text(
+                              'Küçült',
+                              style: TextStyle(
+                                color: Colors.white70,
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Expanded(
+                  child: Center(
+                    child: Theme(
+                      data: Theme.of(context).copyWith(
+                        brightness: Brightness.dark,
+                      ),
+                      child: DotMatrixHourglassTimer(
+                        elapsedSeconds: _elapsedSeconds,
+                        targetSeconds: _targetSeconds,
+                        isRunning: _isRunning,
+                        isCompleted: _isCompleted,
+                        width: fullscreenWidth,
+                        onTap: () {
+                          HapticFeedback.selectionClick();
+                          setState(() => _isHourglassFullscreen = false);
+                        },
+                      ),
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 14),
+                  child: Text(
+                    'Küçültmek için ekrana dokunun',
+                    style: TextStyle(
+                      color: Colors.white.withValues(alpha: 0.55),
+                      fontSize: 12,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

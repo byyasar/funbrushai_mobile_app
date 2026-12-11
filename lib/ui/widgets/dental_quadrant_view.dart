@@ -112,7 +112,7 @@ class _DentalQuadrantViewState extends State<DentalQuadrantView>
       mainAxisSize: MainAxisSize.min,
       children: [
         SizedBox(
-          height: 128,
+          height: 176,
           width: double.infinity,
           child: AnimatedBuilder(
             animation: _pulseController,
@@ -196,9 +196,9 @@ class _DentalQuadrantPainter extends CustomPainter {
     final cx = w / 2;
     final cy = h / 2;
 
-    final archRx = math.min(w * 0.41, h * 0.56);
-    final archRy = h * 0.40;
-    final jawGap = h * 0.045;
+    final archRy = h * 0.42;
+    final archRx = math.min(w * 0.36, archRy * 0.72);
+    final jawGap = h * 0.032;
 
     // 1. Arka plan yumuşak ağız / diş eti çerçevesi
     final mouthBgPaint = Paint()

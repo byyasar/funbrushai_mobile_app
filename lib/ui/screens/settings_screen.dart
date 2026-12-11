@@ -8,6 +8,7 @@ import 'package:permission_handler/permission_handler.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 import '../../core/constants/app_colors.dart';
+import '../../core/services/device_config_service.dart';
 import '../../core/theme/app_button_styles.dart';
 import '../../core/providers/mascot_provider.dart';
 import '../../core/utils/avatar_image_helper.dart';
@@ -33,6 +34,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   List<Toothbrush> _toothbrushes = [];
   Toothbrush? _selectedBrush;
+  BrushingTimerStyle _selectedTimerStyle = BrushingTimerStyle.digital;
   File? _imageFile;
   bool _isLoading = false;
   bool _isUploading = false;
@@ -71,6 +73,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           _selectedBrush = null;
         }
       });
+      await _loadSelectedTimerStyle();
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -114,6 +117,45 @@ class _SettingsScreenState extends State<SettingsScreen> {
             roleLabel.isNotEmpty
                 ? 'Profil rolü "$roleLabel" olarak güncellendi'
                 : 'Profil rolü kaldırıldı',
+          ),
+          duration: const Duration(seconds: 2),
+        ),
+      );
+    }
+  }
+
+  Future<void> _loadSelectedTimerStyle() async {
+    final current = _selectedBrush;
+    if (current == null) return;
+    final deviceId = await DeviceConfigService.getDeviceId();
+    final style = await DeviceConfigService.getBrushTimerStyle(
+      deviceId,
+      current.fircaId,
+    );
+    if (mounted && _selectedBrush?.id == current.id) {
+      setState(() => _selectedTimerStyle = style);
+    }
+  }
+
+  Future<void> _updateSelectedTimerStyle(BrushingTimerStyle style) async {
+    final current = _selectedBrush;
+    if (current == null || _selectedTimerStyle == style) return;
+
+    setState(() => _selectedTimerStyle = style);
+    final deviceId = await DeviceConfigService.getDeviceId();
+    await DeviceConfigService.setBrushTimerStyle(
+      deviceId,
+      current.fircaId,
+      style,
+    );
+
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            style == BrushingTimerStyle.hourglass
+                ? 'Fırçalama sayacı "2 LED Kum Saati" olarak ayarlandı'
+                : 'Fırçalama sayacı "Dijital Saat" olarak ayarlandı',
           ),
           duration: const Duration(seconds: 2),
         ),
@@ -748,6 +790,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       _selectedBrush = brush;
                       _imageFile = null;
                     });
+                    _loadSelectedTimerStyle();
                   }
                 },
                 borderRadius: BorderRadius.circular(14),
@@ -1185,6 +1228,104 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                       );
                                     },
                                   ),
+                                  const SizedBox(height: 12),
+                                  // Fırçalama Sayacı Stili (Dijital Saat / 2 LED Kum Saati)
+                                  Container(
+                                    padding: const EdgeInsets.all(12),
+                                    decoration: BoxDecoration(
+                                      color: isDark
+                                          ? AppColors.inputFillDark
+                                          : AppColors.inputFillLight,
+                                      borderRadius: BorderRadius.circular(14),
+                                      border: Border.all(
+                                        color: isDark
+                                            ? AppColors.borderDark
+                                                .withValues(alpha: 0.5)
+                                            : AppColors.borderLight,
+                                      ),
+                                    ),
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Row(
+                                          children: [
+                                            Icon(
+                                              _selectedTimerStyle ==
+                                                      BrushingTimerStyle
+                                                          .hourglass
+                                                  ? Icons
+                                                      .hourglass_bottom_rounded
+                                                  : Icons.timer_outlined,
+                                              color: AppColors.primary,
+                                              size: 18,
+                                            ),
+                                            const SizedBox(width: 8),
+                                            const Expanded(
+                                              child: Text(
+                                                'Fırçalama Sayacı Stili',
+                                                style: TextStyle(
+                                                  fontSize: 13,
+                                                  fontWeight: FontWeight.w600,
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                        const SizedBox(height: 4),
+                                        Text(
+                                          '2 dakikalık fırçalama seansında kullanılacak sayaç görünümünü seçin',
+                                          style: TextStyle(
+                                            fontSize: 11,
+                                            color: isDark
+                                                ? AppColors.secondaryTextDark
+                                                : AppColors.secondaryTextLight,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 10),
+                                        Row(
+                                          children: [
+                                            Expanded(
+                                              child: _buildTimerStyleOption(
+                                                context: context,
+                                                isDark: isDark,
+                                                icon: Icons.timer_outlined,
+                                                title: 'Dijital Saat',
+                                                subtitle: 'Dairesel geri sayım',
+                                                isSelected:
+                                                    _selectedTimerStyle ==
+                                                        BrushingTimerStyle
+                                                            .digital,
+                                                onTap: () =>
+                                                    _updateSelectedTimerStyle(
+                                                  BrushingTimerStyle.digital,
+                                                ),
+                                              ),
+                                            ),
+                                            const SizedBox(width: 8),
+                                            Expanded(
+                                              child: _buildTimerStyleOption(
+                                                context: context,
+                                                isDark: isDark,
+                                                icon: Icons
+                                                    .hourglass_bottom_rounded,
+                                                title: 'LED Kum Saati',
+                                                subtitle: '2 dot-matrix LED',
+                                                isSelected:
+                                                    _selectedTimerStyle ==
+                                                        BrushingTimerStyle
+                                                            .hourglass,
+                                                onTap: () =>
+                                                    _updateSelectedTimerStyle(
+                                                  BrushingTimerStyle.hourglass,
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ],
+                                    ),
+                                  ),
                                 ],
                               ),
                             ),
@@ -1194,6 +1335,83 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTimerStyleOption({
+    required BuildContext context,
+    required bool isDark,
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required bool isSelected,
+    required VoidCallback onTap,
+  }) {
+    final accent = isSelected ? AppColors.primary : null;
+    return Material(
+      color: isSelected
+          ? AppColors.primary.withValues(alpha: isDark ? 0.24 : 0.11)
+          : (isDark ? AppColors.cardDark : Colors.white),
+      borderRadius: BorderRadius.circular(12),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: isSelected
+                  ? AppColors.primary
+                  : (isDark
+                      ? AppColors.borderDark.withValues(alpha: 0.5)
+                      : AppColors.borderLight),
+              width: isSelected ? 1.4 : 1,
+            ),
+          ),
+          child: Row(
+            children: [
+              Icon(
+                icon,
+                size: 18,
+                color: accent ??
+                    (isDark
+                        ? AppColors.secondaryTextDark
+                        : AppColors.secondaryTextLight),
+              ),
+              const SizedBox(width: 7),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                        color: accent,
+                      ),
+                    ),
+                    Text(
+                      subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 10,
+                        color: isDark
+                            ? AppColors.secondaryTextDark
+                            : AppColors.secondaryTextLight,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

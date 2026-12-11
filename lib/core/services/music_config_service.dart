@@ -421,11 +421,20 @@ class MusicConfigService {
   Future<void> _playTtsSpeech(int intervalIndex) async {
     try {
       HapticFeedback.mediumImpact();
-      final textToSpeak = _config.useSeparateTexts
-          ? (_config.intervalTtsTexts.length > intervalIndex
-              ? _config.intervalTtsTexts[intervalIndex]
-              : _config.singleTtsText)
-          : _config.singleTtsText;
+      final String textToSpeak;
+      if (intervalIndex == 3) {
+        // 2 dakika (120 sn) tamamlandığında tek metin modunda bile "diğer bölgeye geçin" yerine tamamlama mesajı okunur
+        textToSpeak = (_config.intervalTtsTexts.length > 3 &&
+                _config.intervalTtsTexts[3].trim().isNotEmpty)
+            ? _config.intervalTtsTexts[3]
+            : 'Harika! Fırçalama tamamlandı';
+      } else {
+        textToSpeak = _config.useSeparateTexts
+            ? (_config.intervalTtsTexts.length > intervalIndex
+                ? _config.intervalTtsTexts[intervalIndex]
+                : _config.singleTtsText)
+            : _config.singleTtsText;
+      }
 
       await _flutterTts.setVolume(_config.alertVolume);
       await _flutterTts.speak(textToSpeak);
