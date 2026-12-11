@@ -189,6 +189,7 @@ class _BrushingSessionScreenState extends State<BrushingSessionScreen> {
     final style = await DeviceConfigService.getBrushTimerStyle(
       deviceId,
       widget.user.brushId,
+      role: widget.user.role,
     );
     if (!mounted) return;
     setState(() {

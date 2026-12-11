@@ -108,6 +108,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       fircaId: updatedBrush.fircaId,
       role: newRole,
     );
+    await _loadSelectedTimerStyle();
 
     if (mounted) {
       final roleLabel = UserRoles.labelOf(newRole);
@@ -131,6 +132,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final style = await DeviceConfigService.getBrushTimerStyle(
       deviceId,
       current.fircaId,
+      role: current.role,
     );
     if (mounted && _selectedBrush?.id == current.id) {
       setState(() => _selectedTimerStyle = style);

@@ -26,6 +26,8 @@ class SupabaseService {
   SupabaseClient? _customClient;
   String? _currentDeviceId;
   bool _supabaseInitialized = false;
+  String? _activeUrl;
+  String? _activeKey;
 
   SupabaseClient get _client {
     if (_customClient != null) return _customClient!;
@@ -34,20 +36,17 @@ class SupabaseService {
 
   SupabaseClient get remoteClient => _client;
 
-  /// Supabase istemcisini yalnızca gerektiğinde (lazy) başlatır.
-  /// Uygulama tamamen çevrimdışı (local) modda açıldığında çağrılmaz;
-  /// kullanıcı Supabase moduna geçerse veya senkronizasyon başlatırsa çağrılır.
-  Future<void> ensureInitialized() async {
-    if (_supabaseInitialized) return;
-    try {
-      // Zaten başlatılmışsa doğrudan işaretle
-      Supabase.instance.client;
-      _supabaseInitialized = true;
-      return;
-    } catch (_) {
-      // Henüz başlatılmamış, şimdi başlat
-    }
+  /// Şu an bağlı olunan Supabase sunucu host adını döndürür (bilgilendirme amaçlı).
+  Future<String> getActiveSupabaseHost() async {
+    final dbUrl = await DeviceConfigService.getDbUrl();
+    final resolved = dbUrl.isNotEmpty ? dbUrl : SupabaseConstants.url;
+    final host = Uri.tryParse(resolved)?.host;
+    return (host != null && host.isNotEmpty) ? host : resolved;
+  }
 
+  /// Supabase istemcisini gerektiğinde (lazy) başlatır ve kayıtlı URL/API Key
+  /// değiştiyse aktif istemciyi her zaman en güncel bağlantı bilgileriyle eşitler.
+  Future<void> ensureInitialized() async {
     String dbUrl = '';
     String apiKey = '';
     try {
@@ -63,11 +62,28 @@ class SupabaseService {
       throw Exception('Supabase URL veya API anahtarı yapılandırılmamış.');
     }
 
-    await Supabase.initialize(
-      url: resolvedUrl,
-      publishableKey: resolvedKey,
-    );
-    _supabaseInitialized = true;
+    if (!_supabaseInitialized) {
+      try {
+        Supabase.instance.client;
+        _supabaseInitialized = true;
+      } catch (_) {
+        await Supabase.initialize(
+          url: resolvedUrl,
+          publishableKey: resolvedKey,
+        );
+        _supabaseInitialized = true;
+        _activeUrl = resolvedUrl;
+        _activeKey = resolvedKey;
+        return;
+      }
+    }
+
+    // Kayıtlı URL/API anahtarı mevcut aktif istemciden farklıysa yeni istemciyle güncelle
+    if (_activeUrl != resolvedUrl || _activeKey != resolvedKey) {
+      _customClient = SupabaseClient(resolvedUrl, resolvedKey);
+      _activeUrl = resolvedUrl;
+      _activeKey = resolvedKey;
+    }
   }
 
   Future<bool> _isLocalMode() => DeviceConfigService.isLocalMode();
@@ -78,6 +94,8 @@ class SupabaseService {
 
   void updateClient(String url, String anonKey, {String? deviceId}) {
     _customClient = SupabaseClient(url, anonKey);
+    _activeUrl = url;
+    _activeKey = anonKey;
     if (deviceId != null) {
       _currentDeviceId = deviceId;
     }

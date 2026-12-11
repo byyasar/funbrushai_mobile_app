@@ -21,6 +21,8 @@ class DeviceConfigService {
   static const String _keyKvkkConsentDate = 'kvkk_consent_date';
   static const String _keyStorageMode = 'storage_mode_v1';
   static const String _keyStorageModeSelected = 'storage_mode_selected_v1';
+  static const String _keyOnboardingCompleted = 'onboarding_completed_v1';
+  static const String _keyCloudConnectionVerified = 'cloud_connection_verified_v1';
   static const String _keyLastSyncTime = 'last_supabase_sync_v1';
   static const String _keyRegisteredDevices = 'registered_devices_v1';
   static const String _keyRegisteredDeviceEmails = 'registered_device_emails_v1';
@@ -72,6 +74,7 @@ class DeviceConfigService {
     await prefs.setString(_keyDeviceId, deviceId.trim());
     await prefs.setString(_keyDbUrl, dbUrl.trim());
     await prefs.setString(_keyApiKey, apiKey.trim());
+    await prefs.setBool(_keyCloudConnectionVerified, true);
   }
 
   /// Yalnızca Cihaz ID'sini SharedPreferences'a kaydeder.
@@ -80,12 +83,19 @@ class DeviceConfigService {
     await prefs.setString(_keyDeviceId, deviceId.trim());
   }
 
-  /// Özel ayarları temizleyip .env varsayılanlarına döner.
-  static Future<void> resetToDefault() async {
+  /// Gelişmiş Bağlantı Ayarları'nın "Kaydet ve Bağlan" ile doğrulanıp kaydedilip kaydedilmediğini döndürür.
+  static Future<bool> hasVerifiedCloudConnection() async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.remove(_keyDeviceId);
-    await prefs.remove(_keyDbUrl);
-    await prefs.remove(_keyApiKey);
+    if (prefs.getBool(_keyCloudConnectionVerified) == true) return true;
+    // Daha önce özel URL kaydedilmişse doğrulanmış kabul et
+    final savedUrl = prefs.getString(_keyDbUrl);
+    return savedUrl != null && savedUrl.trim().isNotEmpty;
+  }
+
+  /// Gelişmiş Bağlantı Ayarları doğrulama durumunu kaydeder.
+  static Future<void> setVerifiedCloudConnection(bool verified) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_keyCloudConnectionVerified, verified);
   }
 
   /// Özel bir konfigürasyon girilip girilmediğini kontrol eder.
@@ -128,14 +138,26 @@ class DeviceConfigService {
   static String _keyBrushTimerStyle(String deviceId, String fircaId) =>
       'brush_timer_style_${deviceId.trim()}_${fircaId.trim()}';
 
-  /// Belirtilen cihaz ve fırça için fırçalama sayacı stilini döndürür (varsayılan: dijital saat).
+  /// Belirtilen cihaz ve fırça için fırçalama sayacı stilini döndürür.
+  /// Kullanıcı daha önce elle bir seçim yaptıysa o tercih kullanılır;
+  /// yapılmadıysa rolü 'cocuk' olan profillerde varsayılan 2 LED Kum Saati,
+  /// diğer profillerde Dijital Saat döner.
   static Future<BrushingTimerStyle> getBrushTimerStyle(
     String deviceId,
-    String fircaId,
-  ) async {
+    String fircaId, {
+    String? role,
+  }) async {
     final prefs = await SharedPreferences.getInstance();
     final raw = prefs.getString(_keyBrushTimerStyle(deviceId, fircaId));
     if (raw == 'hourglass') return BrushingTimerStyle.hourglass;
+    if (raw == 'digital') return BrushingTimerStyle.digital;
+
+    final effectiveRole = (role != null && role.trim().isNotEmpty)
+        ? role.trim().toLowerCase()
+        : (await getBrushRole(deviceId, fircaId))?.toLowerCase();
+    if (effectiveRole == 'cocuk') {
+      return BrushingTimerStyle.hourglass;
+    }
     return BrushingTimerStyle.digital;
   }
 
@@ -280,6 +302,18 @@ class DeviceConfigService {
     if (prefs.getBool(_keyStorageModeSelected) == true) return true;
     // Daha önce mod kaydedilmişse (mevcut kurulumlar) seçilmiş kabul et
     return prefs.containsKey(_keyStorageMode);
+  }
+
+  /// İlk açılış karşılama ve izin ekranlarının tamamlanıp tamamlanmadığını döndürür.
+  static Future<bool> hasCompletedOnboarding() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getBool(_keyOnboardingCompleted) ?? false;
+  }
+
+  /// İlk açılış karşılama ekranlarının tamamlandığını kaydeder.
+  static Future<void> setOnboardingCompleted(bool completed) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_keyOnboardingCompleted, completed);
   }
 
   /// Veri depolama modunu kaydeder (`local` veya `supabase`) ve seçildi olarak işaretler.

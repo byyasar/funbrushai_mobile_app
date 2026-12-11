@@ -6,14 +6,15 @@ import 'package:provider/provider.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/theme/app_button_styles.dart';
 import '../../core/constants/kvkk_constants.dart';
-import '../../core/constants/supabase_constants.dart';
 import '../../core/services/device_config_service.dart';
 import '../../core/services/local_database_service.dart';
 import '../../core/services/sync_service.dart';
+import '../../core/utils/cloud_connection_error_helper.dart';
 import '../../data/models/toothbrush.dart';
 import '../../data/services/supabase_service.dart';
 import '../widgets/app_banner.dart';
 import '../widgets/cloud_auth_dialog.dart';
+import '../widgets/cloud_connection_error_dialog.dart';
 
 class DeviceSettingsScreen extends StatefulWidget {
   const DeviceSettingsScreen({super.key});
@@ -153,22 +154,119 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
     final syncService = context.read<SyncService>();
     if (syncService.storageMode == mode) return;
 
-    // Yerel -> Supabase geçişinde önce KVKK onayı, internet ve Cihaz ID + Parola doğrulaması/kaydı zorunlu
+    // Yerel -> Supabase geçişinde önce KVKK onayı, Gelişmiş Bağlantı Ayarları (Kaydet ve Bağlan),
+    // internet ve Cihaz ID + Parola doğrulaması/kaydı zorunlu
     if (mode == StorageMode.supabase) {
       final hasConsent = await _requestKvkkConsentForCloud();
       if (!hasConsent) return;
 
-      if (!await syncService.hasInternetConnection()) {
-        if (mounted) {
+      // 1. Önce Gelişmiş Bağlantı Ayarları'nın doğrulanıp kaydedildiğini kontrol et
+      final savedUrl = await DeviceConfigService.getDbUrl();
+      final savedKey = await DeviceConfigService.getApiKey();
+      final currentUrl = _dbUrlController.text.trim();
+      final currentKey = _apiKeyController.text.trim();
+      final hasUnsavedConnChanges =
+          currentUrl != savedUrl || currentKey != savedKey;
+      final isVerified = await DeviceConfigService.hasVerifiedCloudConnection();
+
+      if (currentUrl.isEmpty ||
+          currentKey.isEmpty ||
+          hasUnsavedConnChanges ||
+          !isVerified) {
+        if (!mounted) return;
+        final choice = await showDialog<String>(
+          context: context,
+          barrierDismissible: false,
+          builder: (ctx) => AlertDialog(
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(20),
+            ),
+            title: const Row(
+              children: [
+                Icon(Icons.dns_rounded, color: AppColors.primary),
+                SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Önce Bağlantı Ayarlarını Kaydedin',
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                  ),
+                ),
+              ],
+            ),
+            content: Text(
+              hasUnsavedConnChanges
+                  ? 'Gelişmiş Bağlantı Ayarları\'ndaki Supabase URL veya API anahtarı değiştirilmiş ancak henüz "Kaydet ve Bağlan" ile kaydedilmemiş.\n\nDoğru sunucuya bağlanmak için önce bağlantıyı kaydedin.'
+                  : 'Supabase bulut moduna geçmeden önce Gelişmiş Bağlantı Ayarları bölümündeki Supabase URL ve API anahtarının "Kaydet ve Bağlan" ile doğrulanıp kaydedilmesi gerekir.',
+              style: const TextStyle(fontSize: 13, height: 1.4),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop('cancel'),
+                child: const Text('Yerel Modda Kal'),
+              ),
+              if (currentUrl.isNotEmpty && currentKey.isNotEmpty)
+                ElevatedButton.icon(
+                  onPressed: () => Navigator.of(ctx).pop('save_now'),
+                  icon: const Icon(Icons.cloud_done_rounded, size: 17),
+                  label: const Text('Şimdi Kaydet ve Bağlan'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primary,
+                    foregroundColor: Colors.white,
+                  ),
+                ),
+            ],
+          ),
+        );
+
+        if (!mounted) return;
+        if (choice != 'save_now') {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
               content: Text(
-                'Bulut moduna geçmek için internet bağlantısı gereklidir. Yerel modda devam ediliyor.',
+                'Aşağıdaki "Gelişmiş Bağlantı Ayarları" bölümünden Supabase URL ve API anahtarını girip "Kaydet ve Bağlan" butonuna basın.',
               ),
-              backgroundColor: AppColors.redMissed,
+              duration: Duration(seconds: 4),
             ),
           );
+          return;
         }
+
+        // Kullanıcının girdiği URL ve API anahtarını şimdi test edip kaydet
+        if (!await syncService.hasInternetConnection()) {
+          if (!mounted) return;
+          await CloudConnectionErrorDialog.show(
+            context,
+            issue: CloudConnectionErrorHelper.noInternet(),
+          );
+          return;
+        }
+
+        final connected = await _testConnectionInternal();
+        if (!connected || !mounted) {
+          return;
+        }
+        final activeIdForSave = _savedDeviceId.isNotEmpty
+            ? _savedDeviceId
+            : await DeviceConfigService.getDeviceId();
+        await DeviceConfigService.saveConfig(
+          deviceId: activeIdForSave,
+          dbUrl: currentUrl,
+          apiKey: currentKey,
+        );
+        _supabaseService.updateClient(
+          currentUrl,
+          currentKey,
+          deviceId: activeIdForSave,
+        );
+      }
+
+      // 2. İnternet kontrolü
+      if (!await syncService.hasInternetConnection()) {
+        if (!mounted) return;
+        await CloudConnectionErrorDialog.show(
+          context,
+          issue: CloudConnectionErrorHelper.noInternet(),
+        );
         return;
       }
 
@@ -1273,56 +1371,6 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
     }
   }
 
-  Future<void> _handleResetDefaults() async {
-    final confirm = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Varsayılanlara Sıfırla'),
-        content: const Text(
-          'Özel bağlantı ayarları silinecek ve uygulamanın varsayılan (.env) ayarlarına dönülecektir. Onaylıyor musunuz?',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Vazgeç'),
-          ),
-          ElevatedButton(
-            style: AppButtonStyles.destructive(ctx),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Sıfırla'),
-          ),
-        ],
-      ),
-    );
-
-    if (confirm == true) {
-      await DeviceConfigService.resetToDefault();
-      _supabaseService.resetClient();
-      _supabaseService.setDeviceId(DeviceConfigService.defaultDeviceId);
-
-      _deviceIdController.text = DeviceConfigService.defaultDeviceId;
-      _savedDeviceId = DeviceConfigService.defaultDeviceId;
-      _dbUrlController.text = SupabaseConstants.url;
-      _apiKeyController.text = SupabaseConstants.anonKey;
-
-      await _loadToothbrushesForDevice(DeviceConfigService.defaultDeviceId);
-
-      setState(() {
-        _statusMessage = 'Ayarlar varsayılana döndürüldü.';
-        _isStatusSuccess = true;
-      });
-
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Varsayılan ayarlara dönüldü.'),
-            backgroundColor: AppColors.primary,
-          ),
-        );
-      }
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -1607,17 +1655,18 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
                             ),
                             const SizedBox(height: 18),
 
-                            // Yeni Cihaz Ekle Kartı (Katlanabilir)
-                            _buildExpansionCard(
-                              context: context,
-                              cardColor: cardColor,
-                              leading: const Icon(
-                                Icons.add_circle_outline_rounded,
-                                color: AppColors.primary,
-                                size: 20,
-                              ),
-                              title: Text(
-                                'Yeni Cihaz Ekle',
+                            // Yeni Cihaz Ekle Kartı (Yalnızca Bulut / Supabase modunda görünür)
+                            if (!context.watch<SyncService>().isLocalMode) ...[
+                              _buildExpansionCard(
+                                context: context,
+                                cardColor: cardColor,
+                                leading: const Icon(
+                                  Icons.add_circle_outline_rounded,
+                                  color: AppColors.primary,
+                                  size: 20,
+                                ),
+                                title: Text(
+                                  'Yeni Cihaz Ekle',
                                 style: Theme.of(context)
                                     .textTheme
                                     .titleSmall
@@ -1791,7 +1840,8 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
                                 ),
                               ],
                             ),
-                            const SizedBox(height: 18),
+                              const SizedBox(height: 18),
+                            ],
 
                             // Kullanıcı / Fırça Yönetimi (Aktif / Pasif - Katlanabilir)
                             Container(
@@ -2350,26 +2400,6 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
                                           ),
                                         ),
                                       ],
-                                    ),
-                                    const SizedBox(height: 8),
-                                    Center(
-                                      child: TextButton.icon(
-                                        onPressed: (_isTesting || _isSaving)
-                                            ? null
-                                            : _handleResetDefaults,
-                                        icon: const Icon(
-                                          Icons.restore,
-                                          size: 18,
-                                          color: Colors.grey,
-                                        ),
-                                        label: const Text(
-                                          'Varsayılan Ayarlara Dön (.env)',
-                                          style: TextStyle(
-                                            color: Colors.grey,
-                                            fontSize: 13,
-                                          ),
-                                        ),
-                                      ),
                                     ),
                                   ],
                                 ),

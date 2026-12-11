@@ -53,6 +53,7 @@ class SyncService extends ChangeNotifier {
 
   StorageMode _storageMode = StorageMode.supabase;
   bool _isSyncing = false;
+  bool _isOfflineInCloudMode = false;
   int _pendingCount = 0;
   DateTime? _lastSyncTime;
   Timer? _autoSyncTimer;
@@ -60,6 +61,7 @@ class SyncService extends ChangeNotifier {
   StorageMode get storageMode => _storageMode;
   bool get isLocalMode => _storageMode == StorageMode.local;
   bool get isSyncing => _isSyncing;
+  bool get isOfflineInCloudMode => _isOfflineInCloudMode;
   int get pendingCount => _pendingCount;
   DateTime? get lastSyncTime => _lastSyncTime;
 
@@ -110,11 +112,34 @@ class SyncService extends ChangeNotifier {
       _startAutoSyncTimer();
     } else {
       _stopAutoSyncTimer();
+      _isOfflineInCloudMode = false;
     }
     await refreshStatus();
     if (mode == StorageMode.supabase && _pendingCount > 0) {
       unawaited(tryAutoSyncPending());
     }
+  }
+
+  /// Uygulama Supabase (Bulut) modundayken internet bağlantısını kontrol eder
+  /// ve `isOfflineInCloudMode` durumunu günceller.
+  Future<bool> checkCloudConnectivity() async {
+    final mode = await DeviceConfigService.getStorageMode();
+    _storageMode = mode;
+    if (mode != StorageMode.supabase) {
+      if (_isOfflineInCloudMode) {
+        _isOfflineInCloudMode = false;
+        notifyListeners();
+      }
+      return true;
+    }
+
+    final hasNet = await hasInternetConnection();
+    final nowOffline = !hasNet;
+    if (_isOfflineInCloudMode != nowOffline) {
+      _isOfflineInCloudMode = nowOffline;
+      notifyListeners();
+    }
+    return hasNet;
   }
 
   /// Supabase sunucusuna (veya genel ağa) internet erişimi olup olmadığını kontrol eder.

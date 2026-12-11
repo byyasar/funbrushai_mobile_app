@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/theme/app_button_styles.dart';
+import '../../core/utils/cloud_connection_error_helper.dart';
 import '../../data/services/supabase_service.dart';
 
 class CloudAuthResult {
@@ -47,6 +48,7 @@ class _CloudAuthDialogState extends State<CloudAuthDialog> {
   bool _isSubmitting = false;
   bool _notRegisteredPrompt = false;
   String? _errorMessage;
+  String _activeHost = '';
 
   @override
   void initState() {
@@ -54,6 +56,14 @@ class _CloudAuthDialogState extends State<CloudAuthDialog> {
     final initial = widget.initialDeviceId?.trim() ?? '';
     if (initial.isNotEmpty) {
       _deviceIdController.text = initial;
+    }
+    _loadActiveHost();
+  }
+
+  Future<void> _loadActiveHost() async {
+    final host = await _supabaseService.getActiveSupabaseHost();
+    if (mounted) {
+      setState(() => _activeHost = host);
     }
   }
 
@@ -126,7 +136,7 @@ class _CloudAuthDialogState extends State<CloudAuthDialog> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _errorMessage = e.toString().replaceFirst('Exception: ', '');
+        _errorMessage = CloudConnectionErrorHelper.analyze(e).toInlineMessage();
       });
     } finally {
       if (mounted) {
@@ -173,7 +183,7 @@ class _CloudAuthDialogState extends State<CloudAuthDialog> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _errorMessage = e.toString().replaceFirst('Exception: ', '');
+        _errorMessage = CloudConnectionErrorHelper.analyze(e).toInlineMessage();
       });
     } finally {
       if (mounted) {
@@ -265,7 +275,8 @@ class _CloudAuthDialogState extends State<CloudAuthDialog> {
                       } catch (e) {
                         setModalState(() {
                           isSending = false;
-                          errMsg = e.toString().replaceFirst('Exception: ', '');
+                          errMsg = CloudConnectionErrorHelper.analyze(e)
+                              .toInlineMessage();
                         });
                       }
                     },
@@ -490,6 +501,18 @@ class _CloudAuthDialogState extends State<CloudAuthDialog> {
                       'Bulut moduna geçmek için bu Cihaz ID ile kayıt olabilirsiniz. Kayıt olmazsanız Yerel modda devam edersiniz.',
                       style: TextStyle(fontSize: 11.5, color: mutedColor, height: 1.35),
                     ),
+                    if (_activeHost.isNotEmpty) ...[
+                      const SizedBox(height: 5),
+                      Text(
+                        'Bağlı sunucu: $_activeHost — Farklı bir Supabase sunucusu kullanıyorsanız önce Gelişmiş Bağlantı Ayarları\'ndan "Kaydet ve Bağlan" butonuna basın.',
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          color: mutedColor,
+                          height: 1.3,
+                          fontStyle: FontStyle.italic,
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: 8),
                     ElevatedButton.icon(
                       onPressed: () => _switchTab(true),
