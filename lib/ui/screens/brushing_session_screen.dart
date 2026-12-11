@@ -46,6 +46,8 @@ class _BrushingSessionScreenState extends State<BrushingSessionScreen> {
   double _musicVolume = 0.8;
   bool _voiceGuidanceEnabled = true;
   bool _continueMusicAfterFinish = false;
+  bool _resumeSameMusicFromLastPos = false;
+  Duration _pendingResumePosition = Duration.zero;
   BrushingTimerStyle _timerStyle = BrushingTimerStyle.digital;
   bool _isHourglassFullscreen = false;
   final DotMatrixHourglassController _hourglassController =
@@ -87,6 +89,7 @@ class _BrushingSessionScreenState extends State<BrushingSessionScreen> {
     _loadUserMusicVolume();
     _loadUserVoiceGuidance();
     _loadContinueMusicPreference();
+    _loadResumeMusicPreference();
     _loadUserTimerStyle();
   }
 
@@ -114,11 +117,67 @@ class _BrushingSessionScreenState extends State<BrushingSessionScreen> {
 
   Future<void> _loadUserMusic() async {
     final selection = await _musicService.loadMusicForBrush(widget.user.brushId);
+    Duration savedPos = Duration.zero;
+    if (selection.musicPath != null && selection.musicPath!.isNotEmpty) {
+      savedPos = await _musicService.loadLastMusicPositionForBrush(
+        brushId: widget.user.brushId,
+        musicPath: selection.musicPath!,
+      );
+    }
     if (!mounted) return;
     setState(() {
       _musicPath = selection.musicPath;
       _musicName = selection.musicName;
+      _pendingResumePosition = savedPos;
+      if (_resumeSameMusicFromLastPos && savedPos > Duration.zero) {
+        _musicPosition = savedPos;
+      }
     });
+  }
+
+  Future<void> _loadResumeMusicPreference() async {
+    final enabled =
+        await _musicService.loadResumeMusicForBrush(widget.user.brushId);
+    if (!mounted) return;
+    setState(() {
+      _resumeSameMusicFromLastPos = enabled;
+      if (enabled &&
+          _pendingResumePosition > Duration.zero &&
+          !_isMusicPlaying &&
+          _musicPosition == Duration.zero) {
+        _musicPosition = _pendingResumePosition;
+      }
+    });
+  }
+
+  Future<void> _toggleResumeSameMusic(bool enabled) async {
+    setState(() {
+      _resumeSameMusicFromLastPos = enabled;
+      if (!enabled && !_isMusicPlaying && _loadedAudioSourcePath == null) {
+        _musicPosition = Duration.zero;
+      } else if (enabled &&
+          !_isMusicPlaying &&
+          _loadedAudioSourcePath == null &&
+          _pendingResumePosition > Duration.zero) {
+        _musicPosition = _pendingResumePosition;
+      }
+    });
+    await _musicService.saveResumeMusicForBrush(
+      brushId: widget.user.brushId,
+      enabled: enabled,
+    );
+  }
+
+  void _persistCurrentMusicPosition() {
+    final path = _musicPath;
+    if (path == null || path.isEmpty) return;
+    if (_musicPosition > Duration.zero) {
+      _musicService.saveLastMusicPositionForBrush(
+        brushId: widget.user.brushId,
+        musicPath: path,
+        position: _musicPosition,
+      );
+    }
   }
 
   Future<void> _loadUserMusicVolume() async {
@@ -215,6 +274,7 @@ class _BrushingSessionScreenState extends State<BrushingSessionScreen> {
 
   @override
   void dispose() {
+    _persistCurrentMusicPosition();
     _timer?.cancel();
     _hourglassController.dispose();
     _posSub?.cancel();
@@ -258,6 +318,7 @@ class _BrushingSessionScreenState extends State<BrushingSessionScreen> {
             _musicName = saved.musicName;
             _musicPosition = Duration.zero;
             _musicDuration = Duration.zero;
+            _pendingResumePosition = Duration.zero;
           });
 
           if (_hasValidMusic) {
@@ -310,15 +371,28 @@ class _BrushingSessionScreenState extends State<BrushingSessionScreen> {
       await _audioPlayer.setReleaseMode(ReleaseMode.loop);
       await _audioPlayer.setVolume(_effectiveVolume);
       final sourceChanged = _loadedAudioSourcePath != _musicPath;
-      if (!forceReload &&
-          !sourceChanged &&
-          _audioPlayer.state == PlayerState.paused) {
-        await _audioPlayer.resume();
-      } else {
-        await _audioPlayer.stop();
-        await _audioPlayer.play(DeviceFileSource(_musicPath!));
-        _loadedAudioSourcePath = _musicPath;
+      if (!forceReload && !sourceChanged) {
+        if (_audioPlayer.state == PlayerState.playing || _isMusicPlaying) {
+          // Müzik zaten çalıyorsa başa almadan kaldığı yerden devam et
+          return;
+        }
+        if (_audioPlayer.state == PlayerState.paused) {
+          await _audioPlayer.resume();
+          return;
+        }
       }
+      await _audioPlayer.stop();
+      final bool shouldSeekSaved = !forceReload &&
+          _resumeSameMusicFromLastPos &&
+          _pendingResumePosition > Duration.zero;
+      final Duration resumeAt =
+          shouldSeekSaved ? _pendingResumePosition : Duration.zero;
+      await _audioPlayer.play(
+        DeviceFileSource(_musicPath!),
+        position: resumeAt > Duration.zero ? resumeAt : null,
+      );
+      _pendingResumePosition = Duration.zero;
+      _loadedAudioSourcePath = _musicPath;
     } catch (e) {
       debugPrint('Error playing session music: $e');
     }
@@ -327,6 +401,7 @@ class _BrushingSessionScreenState extends State<BrushingSessionScreen> {
   Future<void> _toggleMusicPreview() async {
     if (!_hasValidMusic) return;
     if (_isMusicPlaying) {
+      _persistCurrentMusicPosition();
       await _audioPlayer.pause();
     } else {
       await _startMusicPlayback();
@@ -353,11 +428,16 @@ class _BrushingSessionScreenState extends State<BrushingSessionScreen> {
     if (_isCompleted) return;
 
     if (_isRunning) {
-      // Duraklat
+      // Duraklat (yalnızca sayacı ve sesli yönlendirmeyi duraklatır; müziğe dokunmaz)
       _timer?.cancel();
+      _persistCurrentMusicPosition();
       setState(() => _isRunning = false);
-      await _audioPlayer.pause();
       await _musicService.stopSessionSpeech();
+      if (_isMusicPlaying && !_isMuted) {
+        try {
+          await _audioPlayer.setVolume(_effectiveVolume);
+        } catch (_) {}
+      }
       return;
     }
 
@@ -411,6 +491,7 @@ class _BrushingSessionScreenState extends State<BrushingSessionScreen> {
 
   Future<void> _onSessionCompleted() async {
     _timer?.cancel();
+    _persistCurrentMusicPosition();
     HapticFeedback.heavyImpact();
     setState(() {
       _isRunning = false;
@@ -424,15 +505,20 @@ class _BrushingSessionScreenState extends State<BrushingSessionScreen> {
   }
 
   Future<void> _resetSession() async {
+    // Sıfırla (yalnızca fırçalama sayacını ve sesli yönlendirmeyi sıfırlar; müziğe dokunmaz)
     _timer?.cancel();
-    await _audioPlayer.stop();
+    _persistCurrentMusicPosition();
     await _musicService.stopSessionSpeech();
     _triggeredCues.clear();
+    if (_isMusicPlaying && !_isMuted) {
+      try {
+        await _audioPlayer.setVolume(_effectiveVolume);
+      } catch (_) {}
+    }
     if (mounted) {
       setState(() {
         _elapsedSeconds = 0;
         _isRunning = false;
-        _musicPosition = Duration.zero;
       });
     }
   }
@@ -1308,6 +1394,72 @@ class _BrushingSessionScreenState extends State<BrushingSessionScreen> {
                             _continueMusicAfterFinish
                                 ? '2 dakika dolsa da müzik çalmaya devam eder'
                                 : '2 dakika dolunca müzik otomatik durur',
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: mutedColor,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          // Aynı müzik kaldığı yerden devam etsin onay kutusu (kişiye özel hatırlanır)
+          Material(
+            color: isDark ? AppColors.inputFillDark : AppColors.inputFillLight,
+            borderRadius: BorderRadius.circular(12),
+            child: InkWell(
+              onTap: () =>
+                  _toggleResumeSameMusic(!_resumeSameMusicFromLastPos),
+              borderRadius: BorderRadius.circular(12),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                child: Row(
+                  children: [
+                    SizedBox(
+                      width: 24,
+                      height: 24,
+                      child: Checkbox(
+                        value: _resumeSameMusicFromLastPos,
+                        onChanged: (val) =>
+                            _toggleResumeSameMusic(val ?? false),
+                        activeColor: AppColors.purpleAccent,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(5),
+                        ),
+                        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Icon(
+                      _resumeSameMusicFromLastPos
+                          ? Icons.play_circle_outline_rounded
+                          : Icons.replay_rounded,
+                      size: 18,
+                      color: _resumeSameMusicFromLastPos
+                          ? AppColors.purpleAccent
+                          : mutedColor,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Aynı müzik kaldığı yerden devam etsin',
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          Text(
+                            _resumeSameMusicFromLastPos
+                                ? 'Sonraki seansta aynı şarkı kaldığı saniyeden başlar'
+                                : 'Her fırçalama seansında şarkı baştan başlar',
                             style: TextStyle(
                               fontSize: 11,
                               color: mutedColor,

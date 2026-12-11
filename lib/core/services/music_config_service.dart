@@ -85,6 +85,9 @@ class MusicConfigService {
   static const String _keyUserVoiceGuidancePrefix = 'brushing_user_voice_guidance_';
   static const String _keyUserContinueMusicPrefix = 'brushing_user_continue_music_';
   static const String _keyUserMusicVolumePrefix = 'brushing_user_music_vol_';
+  static const String _keyUserResumeMusicPrefix = 'brushing_user_resume_music_';
+  static const String _keyUserMusicLastPosPrefix = 'brushing_user_music_last_pos_';
+  static const String _keyUserMusicLastPathPrefix = 'brushing_user_music_last_path_';
 
   static final MusicConfigService _instance = MusicConfigService._internal();
   factory MusicConfigService() => _instance;
@@ -323,6 +326,9 @@ class MusicConfigService {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString('$_keyUserMusicPathPrefix$key', savedFile.path);
       await prefs.setString('$_keyUserMusicNamePrefix$key', fileName);
+      // Yeni müzik seçildiğinde eski şarkının kaldığı pozisyonu sıfırla
+      await prefs.remove('$_keyUserMusicLastPosPrefix$key');
+      await prefs.remove('$_keyUserMusicLastPathPrefix$key');
 
       return UserMusicSelection(musicPath: savedFile.path, musicName: fileName);
     } catch (e) {
@@ -432,6 +438,71 @@ class MusicConfigService {
       );
     } catch (e) {
       debugPrint('Error saving music volume for brush $brushId: $e');
+    }
+  }
+
+  /// Belirli bir kişi (brushId) için aynı müziğin kaldığı yerden devam etmesi tercihini yükler.
+  Future<bool> loadResumeMusicForBrush(String brushId) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final key = _sanitizeBrushKey(brushId);
+      return prefs.getBool('$_keyUserResumeMusicPrefix$key') ?? false;
+    } catch (e) {
+      debugPrint('Error loading resume music pref for brush $brushId: $e');
+      return false;
+    }
+  }
+
+  /// Belirli bir kişi (brushId) için aynı müziğin kaldığı yerden devam etmesi tercihini kaydeder.
+  Future<void> saveResumeMusicForBrush({
+    required String brushId,
+    required bool enabled,
+  }) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final key = _sanitizeBrushKey(brushId);
+      await prefs.setBool('$_keyUserResumeMusicPrefix$key', enabled);
+    } catch (e) {
+      debugPrint('Error saving resume music pref for brush $brushId: $e');
+    }
+  }
+
+  /// Belirli bir kişi ve müzik dosyası için son çalma pozisyonunu (ms) kaydeder.
+  Future<void> saveLastMusicPositionForBrush({
+    required String brushId,
+    required String musicPath,
+    required Duration position,
+  }) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final key = _sanitizeBrushKey(brushId);
+      await prefs.setString('$_keyUserMusicLastPathPrefix$key', musicPath);
+      await prefs.setInt(
+        '$_keyUserMusicLastPosPrefix$key',
+        position.inMilliseconds.clamp(0, 1 << 30),
+      );
+    } catch (e) {
+      debugPrint('Error saving last music position for brush $brushId: $e');
+    }
+  }
+
+  /// Yalnızca aynı müzik dosyası seçiliyse kayıtlı son çalma pozisyonunu döndürür.
+  Future<Duration> loadLastMusicPositionForBrush({
+    required String brushId,
+    required String musicPath,
+  }) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final key = _sanitizeBrushKey(brushId);
+      final savedPath = prefs.getString('$_keyUserMusicLastPathPrefix$key');
+      if (savedPath == null || savedPath != musicPath) {
+        return Duration.zero;
+      }
+      final ms = prefs.getInt('$_keyUserMusicLastPosPrefix$key') ?? 0;
+      return Duration(milliseconds: ms > 0 ? ms : 0);
+    } catch (e) {
+      debugPrint('Error loading last music position for brush $brushId: $e');
+      return Duration.zero;
     }
   }
 
