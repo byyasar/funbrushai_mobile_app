@@ -179,7 +179,31 @@ class CloudConnectionErrorHelper {
       );
     }
 
-    // 8. Diğer bilinen uygulama hataları (ör. hatalı parola, kayıtlı e-posta)
+    // 8. Geçersiz kimlik bilgileri (hatalı e-posta/şifre)
+    if (lower.contains('invalid_credentials') ||
+        lower.contains('invalid login credentials') ||
+        lower.contains('invalid email or password') ||
+        lower.contains('wrong password') ||
+        lower.contains('user not found') ||
+        lower.contains('email not confirmed') ||
+        lower.contains('geçersiz kimlik') ||
+        lower.contains('hatalı parola') ||
+        lower.contains('kullanıcı bulunamadı') ||
+        lower.contains('e-posta onaylanmamış')) {
+      return CloudConnectionIssue(
+        title: 'Giriş Bilgileri Hatalı',
+        reason: 'Girdiğiniz e-posta adresi veya şifre yanlış.',
+        steps: const [
+          'E-posta adresinizi ve şifrenizi tekrar kontrol edin.',
+          'Şifrenizi unuttuysanız "Parolamı Unuttum" seçeneğini kullanın.',
+          'Hesabınız henüz onaylanmadıysa e-postanızdaki doğrulama bağlantısına tıklayın.',
+        ],
+        canOpenSettings: false,
+        technicalDetail: raw,
+      );
+    }
+
+    // 9. Diğer bilinen uygulama hataları
     return CloudConnectionIssue(
       title: 'Bulut Bağlantı Sorunu',
       reason: raw.isNotEmpty

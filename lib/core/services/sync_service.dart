@@ -545,19 +545,25 @@ class SyncService extends ChangeNotifier {
     File imageFile,
     String brushId,
   ) async {
+    final uid = client.auth.currentUser?.id;
+    if (uid == null || uid.isEmpty) {
+      throw Exception('Avatar senkronizasyonu için aktif oturum gereklidir.');
+    }
     final fileExt = imageFile.path.contains('.')
         ? imageFile.path.split('.').last
         : 'png';
     final fileName =
         '${brushId}_${DateTime.now().millisecondsSinceEpoch}.$fileExt';
-    final filePath = 'avatars/$fileName';
+    final filePath = '$uid/$fileName';
 
     await client.storage.from('brush_avatars').upload(
           filePath,
           imageFile,
           fileOptions: const FileOptions(cacheControl: '3600', upsert: false),
         );
-    return client.storage.from('brush_avatars').getPublicUrl(filePath);
+    return client.storage
+        .from('brush_avatars')
+        .createSignedUrl(filePath, 60 * 60 * 24 * 365);
   }
 
   Future<void> _ensureRemoteBrushAndUpdate({
@@ -576,7 +582,11 @@ class SyncService extends ChangeNotifier {
     if (existing.isNotEmpty) {
       final remoteId = existing.first['id'];
       if (updates.isNotEmpty) {
-        await client.from('dis_fircalari').update(updates).eq('id', remoteId);
+        await client
+            .from('dis_fircalari')
+            .update(updates)
+            .eq('id', remoteId)
+            .eq('cihaz_id', deviceId);
       }
       return;
     }

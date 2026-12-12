@@ -67,7 +67,7 @@ class AppTheme {
           padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 18),
           textStyle: GoogleFonts.poppins(
             fontSize: 13.5,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w700,
             letterSpacing: 0.15,
           ),
         ).copyWith(
@@ -91,7 +91,7 @@ class AppTheme {
           padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 18),
           textStyle: GoogleFonts.poppins(
             fontSize: 13.5,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w700,
             letterSpacing: 0.15,
           ),
         ).copyWith(
@@ -113,7 +113,7 @@ class AppTheme {
           padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 16),
           textStyle: GoogleFonts.poppins(
             fontSize: 13.5,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w700,
             letterSpacing: 0.15,
           ),
         ).copyWith(
@@ -271,7 +271,7 @@ class AppTheme {
           padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 18),
           textStyle: GoogleFonts.poppins(
             fontSize: 13.5,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w700,
             letterSpacing: 0.15,
           ),
         ).copyWith(
@@ -294,7 +294,7 @@ class AppTheme {
           padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 18),
           textStyle: GoogleFonts.poppins(
             fontSize: 13.5,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w700,
             letterSpacing: 0.15,
           ),
         ).copyWith(
@@ -315,7 +315,7 @@ class AppTheme {
           padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 16),
           textStyle: GoogleFonts.poppins(
             fontSize: 13.5,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w700,
             letterSpacing: 0.15,
           ),
         ).copyWith(

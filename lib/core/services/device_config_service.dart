@@ -83,6 +83,11 @@ class DeviceConfigService {
     await prefs.setString(_keyDeviceId, deviceId.trim());
   }
 
+  /// Alias for saveDeviceId - used by supabase_service.dart
+  static Future<void> setDeviceId(String deviceId) async {
+    return saveDeviceId(deviceId);
+  }
+
   /// Gelişmiş Bağlantı Ayarları'nın "Kaydet ve Bağlan" ile doğrulanıp kaydedilip kaydedilmediğini döndürür.
   static Future<bool> hasVerifiedCloudConnection() async {
     final prefs = await SharedPreferences.getInstance();

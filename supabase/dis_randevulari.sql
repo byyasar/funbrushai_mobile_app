@@ -3,6 +3,7 @@
 
 create table if not exists public.dis_randevulari (
   id text primary key,
+  user_id uuid references auth.users(id) on delete cascade default auth.uid(),
   cihaz_id text not null,
   firca_id text,
   kullanici_adi text not null,
@@ -23,12 +24,14 @@ create table if not exists public.dis_randevulari (
 create index if not exists idx_dis_randevulari_cihaz_tarih
   on public.dis_randevulari (cihaz_id, randevu_tarihi);
 
--- Mevcut proje mimarisi (anon key + cihaz_id) ile uyumlu erişim politikası
+-- Supabase Auth (auth.uid()) tabanlı erişim politikası
 alter table public.dis_randevulari enable row level security;
 
 drop policy if exists "Allow anon access to dis_randevulari" on public.dis_randevulari;
-create policy "Allow anon access to dis_randevulari"
+drop policy if exists "dis_randevulari_auth_uid_isolation" on public.dis_randevulari;
+create policy "dis_randevulari_auth_uid_isolation"
   on public.dis_randevulari
   for all
-  using (true)
-  with check (true);
+  to authenticated
+  using (auth.uid() = user_id)
+  with check (auth.uid() = user_id);

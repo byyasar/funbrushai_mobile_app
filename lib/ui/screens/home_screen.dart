@@ -23,6 +23,7 @@ import 'onboarding_screen.dart';
 import 'social_accountability_screen.dart';
 import 'family_leaderboard_screen.dart';
 import '../widgets/app_drawer.dart';
+import '../widgets/parent_gate_dialog.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -291,6 +292,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           continue;
         }
         if (action == CloudErrorAction.openSettings) {
+          final verified = await ParentGateDialog.verify(context);
+          if (!mounted || !verified) return;
           await Navigator.of(context).push(
             MaterialPageRoute(
               builder: (_) => const DeviceSettingsScreen(),
@@ -524,6 +527,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                                 actionIcon: Icons.settings_input_composite_rounded,
                                 compact: true,
                                 onAction: () async {
+                                  final verified = await ParentGateDialog.verify(context);
+                                  if (!mounted || !verified) return;
                                   await Navigator.of(context).push(
                                     MaterialPageRoute(
                                       builder: (_) => const DeviceSettingsScreen(),

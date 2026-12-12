@@ -45,7 +45,7 @@ class AppButtonStyles {
     };
     return GoogleFonts.poppins(
       fontSize: fontSize,
-      fontWeight: FontWeight.w800,
+      fontWeight: FontWeight.w700,
       letterSpacing: 0.15,
     );
   }

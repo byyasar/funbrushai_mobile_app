@@ -12,6 +12,7 @@ import '../screens/device_settings_screen.dart';
 import '../screens/music_editor_screen.dart';
 import '../screens/settings_screen.dart';
 import '../screens/toothbrush_card_screen.dart';
+import 'parent_gate_dialog.dart';
 
 class AppDrawer extends StatelessWidget {
   final VoidCallback? onRefreshNeeded;
@@ -86,8 +87,13 @@ class AppDrawer extends StatelessWidget {
                         child: InkWell(
                           borderRadius: BorderRadius.circular(12),
                           onTap: () async {
-                            Navigator.pop(context);
-                            await Navigator.of(context).push(
+                            final navigator = Navigator.of(context);
+                            navigator.pop();
+                            final verified = await ParentGateDialog.verify(
+                              navigator.context,
+                            );
+                            if (!verified) return;
+                            await navigator.push(
                               MaterialPageRoute(
                                 builder: (_) => const DeviceSettingsScreen(),
                               ),
@@ -181,8 +187,13 @@ class AppDrawer extends StatelessWidget {
                   subtitle: const Text('Cihaz ID & Veritabanı', style: TextStyle(fontSize: 11)),
                   trailing: const Icon(Icons.chevron_right_rounded, size: 20),
                   onTap: () async {
-                    Navigator.pop(context); // Close drawer
-                    await Navigator.of(context).push(
+                    final navigator = Navigator.of(context);
+                    navigator.pop(); // Close drawer
+                    final verified = await ParentGateDialog.verify(
+                      navigator.context,
+                    );
+                    if (!verified) return;
+                    await navigator.push(
                       MaterialPageRoute(
                         builder: (_) => const DeviceSettingsScreen(),
                       ),

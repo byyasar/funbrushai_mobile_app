@@ -7,6 +7,13 @@ class KvkkConstants {
   static const String shortDescription =
       'Uygulamamız, KVKK ve Çocuk Verisi Gizliliği kapsamında kişisel verilerinizi korur.';
 
+  /// Çevrimiçi Gizlilik Politikası URL'si
+  static const String privacyPolicyUrl =
+      'https://byyasar.github.io/funbrushai_mobile_app/privacy.html';
+
+  /// Destek e-posta adresi
+  static const String supportEmail = 'byyasar80@gmail.com';
+
   /// Tam onay metni
   static const String fullText = '''
 KVKK VE ÇOCUK VERİSİ GİZLİLİĞİ AYDINLATMA VE RIZA METNİ
@@ -42,8 +49,9 @@ Kişisel verileriniz, işleme amacı ortadan kalkana veya yasal saklama süreler
 7. HAKLARINIZ (KVKK Madde 11)
 Kişisel verilerinizin işlenip işlenmediğini öğrenme, işlenmişse buna erişme, eksik/yatalı ise düzeltme/silme talep etme, işleme itiraz etme, verilerinizin taşınabilirliğini talep etme haklarınız vardır.
 
-8. BAŞVURU YÖNTEMİ
-Haklarınızı kullanmak için: [destek e-posta adresi] adresine başvurabilirsiniz.
+8. BAŞVURU YÖNTEMİ VE GİZLİLİK POLİTİKASI
+Haklarınızı kullanmak için: byyasar80@gmail.com adresine başvurabilirsiniz.
+Güncel Gizlilik Politikası: https://byyasar.github.io/funbrushai_mobile_app/privacy.html
 
 ---
 "Kabul Ediyorum" butonuna basarak; yukarıdaki aydınlatma metnini okuduğumu, anladığımı ve 15 yaş altı çocuklarımın kişisel verilerinin işlenmesine veli olarak açık rıza verdiğimi, KVKK kapsamında haklarımın bildirildiğini onaylıyorum.

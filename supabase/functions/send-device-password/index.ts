@@ -63,6 +63,49 @@ Deno.serve(async (req: Request) => {
     }
 
     const supabase = createClient(supabaseUrl, serviceRoleKey);
+    const clientIp =
+      req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
+
+    const writeAuditLog = async (status: string, detail?: string) => {
+      try {
+        await supabase.from("security_audit_logs").insert({
+          event_type: "password_reminder",
+          cihaz_id: deviceId,
+          ip_address: clientIp,
+          status,
+          detail: detail ?? null,
+        });
+      } catch {
+        // Tablo henüz oluşturulmamışsa ana akışı kesme
+      }
+    };
+
+    // Basit rate-limit: son 15 dakikada aynı cihaz için en fazla 3 talep
+    try {
+      const sinceIso = new Date(Date.now() - 15 * 60 * 1000).toISOString();
+      const { count } = await supabase
+        .from("security_audit_logs")
+        .select("id", { count: "exact", head: true })
+        .eq("event_type", "password_reminder")
+        .eq("cihaz_id", deviceId)
+        .gte("created_at", sinceIso);
+
+      if ((count ?? 0) >= 3) {
+        await writeAuditLog("rate_limited", "15 dakika icinde 3+ talep");
+        return new Response(
+          JSON.stringify({
+            error: "Çok fazla istek gönderildi. Lütfen 15 dakika sonra tekrar deneyin.",
+          }),
+          {
+            status: 429,
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+          }
+        );
+      }
+    } catch {
+      // security_audit_logs tablosu henüz yoksa devam et
+    }
+
     const { data, error } = await supabase
       .from("cihazlar")
       .select("cihaz_id, parola, email")
@@ -70,27 +113,20 @@ Deno.serve(async (req: Request) => {
       .maybeSingle();
 
     if (error) {
-      return new Response(JSON.stringify({ error: error.message }), {
+      await writeAuditLog("db_error", error.message);
+      return new Response(JSON.stringify({ error: "Sunucu hatası oluştu." }), {
         status: 500,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
-    if (!data) {
-      return new Response(
-        JSON.stringify({ error: "Bu Cihaz ID veritabanında bulunamadı." }),
-        {
-          status: 404,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        }
-      );
-    }
-
-    const savedEmail = String(data.email ?? "").trim().toLowerCase();
-    if (!savedEmail || savedEmail !== email) {
+    const savedEmail = String(data?.email ?? "").trim().toLowerCase();
+    // Cihaz/e-posta varlığını ifşa etmemek için tek tip hata yanıtı
+    if (!data || !savedEmail || savedEmail !== email) {
+      await writeAuditLog("auth_failed", "device_or_email_mismatch");
       return new Response(
         JSON.stringify({
-          error: "Girilen e-posta adresi bu cihazla eşleşmiyor.",
+          error: "Cihaz ID veya e-posta bilgileri doğrulanamadı.",
         }),
         {
           status: 403,
@@ -131,6 +167,7 @@ Deno.serve(async (req: Request) => {
 
     if (!resendResp.ok) {
       const errText = await resendResp.text();
+      await writeAuditLog("email_failed", errText);
       return new Response(
         JSON.stringify({ error: `E-posta gönderilemedi: ${errText}` }),
         {
@@ -140,6 +177,7 @@ Deno.serve(async (req: Request) => {
       );
     }
 
+    await writeAuditLog("email_sent", "ok");
     return new Response(
       JSON.stringify({
         success: true,

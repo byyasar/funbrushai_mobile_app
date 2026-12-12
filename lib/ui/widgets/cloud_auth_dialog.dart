@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/constants/app_colors.dart';
+import '../../core/constants/kvkk_constants.dart';
 import '../../core/theme/app_button_styles.dart';
 import '../../core/utils/cloud_connection_error_helper.dart';
 import '../../data/services/supabase_service.dart';
@@ -90,14 +91,15 @@ class _CloudAuthDialogState extends State<CloudAuthDialog> {
 
   Future<void> _handleLogin() async {
     final id = _deviceIdController.text.trim();
+    final email = _emailController.text.trim();
     final pass = _passwordController.text.trim();
 
-    if (id.isEmpty) {
-      setState(() => _errorMessage = 'Lütfen Cihaz ID girin.');
+    if (!_isValidEmail(email)) {
+      setState(() => _errorMessage = 'Lütfen geçerli bir e-posta adresi girin.');
       return;
     }
-    if (pass.length != 8) {
-      setState(() => _errorMessage = 'Cihaz parolası tam 8 haneli olmalıdır.');
+    if (pass.length < 8) {
+      setState(() => _errorMessage = 'Şifre en az 8 karakter olmalıdır.');
       return;
     }
 
@@ -108,31 +110,15 @@ class _CloudAuthDialogState extends State<CloudAuthDialog> {
     });
 
     try {
-      final status = await _supabaseService.checkRemoteDeviceCredentials(
-        deviceId: id,
+      final resolvedDeviceId = await _supabaseService.signInWithEmail(
+        email: email,
         password: pass,
+        deviceId: id.isEmpty ? null : id,
       );
       if (!mounted) return;
-
-      switch (status) {
-        case RemoteDeviceAuthStatus.verified:
-          Navigator.of(context).pop(
-            CloudAuthResult(deviceId: id, isNewRegistration: false),
-          );
-          return;
-        case RemoteDeviceAuthStatus.notRegistered:
-          setState(() {
-            _notRegisteredPrompt = true;
-            _errorMessage = null;
-          });
-          return;
-        case RemoteDeviceAuthStatus.wrongPassword:
-          setState(() {
-            _errorMessage =
-                'Cihaz parolası hatalı. Lütfen 8 haneli parolayı kontrol edin.';
-          });
-          return;
-      }
+      Navigator.of(context).pop(
+        CloudAuthResult(deviceId: resolvedDeviceId, isNewRegistration: false),
+      );
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -151,15 +137,15 @@ class _CloudAuthDialogState extends State<CloudAuthDialog> {
     final pass = _passwordController.text.trim();
 
     if (id.isEmpty) {
-      setState(() => _errorMessage = 'Lütfen Cihaz ID girin.');
+      setState(() => _errorMessage = 'Lütfen Cihaz Adı / ID girin.');
       return;
     }
     if (!_isValidEmail(email)) {
       setState(() => _errorMessage = 'Lütfen geçerli bir e-posta adresi girin.');
       return;
     }
-    if (pass.length != 8) {
-      setState(() => _errorMessage = 'Cihaz parolası tam 8 haneli olmalıdır.');
+    if (pass.length < 8) {
+      setState(() => _errorMessage = 'Şifre en az 8 karakter olmalıdır.');
       return;
     }
 
@@ -170,15 +156,22 @@ class _CloudAuthDialogState extends State<CloudAuthDialog> {
     });
 
     try {
-      await _supabaseService.registerDevice(
-        deviceId: id,
-        password: pass,
+      final res = await _supabaseService.signUpWithEmail(
         email: email,
-        forceRemote: true,
+        password: pass,
+        deviceId: id,
       );
       if (!mounted) return;
+      if (res.needsEmailConfirmation) {
+        setState(() {
+          _isRegisterTab = false;
+          _errorMessage =
+              'Kayıt oluşturuldu. E-postanıza gelen doğrulama bağlantısına tıkladıktan sonra giriş yapabilirsiniz.';
+        });
+        return;
+      }
       Navigator.of(context).pop(
-        CloudAuthResult(deviceId: id, isNewRegistration: true),
+        CloudAuthResult(deviceId: res.deviceId, isNewRegistration: true),
       );
     } catch (e) {
       if (!mounted) return;
@@ -210,7 +203,7 @@ class _CloudAuthDialogState extends State<CloudAuthDialog> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 const Text(
-                  'Kayıtlı Cihaz ID ve e-posta adresinizi girin; 8 haneli parolanız e-postanıza gönderilsin.',
+                  'Kayıtlı e-posta adresinizi girin; güvenli şifre sıfırlama bağlantısı e-postanıza gönderilsin.',
                   style: TextStyle(fontSize: 12.5, height: 1.4),
                 ),
                 const SizedBox(height: 12),
@@ -388,11 +381,27 @@ class _CloudAuthDialogState extends State<CloudAuthDialog> {
             const SizedBox(height: 14),
 
             TextField(
+              controller: _emailController,
+              enabled: !_isSubmitting,
+              keyboardType: TextInputType.emailAddress,
+              textInputAction: TextInputAction.next,
+              decoration: InputDecoration(
+                labelText: 'E-posta Adresi',
+                hintText: 'ornek@mail.com',
+                prefixIcon: const Icon(Icons.email_outlined),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+            ),
+
+            const SizedBox(height: 10),
+            TextField(
               controller: _deviceIdController,
               enabled: !_isSubmitting,
               textInputAction: TextInputAction.next,
               decoration: InputDecoration(
-                labelText: 'Cihaz ID',
+                labelText: _isRegisterTab ? 'Cihaz Adı / ID' : 'Cihaz Adı / ID (Opsiyonel)',
                 hintText: 'Örn: Cihaz1',
                 prefixIcon: const Icon(Icons.tag),
                 border: OutlineInputBorder(
@@ -401,32 +410,11 @@ class _CloudAuthDialogState extends State<CloudAuthDialog> {
               ),
             ),
 
-            if (_isRegisterTab) ...[
-              const SizedBox(height: 10),
-              TextField(
-                controller: _emailController,
-                enabled: !_isSubmitting,
-                keyboardType: TextInputType.emailAddress,
-                textInputAction: TextInputAction.next,
-                decoration: InputDecoration(
-                  labelText: 'E-posta Adresi',
-                  hintText: 'ornek@mail.com',
-                  helperText: 'Her e-posta adresi ile tek bir cihaz kaydedilebilir',
-                  helperMaxLines: 2,
-                  prefixIcon: const Icon(Icons.email_outlined),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-              ),
-            ],
-
             const SizedBox(height: 10),
             TextField(
               controller: _passwordController,
               enabled: !_isSubmitting,
               obscureText: _obscurePassword,
-              maxLength: 8,
               textInputAction: TextInputAction.done,
               onSubmitted: (_) {
                 if (!_isSubmitting) {
@@ -434,7 +422,7 @@ class _CloudAuthDialogState extends State<CloudAuthDialog> {
                 }
               },
               decoration: InputDecoration(
-                labelText: '8 Haneli Cihaz Parolası',
+                labelText: 'Şifre (En az 8 karakter)',
                 prefixIcon: const Icon(Icons.lock_outline_rounded),
                 suffixIcon: IconButton(
                   icon: Icon(
@@ -524,6 +512,57 @@ class _CloudAuthDialogState extends State<CloudAuthDialog> {
                       ),
                     ),
                   ],
+                ),
+              ),
+            ],
+
+            if (_isRegisterTab) ...[
+              const SizedBox(height: 10),
+              InkWell(
+                borderRadius: BorderRadius.circular(8),
+                onTap: () {
+                  showDialog<void>(
+                    context: context,
+                    builder: (ctx) => AlertDialog(
+                      title: const Text(KvkkConstants.title),
+                      content: const SingleChildScrollView(
+                        child: SelectableText(
+                          KvkkConstants.fullText,
+                          style: TextStyle(fontSize: 12.5, height: 1.45),
+                        ),
+                      ),
+                      actions: [
+                        TextButton(
+                          onPressed: () => Navigator.of(ctx).pop(),
+                          child: const Text('Kapat'),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.privacy_tip_outlined,
+                        size: 16,
+                        color: AppColors.primary,
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          'KVKK Aydınlatma Metni ve Gizlilik Politikasını görüntüle',
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            color: AppColors.primary,
+                            decoration: TextDecoration.underline,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ],

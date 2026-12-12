@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -66,6 +67,11 @@ class BrushingReportPdfService {
     }
   }
 
+  static Future<pw.Font> _loadLocalFont(String assetPath) async {
+    final data = await rootBundle.load(assetPath);
+    return pw.Font.ttf(data);
+  }
+
   /// Kişi bilgisi ve günlük sabah/akşam saatleriyle Aylık Fırçalama Raporu PDF'i üretir.
   static Future<Uint8List> generateMonthlyBrushingReportPdf({
     required String userName,
@@ -79,8 +85,8 @@ class BrushingReportPdfService {
     PdfPageFormat pageFormat = PdfPageFormat.a4,
   }) async {
     final pdf = pw.Document();
-    final font = await PdfGoogleFonts.robotoRegular();
-    final boldFont = await PdfGoogleFonts.robotoBold();
+    final font = await _loadLocalFont('assets/fonts/Poppins-Regular.ttf');
+    final boldFont = await _loadLocalFont('assets/fonts/Poppins-Bold.ttf');
     final profileImage = await _tryLoadNetworkImage(avatarUrl);
 
     final daysInMonth = DateTime(month.year, month.month + 1, 0).day;
@@ -547,8 +553,8 @@ class BrushingReportPdfService {
     PdfPageFormat pageFormat = PdfPageFormat.a4,
   }) async {
     final pdf = pw.Document();
-    final font = await PdfGoogleFonts.robotoRegular();
-    final boldFont = await PdfGoogleFonts.robotoBold();
+    final font = await _loadLocalFont('assets/fonts/Poppins-Regular.ttf');
+    final boldFont = await _loadLocalFont('assets/fonts/Poppins-Bold.ttf');
     final profileImage = await _tryLoadNetworkImage(avatarUrl);
     final roleLabel = UserRoles.labelOf(role);
     final monthTitle = DateFormat('MMMM yyyy', 'tr').format(month);

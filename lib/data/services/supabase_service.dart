@@ -37,6 +37,14 @@ class SupabaseService {
 
   SupabaseClient get remoteClient => _client;
 
+  String? get currentUserId =>
+      _supabaseInitialized ? _client.auth.currentUser?.id : null;
+
+  String? get currentUserEmail =>
+      _supabaseInitialized ? _client.auth.currentUser?.email : null;
+
+  bool get isSignedIn => currentUserId != null;
+
   /// Şu an bağlı olunan Supabase sunucu host adını döndürür (bilgilendirme amaçlı).
   Future<String> getActiveSupabaseHost() async {
     final dbUrl = await DeviceConfigService.getDbUrl();
@@ -258,6 +266,30 @@ class SupabaseService {
 
     try {
       await ensureInitialized();
+      // Önce sunucu tarafı güvenli RPC'yi dene (parola sunucuda bcrypt ile doğrulanır, istemciye dönmez)
+      try {
+        final rpcResult = await _client.rpc(
+          'verify_device_credentials',
+          params: {'p_cihaz_id': cleanId, 'p_parola': cleanPass},
+        );
+        final statusStr = rpcResult?.toString() ?? '';
+        if (statusStr == 'not_registered') {
+          return RemoteDeviceAuthStatus.notRegistered;
+        }
+        if (statusStr == 'wrong_password') {
+          return RemoteDeviceAuthStatus.wrongPassword;
+        }
+        if (statusStr == 'verified') {
+          await DeviceConfigService.saveRegisteredDevice(cleanId, cleanPass);
+          return RemoteDeviceAuthStatus.verified;
+        }
+      } on PostgrestException catch (rpcErr) {
+        // RPC henüz DB'ye kurulmadıysa (42883 / PGRST202) geriye uyumlu doğrulamaya düş
+        if (rpcErr.code != '42883' && rpcErr.code != 'PGRST202') {
+          rethrow;
+        }
+      }
+
       final row = await _client
           .from('cihazlar')
           .select('cihaz_id, parola, email')
@@ -358,100 +390,150 @@ class SupabaseService {
     }
   }
 
-  /// Cihaz ID ve kayıtlı e-posta eşleşiyorsa 8 haneli parolayı kullanıcının e-posta adresine gönderir.
-  /// Yerel modda e-posta sunucusu olmadığı için eşleşme doğrulanınca yerel parolayı döndürür.
+  /// Supabase Auth ile yeni hesap oluşturur (auth.uid() tabanlı RLS).
+  Future<({bool needsEmailConfirmation, String deviceId})> signUpWithEmail({
+    required String email,
+    required String password,
+    required String deviceId,
+  }) async {
+    final cleanEmail = email.trim().toLowerCase();
+    final cleanPass = password.trim();
+    final cleanDevice =
+        deviceId.trim().isNotEmpty ? deviceId.trim() : DeviceConfigService.defaultDeviceId;
+
+    if (cleanEmail.isEmpty || !cleanEmail.contains('@')) {
+      throw Exception('Geçerli bir e-posta adresi girin.');
+    }
+    if (cleanPass.length < 8) {
+      throw Exception('Şifre en az 8 karakter olmalıdır.');
+    }
+
+    await ensureInitialized();
+    final response = await _client.auth.signUp(
+      email: cleanEmail,
+      password: cleanPass,
+      data: {'device_id': cleanDevice},
+      emailRedirectTo: 'funbrushai://email-confirm',
+    );
+
+    final user = response.user;
+    if (user == null) {
+      throw Exception('Hesap oluşturulamadı. Lütfen tekrar deneyin.');
+    }
+
+    final hasSession = response.session != null;
+    if (hasSession) {
+      try {
+        await _client.from('cihazlar').upsert({
+          'cihaz_id': cleanDevice,
+          'user_id': user.id,
+          'email': cleanEmail,
+        });
+      } catch (e) {
+        debugPrint('cihazlar upsert warning after signUp: $e');
+      }
+      await DeviceConfigService.setDeviceId(cleanDevice);
+      _currentDeviceId = cleanDevice;
+      await ensureDeviceToothbrushesExist(cleanDevice, forceRemote: true);
+    }
+
+    return (needsEmailConfirmation: !hasSession, deviceId: cleanDevice);
+  }
+
+  /// Supabase Auth ile e-posta ve şifre kullanarak oturum açar.
+  Future<String> signInWithEmail({
+    required String email,
+    required String password,
+    String? deviceId,
+  }) async {
+    final cleanEmail = email.trim().toLowerCase();
+    final cleanPass = password.trim();
+
+    if (cleanEmail.isEmpty || !cleanEmail.contains('@')) {
+      throw Exception('Geçerli bir e-posta adresi girin.');
+    }
+    if (cleanPass.length < 8) {
+      throw Exception('Şifre en az 8 karakter olmalıdır.');
+    }
+
+    await ensureInitialized();
+    final response = await _client.auth.signInWithPassword(
+      email: cleanEmail,
+      password: cleanPass,
+    );
+
+    final user = response.user;
+    if (user == null) {
+      throw Exception('Giriş yapılamadı. Bilgilerinizi kontrol edin.');
+    }
+
+    String resolvedDevice = (deviceId ?? '').trim();
+    if (resolvedDevice.isEmpty) {
+      try {
+        final row = await _client
+            .from('cihazlar')
+            .select('cihaz_id')
+            .eq('user_id', user.id)
+            .limit(1)
+            .maybeSingle();
+        resolvedDevice = row?['cihaz_id']?.toString().trim() ?? '';
+      } catch (_) {}
+    }
+    if (resolvedDevice.isEmpty) {
+      resolvedDevice = user.userMetadata?['device_id']?.toString().trim() ?? '';
+    }
+    if (resolvedDevice.isEmpty) {
+      resolvedDevice = await _getDeviceId();
+    }
+
+    try {
+      await _client.from('cihazlar').upsert({
+        'cihaz_id': resolvedDevice,
+        'user_id': user.id,
+        'email': cleanEmail,
+      });
+    } catch (e) {
+      debugPrint('cihazlar upsert warning after signIn: $e');
+    }
+
+    await DeviceConfigService.setDeviceId(resolvedDevice);
+    _currentDeviceId = resolvedDevice;
+    return resolvedDevice;
+  }
+
+  /// Supabase Auth oturumunu kapatır.
+  Future<void> signOut() async {
+    if (!_supabaseInitialized) return;
+    await _client.auth.signOut();
+  }
+
+  /// Supabase Auth yerleşik şifre sıfırlama bağlantısı gönderir.
+  Future<void> sendPasswordResetEmail(String email) async {
+    final cleanEmail = email.trim().toLowerCase();
+    if (cleanEmail.isEmpty || !cleanEmail.contains('@')) {
+      throw Exception('Geçerli bir e-posta adresi girin.');
+    }
+    await ensureInitialized();
+    await _client.auth.resetPasswordForEmail(cleanEmail);
+  }
+
+  /// Supabase Auth üzerinden güvenli şifre sıfırlama bağlantısı gönderir.
   Future<({bool sentByEmail, String message, String? localPassword})>
       sendDevicePasswordToEmail({
     required String deviceId,
     required String email,
     bool forceRemote = false,
   }) async {
-    final cleanId = deviceId.trim();
     final cleanEmail = email.trim().toLowerCase();
-
-    if (cleanId.isEmpty) {
-      throw Exception('Lütfen Cihaz ID girin.');
-    }
     if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(cleanEmail)) {
       throw Exception('Lütfen geçerli bir e-posta adresi girin.');
     }
-
-    if (!forceRemote && await _isLocalMode()) {
-      final savedEmail = await DeviceConfigService.getDeviceEmail(cleanId);
-      final savedPass = await DeviceConfigService.getDevicePassword(cleanId);
-      if (savedPass == null) {
-        throw Exception('Bu Cihaz ID yerel kayıtlarda bulunamadı.');
-      }
-      if (savedEmail == null || savedEmail.toLowerCase() != cleanEmail) {
-        throw Exception('Girilen e-posta adresi bu cihazla eşleşmiyor.');
-      }
-      return (
-        sentByEmail: false,
-        message: 'Yerel modda e-posta sunucusu kullanılmadığı için parolanız doğrulandı.',
-        localPassword: savedPass,
-      );
-    }
-
-    try {
-      await ensureInitialized();
-      final row = await _client
-          .from('cihazlar')
-          .select('cihaz_id, email')
-          .eq('cihaz_id', cleanId)
-          .maybeSingle();
-
-      if (row == null) {
-        throw Exception('Bu Cihaz ID veritabanında bulunamadı.');
-      }
-
-      final remoteEmail = row['email']?.toString().trim().toLowerCase() ?? '';
-      if (remoteEmail.isEmpty) {
-        throw Exception('Bu cihaz için kayıtlı e-posta adresi bulunamadı.');
-      }
-      if (remoteEmail != cleanEmail) {
-        throw Exception('Girilen e-posta adresi bu cihazla eşleşmiyor.');
-      }
-
-      final response = await _client.functions.invoke(
-        'send-device-password',
-        body: {
-          'cihaz_id': cleanId,
-          'email': cleanEmail,
-        },
-      );
-
-      final data = response.data;
-      if (response.status >= 400) {
-        final errMsg = (data is Map && data['error'] != null)
-            ? data['error'].toString()
-            : 'Parola e-postası gönderilemedi.';
-        throw Exception(errMsg);
-      }
-
-      return (
-        sentByEmail: true,
-        message: '8 haneli cihaz parolanız $cleanEmail adresine gönderildi.',
-        localPassword: null,
-      );
-    } on FunctionException catch (e) {
-      final details = e.details;
-      if (details is Map && details['error'] != null) {
-        throw Exception(details['error'].toString());
-      }
-      if (e.status == 404) {
-        throw Exception(
-          'E-posta gönderme servisi (send-device-password) Supabase üzerinde henüz deploy edilmemiş.',
-        );
-      }
-      throw Exception('E-posta gönderilirken hata oluştu: ${e.reasonPhrase ?? e.status}');
-    } on PostgrestException catch (e) {
-      if (e.code == '42P01' || e.code == 'PGRST205') {
-        throw Exception(
-          'Supabase veritabanında "cihazlar" tablosu bulunamadı. Lütfen supabase/cihazlar.sql dosyasını çalıştırın.',
-        );
-      }
-      rethrow;
-    }
+    await sendPasswordResetEmail(cleanEmail);
+    return (
+      sentByEmail: true,
+      message: 'Şifre sıfırlama bağlantısı $cleanEmail adresine gönderildi.',
+      localPassword: null,
+    );
   }
 
   Future<List<BrushingRecord>> getBrushingRecords({
@@ -1281,7 +1363,11 @@ class SupabaseService {
 
     await _checkKvkkConsent();
     try {
-      await _client.from('dis_fircalari').update(updates).eq('id', id);
+      await _client
+          .from('dis_fircalari')
+          .update(updates)
+          .eq('id', id)
+          .eq('cihaz_id', deviceId);
       debugPrint('Updated renewal date for brush $id to $dateStr');
     } catch (e) {
       if (_isKvkkError(e)) rethrow;
@@ -1317,7 +1403,11 @@ class SupabaseService {
 
     await _checkKvkkConsent();
     try {
-      await _client.from('dis_fircalari').update(updates).eq('id', id);
+      await _client
+          .from('dis_fircalari')
+          .update(updates)
+          .eq('id', id)
+          .eq('cihaz_id', deviceId);
       debugPrint('Updated user name for brush $id to $newName');
     } catch (e) {
       if (_isKvkkError(e)) rethrow;
@@ -1356,7 +1446,11 @@ class SupabaseService {
 
     try {
       await _checkKvkkConsent();
-      await _client.from('dis_fircalari').update(updates).eq('id', id);
+      await _client
+          .from('dis_fircalari')
+          .update(updates)
+          .eq('id', id)
+          .eq('cihaz_id', deviceId);
       debugPrint('Updated role for brush $id ($fircaId) to $role');
     } catch (e) {
       debugPrint('Role update queued offline: $e');
@@ -1396,7 +1490,11 @@ class SupabaseService {
 
     try {
       await _checkKvkkConsent();
-      await _client.from('dis_fircalari').update(updates).eq('id', id);
+      await _client
+          .from('dis_fircalari')
+          .update(updates)
+          .eq('id', id)
+          .eq('cihaz_id', deviceId);
       debugPrint('Updated showMascot for brush $id ($fircaId) to $showMascot');
     } catch (e) {
       debugPrint('ShowMascot update queued offline: $e');
@@ -1437,7 +1535,11 @@ class SupabaseService {
 
     await _checkKvkkConsent();
     try {
-      await _client.from('dis_fircalari').update(updates).eq('id', id);
+      await _client
+          .from('dis_fircalari')
+          .update(updates)
+          .eq('id', id)
+          .eq('cihaz_id', deviceId);
       debugPrint('Updated user profile for brush $id to name=$newName, role=$role');
     } catch (e) {
       if (_isKvkkError(e)) rethrow;
@@ -1472,9 +1574,13 @@ class SupabaseService {
 
     await _checkKvkkConsent();
     try {
+      final uid = currentUserId;
+      if (uid == null || uid.isEmpty) {
+        throw Exception('Avatar yüklemek için bulut oturumu gereklidir.');
+      }
       final fileExt = imageFile.path.split('.').last;
       final fileName = '${brushId}_${DateTime.now().millisecondsSinceEpoch}.$fileExt';
-      final filePath = 'avatars/$fileName';
+      final filePath = '$uid/$fileName';
 
       await _client.storage.from('brush_avatars').upload(
             filePath,
@@ -1482,8 +1588,10 @@ class SupabaseService {
             fileOptions: const FileOptions(cacheControl: '3600', upsert: false),
           );
 
-      final imageUrl = _client.storage.from('brush_avatars').getPublicUrl(filePath);
-      debugPrint('Uploaded avatar: $imageUrl');
+      final imageUrl = await _client.storage
+          .from('brush_avatars')
+          .createSignedUrl(filePath, 60 * 60 * 24 * 365);
+      debugPrint('Uploaded private avatar (signed URL)');
       return imageUrl;
     } catch (e) {
       if (_isKvkkError(e)) rethrow;
@@ -1588,7 +1696,11 @@ class SupabaseService {
       await ensureInitialized();
       await _checkKvkkConsent();
       if (id != null && id.isNotEmpty) {
-        await _client.from('dis_fircalari').update(updates).eq('id', id);
+        await _client
+            .from('dis_fircalari')
+            .update(updates)
+            .eq('id', id)
+            .eq('cihaz_id', deviceId);
       } else {
         var query = _client
             .from('dis_fircalari')
@@ -1705,7 +1817,11 @@ class SupabaseService {
     try {
       await _checkKvkkConsent();
       if (id != null && id.isNotEmpty) {
-        await _client.from('dis_fircalari').update(updates).eq('id', id);
+        await _client
+            .from('dis_fircalari')
+            .update(updates)
+            .eq('id', id)
+            .eq('cihaz_id', deviceId);
       } else {
         var query = _client
             .from('dis_fircalari')
@@ -1776,10 +1892,13 @@ class SupabaseService {
     await ensureInitialized();
     await _checkKvkkConsent();
     final deviceId = (targetDeviceId ?? await _getDeviceId()).trim();
-    var query = _client.from('dis_randevulari').delete().eq('id', id);
-    if (deviceId.isNotEmpty) {
-      query = query.eq('cihaz_id', deviceId);
+    if (deviceId.isEmpty) {
+      throw Exception('Cihaz ID doğrulanamadığı için randevu silinemedi.');
     }
-    await query;
+    await _client
+        .from('dis_randevulari')
+        .delete()
+        .eq('id', id)
+        .eq('cihaz_id', deviceId);
   }
 }
