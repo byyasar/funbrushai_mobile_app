@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/theme/app_button_styles.dart';
 import '../../core/utils/avatar_image_helper.dart';
+import '../../core/utils/brushing_day_classifier.dart';
 import '../../core/providers/mascot_provider.dart';
 import '../../core/services/brushing_report_pdf_service.dart';
 import '../../data/models/brushing_record.dart';
@@ -90,7 +91,7 @@ class _FriendHistoryScreenState extends State<FriendHistoryScreen> {
 
       final Map<int, Map<String, dynamic>> newData = {};
       final now = DateTime.now();
-      final todayStart = DateTime(now.year, now.month, now.day);
+      final todayStart = BrushingDayClassifier.logicalDateOf(now);
 
       final daysInMonth =
           DateTime(_currentMonth.year, _currentMonth.month + 1, 0).day;
@@ -106,20 +107,32 @@ class _FriendHistoryScreenState extends State<FriendHistoryScreen> {
         };
       }
 
-      for (var record in records) {
-        final localTime = record.createdAt.toLocal();
-        final day = localTime.day;
-        final hour = localTime.hour;
-        final isMorning = hour < 12;
+      final classifiedMonth = BrushingDayClassifier.classifyForMonth(
+        records,
+        _currentMonth,
+      );
+      String formatTimes(List<BrushingRecord> list) => list
+          .map((r) => DateFormat('HH:mm').format(r.createdAt.toLocal()))
+          .join(', ');
 
-        final sessionKey = isMorning ? 'morning' : 'evening';
-        final timeStr = DateFormat('HH:mm').format(localTime);
+      for (final entry in classifiedMonth.entries) {
+        final day = entry.key;
+        final sessions = entry.value;
+        if (newData[day] == null) continue;
 
-        if (newData[day] != null) {
-          newData[day]![sessionKey] = {
+        if (sessions.hasMorning) {
+          newData[day]!['morning'] = {
             'status': 'success',
-            'time': timeStr,
+            'time': formatTimes(sessions.morning),
           };
+        }
+        if (sessions.hasEvening) {
+          newData[day]!['evening'] = {
+            'status': 'success',
+            'time': formatTimes(sessions.evening),
+          };
+        }
+        if (!sessions.isEmpty) {
           newData[day]!['notes'] = 'Fırçalama kaydı alındı.';
           newData[day]!['hasJournal'] = true;
         }

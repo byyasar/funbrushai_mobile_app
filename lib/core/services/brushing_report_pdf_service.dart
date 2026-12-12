@@ -5,6 +5,7 @@ import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 import '../../data/models/brushing_record.dart';
 import '../../ui/widgets/user_role_badge.dart';
+import '../utils/brushing_day_classifier.dart';
 
 enum AchievementStarStatus { none, morningOnly, eveningOnly, full }
 
@@ -87,20 +88,19 @@ class BrushingReportPdfService {
     final createdAtStr = DateFormat('dd.MM.yyyy HH:mm').format(DateTime.now());
     final roleLabel = UserRoles.labelOf(role);
 
-    // Gün bazında sabah (<12) ve akşam (>=12) kayıtlarını grupla
+    // Gün bazında akıllı sabah ve akşam sınıflandırması (04:00 - 03:59 günü, min 3 saat aralık)
+    final classifiedMonth = BrushingDayClassifier.classifyForMonth(
+      records,
+      month,
+    );
     final Map<int, List<BrushingRecord>> morningByDay = {};
     final Map<int, List<BrushingRecord>> eveningByDay = {};
-
-    final sortedRecords = List<BrushingRecord>.from(records)
-      ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
-
-    for (final rec in sortedRecords) {
-      final local = rec.createdAt.toLocal();
-      if (local.year != month.year || local.month != month.month) continue;
-      if (local.hour < 12) {
-        morningByDay.putIfAbsent(local.day, () => []).add(rec);
-      } else {
-        eveningByDay.putIfAbsent(local.day, () => []).add(rec);
+    for (final entry in classifiedMonth.entries) {
+      if (entry.value.hasMorning) {
+        morningByDay[entry.key] = entry.value.morning;
+      }
+      if (entry.value.hasEvening) {
+        eveningByDay[entry.key] = entry.value.evening;
       }
     }
 
@@ -525,7 +525,7 @@ class BrushingReportPdfService {
             ),
             pw.SizedBox(height: 10),
             pw.Text(
-              'Not: 00:00 - 11:59 arası kayıtlar Sabah, 12:00 - 23:59 arası kayıtlar Akşam oturumu olarak sınıflandırılmıştır.',
+              'Not: Fırçalama günü 04:00 - 03:59 aralığını kapsar; 00:00 - 03:59 kayıtları önceki günün akşam oturumu sayılır. Aynı gün içinde en az 3 saat arayla yapılan iki fırçalama Sabah ve Akşam olarak sınıflandırılır.',
               style: pw.TextStyle(font: font, fontSize: 8, color: _textMuted),
             ),
           ];
@@ -883,19 +883,18 @@ class BrushingReportPdfService {
     final monthTitle = DateFormat('MMMM yyyy', 'tr').format(month);
     final roleLabel = UserRoles.labelOf(role);
 
+    final classifiedMonth = BrushingDayClassifier.classifyForMonth(
+      records,
+      month,
+    );
     final Map<int, List<BrushingRecord>> morningByDay = {};
     final Map<int, List<BrushingRecord>> eveningByDay = {};
-
-    final sorted = List<BrushingRecord>.from(records)
-      ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
-
-    for (final rec in sorted) {
-      final local = rec.createdAt.toLocal();
-      if (local.year != month.year || local.month != month.month) continue;
-      if (local.hour < 12) {
-        morningByDay.putIfAbsent(local.day, () => []).add(rec);
-      } else {
-        eveningByDay.putIfAbsent(local.day, () => []).add(rec);
+    for (final entry in classifiedMonth.entries) {
+      if (entry.value.hasMorning) {
+        morningByDay[entry.key] = entry.value.morning;
+      }
+      if (entry.value.hasEvening) {
+        eveningByDay[entry.key] = entry.value.evening;
       }
     }
 

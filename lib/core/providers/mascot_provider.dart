@@ -5,6 +5,7 @@ import '../../data/models/mascot_item.dart';
 import '../../data/models/mascot_model.dart';
 import '../../data/models/brushing_record.dart';
 import '../../data/services/supabase_service.dart';
+import '../utils/brushing_day_classifier.dart';
 
 class MascotProvider extends ChangeNotifier {
   static const String _defaultStorageKey = 'funbrush_mascot_data_v1';
@@ -204,13 +205,11 @@ class MascotProvider extends ChangeNotifier {
     final lastBrushedAt = lastRecord.createdAt.toLocal();
     final now = DateTime.now();
 
-    // Gün bazında fırçalama sayılarını grupla (mutluluk için tüm kayıtlar)
-    final Map<DateTime, int> dailyCounts = {};
-    for (final r in sortedRecords) {
-      final local = r.createdAt.toLocal();
-      final dayOnly = DateTime(local.year, local.month, local.day);
-      dailyCounts[dayOnly] = (dailyCounts[dayOnly] ?? 0) + 1;
-    }
+    // Mantıksal gün (04:00 - 03:59) bazında geçerli oturum sayılarını grupla
+    final classifiedAll = BrushingDayClassifier.classifyByDay(sortedRecords);
+    final Map<DateTime, int> dailyCounts = {
+      for (final e in classifiedAll.entries) e.key: e.value.effectiveSessionCount,
+    };
 
     // Seviye, XP ve seri hesabı: sıfırlama tarihi varsa sadece sonrasındaki kayıtları say
     final resetAt = currentMascot.levelResetAt;
@@ -220,23 +219,22 @@ class MascotProvider extends ChangeNotifier {
             .where((r) => r.createdAt.toLocal().isAfter(resetAt))
             .toList();
 
-    final Map<DateTime, int> levelDailyCounts = {};
-    for (final r in levelRecords) {
-      final local = r.createdAt.toLocal();
-      final dayOnly = DateTime(local.year, local.month, local.day);
-      levelDailyCounts[dayOnly] = (levelDailyCounts[dayOnly] ?? 0) + 1;
-    }
+    final classifiedLevel = BrushingDayClassifier.classifyByDay(levelRecords);
+    final Map<DateTime, int> levelDailyCounts = {
+      for (final e in classifiedLevel.entries)
+        e.key: e.value.effectiveSessionCount,
+    };
 
     final uniqueDays = levelDailyCounts.keys.toList()..sort();
 
     // Güncel ardışık seri (streak) hesapla
+    final logicalToday = BrushingDayClassifier.logicalDateOf(now);
     int streak = 0;
     if (uniqueDays.isNotEmpty) {
-      final today = DateTime(now.year, now.month, now.day);
-      final yesterday = today.subtract(const Duration(days: 1));
+      final yesterday = logicalToday.subtract(const Duration(days: 1));
 
       final lastDay = uniqueDays.last;
-      if (lastDay == today || lastDay == yesterday) {
+      if (lastDay == logicalToday || lastDay == yesterday) {
         streak = 1;
         for (int i = uniqueDays.length - 1; i > 0; i--) {
           final diff = uniqueDays[i].difference(uniqueDays[i - 1]).inDays;
@@ -310,8 +308,7 @@ class MascotProvider extends ChangeNotifier {
     final int finalHygiene = calculatedHygiene.round().clamp(10, 100);
 
     // --- MUTLULUK HESABI ---
-    final today = DateTime(now.year, now.month, now.day);
-    final int todayCount = dailyCounts[today] ?? 0;
+    final int todayCount = dailyCounts[logicalToday] ?? 0;
     double calculatedHappiness = 40.0;
 
     if (todayCount >= 2) {
@@ -370,10 +367,13 @@ class MascotProvider extends ChangeNotifier {
     int newStreak = currentMascot.streakDays;
 
     if (currentMascot.lastBrushedAt != null) {
-      final diffDays = now.difference(currentMascot.lastBrushedAt!).inDays;
+      final logicalNow = BrushingDayClassifier.logicalDateOf(now);
+      final logicalLast =
+          BrushingDayClassifier.logicalDateOf(currentMascot.lastBrushedAt!);
+      final diffDays = logicalNow.difference(logicalLast).inDays;
       if (diffDays == 1) {
         newStreak += 1;
-      } else if (diffDays > 2) {
+      } else if (diffDays > 1) {
         newStreak = 1;
       }
     } else {

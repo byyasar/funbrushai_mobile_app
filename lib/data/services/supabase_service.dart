@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/constants/supabase_constants.dart';
 import '../../core/services/device_config_service.dart';
 import '../../core/services/local_database_service.dart';
+import '../../core/utils/brushing_day_classifier.dart';
 import '../models/brushing_record.dart';
 import '../models/dental_appointment.dart';
 import '../models/social_user.dart';
@@ -457,8 +458,8 @@ class SupabaseService {
     required String brushId,
     required DateTime month,
   }) async {
-    final startOfMonth = DateTime(month.year, month.month, 1);
-    final endOfMonth = DateTime(month.year, month.month + 1, 0, 23, 59, 59);
+    final startOfMonth = BrushingDayClassifier.monthQueryStart(month);
+    final endOfMonth = BrushingDayClassifier.monthQueryEnd(month);
     final deviceId = await _getDeviceId();
 
     if (await _isLocalMode()) {
@@ -728,10 +729,15 @@ class SupabaseService {
   Future<List<BrushingRecord>> getLast7DaysRecords(String brushId) async {
     final deviceId = await _getDeviceId();
     final now = DateTime.now();
-    // Bugün dahil tam 7 takvim günü (6 gün önce 00:00 -> şimdi)
-    final sixDaysAgo = now.subtract(const Duration(days: 6));
-    final startDate =
-        DateTime(sixDaysAgo.year, sixDaysAgo.month, sixDaysAgo.day);
+    // Bugün dahil tam 7 mantıksal fırçalama günü (6 gün önce 04:00 -> şimdi)
+    final logicalToday = BrushingDayClassifier.logicalDateOf(now);
+    final sixDaysAgo = logicalToday.subtract(const Duration(days: 6));
+    final startDate = DateTime(
+      sixDaysAgo.year,
+      sixDaysAgo.month,
+      sixDaysAgo.day,
+      BrushingDayClassifier.dayCutoffHour,
+    );
 
     if (await _isLocalMode()) {
       return _localDb.getBrushingRecords(
@@ -797,20 +803,13 @@ class SupabaseService {
         final user = users[idx];
         final records = recordsList[idx];
         int totalScore = 0;
-        final Map<String, int> dayCountMap = {};
+        final classifiedByDay = BrushingDayClassifier.classifyByDay(records);
 
-        for (final r in records) {
-          final local = r.createdAt.toLocal();
-          final dayKey =
-              '${local.year}-${local.month.toString().padLeft(2, '0')}-${local.day.toString().padLeft(2, '0')}';
-          dayCountMap[dayKey] = (dayCountMap[dayKey] ?? 0) + 1;
-        }
-
-        // Adil puanlama: Günde en fazla 2 fırçalama puanlanır (+15/fırçalama),
-        // günde 2 kez tamamlanan günlere +10 bonus.
+        // Adil puanlama: Her mantıksal günde en fazla 2 ayrık oturum puanlanır
+        // (+15/oturum), 2 oturum tamamlanan tam günlere +10 bonus.
         int countedBrushings = 0;
-        for (final count in dayCountMap.values) {
-          final effectiveCount = count > 2 ? 2 : count;
+        for (final daySessions in classifiedByDay.values) {
+          final effectiveCount = daySessions.effectiveSessionCount;
           countedBrushings += effectiveCount;
           totalScore += effectiveCount * 15;
           if (effectiveCount >= 2) {
@@ -819,7 +818,7 @@ class SupabaseService {
         }
 
         // Son 7 gündeki aktif gün sayısı
-        final activeDays = dayCountMap.keys.length;
+        final activeDays = classifiedByDay.keys.length;
 
         scores.add(FamilyMemberScore(
           user: user,
