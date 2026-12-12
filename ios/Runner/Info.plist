@@ -61,6 +61,8 @@
 	<string>Diş randevularınızı cihaz takviminize eklemek ve hatırlatıcı oluşturmak için takvim erişimi gereklidir.</string>
 	<key>NSCalendarsFullAccessUsageDescription</key>
 	<string>Diş randevularınızı cihaz takviminizde eklemek, güncellemek ve silmek için tam takvim erişimi gereklidir.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Yakındaki cihaz ve servis özelliklerini desteklemek amacıyla yalnızca uygulama kullanımdayken konum bilgisine erişim izni gerekebilir.</string>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
 	<key>UIFileSharingEnabled</key>
