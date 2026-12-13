@@ -37,6 +37,9 @@ class DotMatrixHourglassController extends ChangeNotifier {
   bool _isRunning = false;
   bool _isCompleted = false;
 
+  // Callback for when a sand grain drops (for tick sound)
+  VoidCallback? onGrainDrop;
+
   DotMatrixHourglassController() {
     _resetSand();
   }
@@ -197,6 +200,8 @@ class DotMatrixHourglassController extends ChangeNotifier {
       _bottomMatrix[0][0] = _activeQuarterIndex;
       _droppedCount++;
       changed = true;
+      // Trigger callback for tick sound
+      onGrainDrop?.call();
     }
 
     if (changed) {

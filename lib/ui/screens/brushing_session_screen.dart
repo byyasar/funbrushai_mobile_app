@@ -45,6 +45,8 @@ class _BrushingSessionScreenState extends State<BrushingSessionScreen> {
   bool _isMuted = false;
   double _musicVolume = 0.8;
   bool _voiceGuidanceEnabled = true;
+  bool _shortBeepEnabled = false;
+  bool _hourglassTickEnabled = false;
   bool _continueMusicAfterFinish = false;
   bool _resumeSameMusicFromLastPos = false;
   Duration _pendingResumePosition = Duration.zero;
@@ -89,6 +91,8 @@ class _BrushingSessionScreenState extends State<BrushingSessionScreen> {
     _loadUserMusicVolume();
     _loadUserVoiceGuidance();
     _loadContinueMusicPreference();
+    _loadShortBeepPreference();
+    _loadHourglassTickPreference();
     _loadResumeMusicPreference();
     _loadUserTimerStyle();
   }
@@ -227,6 +231,32 @@ class _BrushingSessionScreenState extends State<BrushingSessionScreen> {
     setState(() {
       _continueMusicAfterFinish = enabled;
     });
+  }
+
+  Future<void> _loadShortBeepPreference() async {
+    final enabled = await _musicService.loadShortBeepEnabled();
+    if (!mounted) return;
+    setState(() {
+      _shortBeepEnabled = enabled;
+    });
+  }
+
+  Future<void> _toggleShortBeep(bool enabled) async {
+    setState(() => _shortBeepEnabled = enabled);
+    await _musicService.saveShortBeepEnabled(enabled);
+  }
+
+  Future<void> _loadHourglassTickPreference() async {
+    final enabled = await _musicService.loadHourglassTickEnabled();
+    if (!mounted) return;
+    setState(() {
+      _hourglassTickEnabled = enabled;
+    });
+  }
+
+  Future<void> _toggleHourglassTick(bool enabled) async {
+    setState(() => _hourglassTickEnabled = enabled);
+    await _musicService.saveHourglassTickEnabled(enabled);
   }
 
   Future<void> _toggleContinueMusicAfterFinish(bool enabled) async {
@@ -449,6 +479,16 @@ class _BrushingSessionScreenState extends State<BrushingSessionScreen> {
     }
 
     _timer?.cancel();
+    // Set up hourglass tick callback (called when a sand grain drops)
+    _hourglassController.onGrainDrop = () {
+      if (_hourglassTickEnabled &&
+          _timerStyle == BrushingTimerStyle.hourglass &&
+          _isRunning &&
+          !_isMuted) {
+        SystemSound.play(SystemSoundType.click);
+      }
+    };
+
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (!mounted) return;
       final nextSec = _elapsedSeconds + 1;
@@ -465,24 +505,32 @@ class _BrushingSessionScreenState extends State<BrushingSessionScreen> {
   }
 
   Future<void> _checkQuarterCue(int elapsed) async {
-    if (!_voiceGuidanceEnabled) return;
     const intervals = [30, 60, 90, 120];
     for (int i = 0; i < intervals.length; i++) {
       final sec = intervals[i];
       if (elapsed == sec && !_triggeredCues.contains(sec)) {
         _triggeredCues.add(sec);
-        if (_isMusicPlaying && !_isMuted) {
-          await _audioPlayer.setVolume(_effectiveVolume * 0.25);
+
+        // 30 sn kısa bip sesi (sesli yönlendirmeden bağımsız)
+        if (_shortBeepEnabled && !_isMuted) {
+          await _musicService.playShortBeepOnce();
         }
-        await _musicService.playSessionCue(i);
-        if (elapsed < _targetSeconds || _continueMusicAfterFinish) {
-          Future.delayed(const Duration(milliseconds: 2200), () {
-            if (mounted &&
-                (_isRunning || (_isCompleted && _continueMusicAfterFinish)) &&
-                !_isMuted) {
-              _audioPlayer.setVolume(_effectiveVolume);
-            }
-          });
+
+        // Sesli yönlendirme (TTS/Bip) - sadece açıkken
+        if (_voiceGuidanceEnabled) {
+          if (_isMusicPlaying && !_isMuted) {
+            await _audioPlayer.setVolume(_effectiveVolume * 0.25);
+          }
+          await _musicService.playSessionCue(i);
+          if (elapsed < _targetSeconds || _continueMusicAfterFinish) {
+            Future.delayed(const Duration(milliseconds: 2200), () {
+              if (mounted &&
+                  (_isRunning || (_isCompleted && _continueMusicAfterFinish)) &&
+                  !_isMuted) {
+                _audioPlayer.setVolume(_effectiveVolume);
+              }
+            });
+          }
         }
         break;
       }
@@ -1057,6 +1105,139 @@ class _BrushingSessionScreenState extends State<BrushingSessionScreen> {
               ),
             ),
           ),
+
+          const SizedBox(height: 8),
+
+          // 30 sn kısa bip sesi onay kutusu (her 30 sn'de bir kez, bölge geçişinde)
+          Material(
+            color: isDark ? AppColors.inputFillDark : AppColors.inputFillLight,
+            borderRadius: BorderRadius.circular(12),
+            child: InkWell(
+              onTap: () => _toggleShortBeep(!_shortBeepEnabled),
+              borderRadius: BorderRadius.circular(12),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                child: Row(
+                  children: [
+                    SizedBox(
+                      width: 24,
+                      height: 24,
+                      child: Checkbox(
+                        value: _shortBeepEnabled,
+                        onChanged: (val) => _toggleShortBeep(val ?? false),
+                        activeColor: AppColors.primary,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(5),
+                        ),
+                        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Icon(
+                      _shortBeepEnabled
+                          ? Icons.volume_up_rounded
+                          : Icons.volume_off_rounded,
+                      size: 18,
+                      color: _shortBeepEnabled
+                          ? AppColors.primary
+                          : mutedColor,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            '30 sn kısa bip sesi',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          Text(
+                            _shortBeepEnabled
+                                ? 'Her 30 sn\'de bir kez (bölge geçişinde) tek bip çalar'
+                                : 'Kapalı — bölge geçişinde bip yok',
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: mutedColor,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+
+          const SizedBox(height: 8),
+
+          // Kum saati tik sesi onay kutusu (sadece kum saati modunda görünür)
+          if (_timerStyle == BrushingTimerStyle.hourglass)
+            Material(
+              color: isDark ? AppColors.inputFillDark : AppColors.inputFillLight,
+              borderRadius: BorderRadius.circular(12),
+              child: InkWell(
+                onTap: () => _toggleHourglassTick(!_hourglassTickEnabled),
+                borderRadius: BorderRadius.circular(12),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  child: Row(
+                    children: [
+                      SizedBox(
+                        width: 24,
+                        height: 24,
+                        child: Checkbox(
+                          value: _hourglassTickEnabled,
+                          onChanged: (val) => _toggleHourglassTick(val ?? false),
+                          activeColor: AppColors.primary,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(5),
+                          ),
+                          materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Icon(
+                        _hourglassTickEnabled
+                            ? Icons.timer_rounded
+                            : Icons.timer_off_rounded,
+                        size: 18,
+                        color: _hourglassTickEnabled
+                            ? AppColors.primary
+                            : mutedColor,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'Kum saati tik sesi (kum tanesi düştükçe)',
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            Text(
+                              _hourglassTickEnabled
+                                  ? 'Kum tanesi düştükçe tik sesi çalar'
+                                  : 'Kapalı — kum saatinde ses yok',
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: mutedColor,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
         ],
       ),
     );

@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 enum AlertSoundType {
   beep,
   tts,
+  shortBeep, // 30 saniyelik kısa bip sesi (sesli yönlendirmenin altına)
 }
 
 class UserMusicSelection {
@@ -31,6 +32,8 @@ class MusicConfig {
   final bool useSeparateTexts;
   final double musicVolume;
   final double alertVolume;
+  final bool shortBeepEnabled; // Her 30 sn'de bir kez kısa bip (bölge geçişinde)
+  final bool hourglassTickEnabled; // Kum saati modunda her saniye tik sesi
 
   const MusicConfig({
     this.musicPath,
@@ -46,6 +49,8 @@ class MusicConfig {
     this.useSeparateTexts = false,
     this.musicVolume = 0.8,
     this.alertVolume = 1.0,
+    this.shortBeepEnabled = false,
+    this.hourglassTickEnabled = false,
   });
 
   MusicConfig copyWith({
@@ -57,6 +62,8 @@ class MusicConfig {
     bool? useSeparateTexts,
     double? musicVolume,
     double? alertVolume,
+    bool? shortBeepEnabled,
+    bool? hourglassTickEnabled,
   }) {
     return MusicConfig(
       musicPath: musicPath ?? this.musicPath,
@@ -67,6 +74,8 @@ class MusicConfig {
       useSeparateTexts: useSeparateTexts ?? this.useSeparateTexts,
       musicVolume: musicVolume ?? this.musicVolume,
       alertVolume: alertVolume ?? this.alertVolume,
+      shortBeepEnabled: shortBeepEnabled ?? this.shortBeepEnabled,
+      hourglassTickEnabled: hourglassTickEnabled ?? this.hourglassTickEnabled,
     );
   }
 }
@@ -88,6 +97,8 @@ class MusicConfigService {
   static const String _keyUserResumeMusicPrefix = 'brushing_user_resume_music_';
   static const String _keyUserMusicLastPosPrefix = 'brushing_user_music_last_pos_';
   static const String _keyUserMusicLastPathPrefix = 'brushing_user_music_last_path_';
+  static const String _keyShortBeepEnabled = 'brushing_short_beep_enabled';
+  static const String _keyHourglassTickEnabled = 'brushing_hourglass_tick_enabled';
 
   static final MusicConfigService _instance = MusicConfigService._internal();
   factory MusicConfigService() => _instance;
@@ -170,6 +181,8 @@ class MusicConfigService {
       final useSeparate = prefs.getBool(_keyUseSeparate) ?? false;
       final musicVol = prefs.getDouble(_keyMusicVol) ?? 0.8;
       final alertVol = prefs.getDouble(_keyAlertVol) ?? 1.0;
+      final shortBeepEnabled = prefs.getBool(_keyShortBeepEnabled) ?? false;
+      final hourglassTickEnabled = prefs.getBool(_keyHourglassTickEnabled) ?? false;
 
       final intervalTexts = <String>[];
       for (int i = 0; i < 4; i++) {
@@ -190,6 +203,8 @@ class MusicConfigService {
         useSeparateTexts: useSeparate,
         musicVolume: musicVol,
         alertVolume: alertVol,
+        shortBeepEnabled: shortBeepEnabled,
+        hourglassTickEnabled: hourglassTickEnabled,
       );
       configNotifier.value = _config;
     } catch (e) {
@@ -220,6 +235,8 @@ class MusicConfigService {
       await prefs.setBool(_keyUseSeparate, newConfig.useSeparateTexts);
       await prefs.setDouble(_keyMusicVol, newConfig.musicVolume);
       await prefs.setDouble(_keyAlertVol, newConfig.alertVolume);
+      await prefs.setBool(_keyShortBeepEnabled, newConfig.shortBeepEnabled);
+      await prefs.setBool(_keyHourglassTickEnabled, newConfig.hourglassTickEnabled);
 
       for (int i = 0; i < newConfig.intervalTtsTexts.length; i++) {
         await prefs.setString('$_keyIntervalTtsPrefix$i', newConfig.intervalTtsTexts[i]);
@@ -408,6 +425,48 @@ class MusicConfigService {
     }
   }
 
+  /// Kısa bip sesi (30 sn) özelliğinin genel ayarını yükler.
+  Future<bool> loadShortBeepEnabled() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      return prefs.getBool(_keyShortBeepEnabled) ?? false;
+    } catch (e) {
+      debugPrint('Error loading short beep enabled: $e');
+      return false;
+    }
+  }
+
+  /// Kısa bip sesi (30 sn) özelliğinin genel ayarını kaydeder.
+  Future<void> saveShortBeepEnabled(bool enabled) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(_keyShortBeepEnabled, enabled);
+    } catch (e) {
+      debugPrint('Error saving short beep enabled: $e');
+    }
+  }
+
+  /// Kum saati tik sesi (her saniye) özelliğinin genel ayarını yükler.
+  Future<bool> loadHourglassTickEnabled() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      return prefs.getBool(_keyHourglassTickEnabled) ?? false;
+    } catch (e) {
+      debugPrint('Error loading hourglass tick enabled: $e');
+      return false;
+    }
+  }
+
+  /// Kum saati tik sesi (her saniye) özelliğinin genel ayarını kaydeder.
+  Future<void> saveHourglassTickEnabled(bool enabled) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(_keyHourglassTickEnabled, enabled);
+    } catch (e) {
+      debugPrint('Error saving hourglass tick enabled: $e');
+    }
+  }
+
   /// Belirli bir kişi (brushId) için fırçalama müziği ses seviyesini (0.0 - 1.0) yükler.
   Future<double> loadMusicVolumeForBrush(String brushId) async {
     try {
@@ -508,10 +567,29 @@ class MusicConfigService {
 
   /// Fırçalama seansı sırasında 30 sn çeyrek uyarısını (Bip veya TTS) çalar.
   Future<void> playSessionCue(int intervalIndex) async {
+    // Ana uyarı (Bip veya TTS)
     if (_config.alertType == AlertSoundType.beep) {
       await _playBeepSound();
     } else {
       await _playTtsSpeech(intervalIndex);
+    }
+    // Not: Kısa bip (30 sn) artık BrushingSessionScreen'den doğrudan çağrılıyor
+    // çünkü sesli yönlendirme (voiceGuidance) kapalıyken de çalması gerekiyor.
+  }
+
+  /// Bölge geçişinde (30, 60, 90, 120 sn) 3'lü bip bip bip çalar (daha yüksek sesle).
+  Future<void> playShortBeepOnce() async {
+    try {
+      // 3 kere bip bip bip - daha belirgin ses için
+      for (int i = 0; i < 3; i++) {
+        HapticFeedback.mediumImpact();
+        SystemSound.play(SystemSoundType.alert); // alert daha yüksek sesli
+        if (i < 2) {
+          await Future.delayed(const Duration(milliseconds: 150));
+        }
+      }
+    } catch (e) {
+      debugPrint('Error playing short beep: $e');
     }
   }
 

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -127,12 +128,6 @@ class _FunBrushAiAppState extends State<FunBrushAiApp>
   @override
   void dispose() {
     _sub?.cancel();
-    WidgetsBinding.instance.removeObserver(this);
-    super.dispose();
-  }
-
-  @override
-  void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
