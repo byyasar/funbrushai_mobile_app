@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../utils/beep_wav_generator.dart';
 
 enum AlertSoundType {
   beep,
@@ -107,6 +108,8 @@ class MusicConfigService {
   final AudioPlayer _musicPlayer = AudioPlayer();
   final AudioPlayer _alertPlayer = AudioPlayer();
   final FlutterTts _flutterTts = FlutterTts();
+  final Map<String, String> _beepFileCache = {};
+  bool _alertAudioContextConfigured = false;
 
   MusicConfig _config = const MusicConfig();
   MusicConfig get config => _config;
@@ -131,8 +134,93 @@ class MusicConfigService {
 
   Future<void> init() async {
     await _initTts();
+    await _configureAudioContexts();
     await loadConfig();
     _initAudioListeners();
+  }
+
+  Future<void> _configureAudioContexts() async {
+    if (_alertAudioContextConfigured) return;
+    try {
+      await _alertPlayer.setReleaseMode(ReleaseMode.stop);
+      await _alertPlayer.setAudioContext(
+        AudioContext(
+          iOS: AudioContextIOS(
+            category: AVAudioSessionCategory.playback,
+            options: const {
+              AVAudioSessionOptions.mixWithOthers,
+            },
+          ),
+          android: AudioContextAndroid(
+            isSpeakerphoneOn: false,
+            stayAwake: false,
+            contentType: AndroidContentType.sonification,
+            usageType: AndroidUsageType.assistanceSonification,
+            audioFocus: AndroidAudioFocus.none,
+          ),
+        ),
+      );
+      await _musicPlayer.setAudioContext(
+        AudioContext(
+          iOS: AudioContextIOS(
+            category: AVAudioSessionCategory.playback,
+            options: const {
+              AVAudioSessionOptions.mixWithOthers,
+            },
+          ),
+          android: AudioContextAndroid(
+            isSpeakerphoneOn: false,
+            stayAwake: false,
+            contentType: AndroidContentType.music,
+            usageType: AndroidUsageType.media,
+            audioFocus: AndroidAudioFocus.gain,
+          ),
+        ),
+      );
+      _alertAudioContextConfigured = true;
+    } catch (e) {
+      debugPrint('Error configuring alert audio context: $e');
+    }
+  }
+
+  Future<String?> _ensureBeepFilePath(
+    String fileName,
+    Uint8List Function() wavBuilder,
+  ) async {
+    final cached = _beepFileCache[fileName];
+    if (cached != null && File(cached).existsSync()) {
+      return cached;
+    }
+    try {
+      final dir = await getTemporaryDirectory();
+      final file = File('${dir.path}/$fileName');
+      if (!file.existsSync() || file.lengthSync() < 44) {
+        await file.writeAsBytes(wavBuilder(), flush: true);
+      }
+      _beepFileCache[fileName] = file.path;
+      return file.path;
+    } catch (e) {
+      debugPrint('Error preparing beep wav file ($fileName): $e');
+      return null;
+    }
+  }
+
+  Future<void> _playWavCue({
+    required String fileName,
+    required Uint8List Function() wavBuilder,
+    required double volume,
+  }) async {
+    await _configureAudioContexts();
+    final path = await _ensureBeepFilePath(fileName, wavBuilder);
+    await _alertPlayer.stop();
+    await _alertPlayer.setVolume(volume.clamp(0.0, 1.0));
+    if (path != null) {
+      await _alertPlayer.play(DeviceFileSource(path));
+    } else {
+      await _alertPlayer.play(
+        BytesSource(wavBuilder(), mimeType: 'audio/wav'),
+      );
+    }
   }
 
   Future<void> _initTts() async {
@@ -569,7 +657,7 @@ class MusicConfigService {
   Future<void> playSessionCue(int intervalIndex) async {
     // Ana uyarı (Bip veya TTS)
     if (_config.alertType == AlertSoundType.beep) {
-      await _playBeepSound();
+      await _playBeepSound(isFinal: intervalIndex == 3);
     } else {
       await _playTtsSpeech(intervalIndex);
     }
@@ -577,17 +665,15 @@ class MusicConfigService {
     // çünkü sesli yönlendirme (voiceGuidance) kapalıyken de çalması gerekiyor.
   }
 
-  /// Bölge geçişinde (30, 60, 90, 120 sn) 3'lü bip bip bip çalar (daha yüksek sesle).
-  Future<void> playShortBeepOnce() async {
+  /// Bölge geçişinde (30, 60, 90, 120 sn) net WAV bip sesi çalar.
+  Future<void> playShortBeepOnce({bool isFinal = false}) async {
     try {
-      // 3 kere bip bip bip - daha belirgin ses için
-      for (int i = 0; i < 3; i++) {
-        HapticFeedback.mediumImpact();
-        SystemSound.play(SystemSoundType.alert); // alert daha yüksek sesli
-        if (i < 2) {
-          await Future.delayed(const Duration(milliseconds: 150));
-        }
-      }
+      HapticFeedback.mediumImpact();
+      await _playWavCue(
+        fileName: isFinal ? 'funbrush_short_beep_final_v1.wav' : 'funbrush_short_beep_v1.wav',
+        wavBuilder: () => BeepWavGenerator.generateShortBeep(isFinal: isFinal),
+        volume: _config.alertVolume.clamp(0.6, 1.0),
+      );
     } catch (e) {
       debugPrint('Error playing short beep: $e');
     }
@@ -619,17 +705,21 @@ class MusicConfigService {
     await _musicPlayer.setVolume(_config.musicVolume * 0.25);
 
     if (_config.alertType == AlertSoundType.beep) {
-      await _playBeepSound();
+      await _playBeepSound(isFinal: intervalIndex == 3);
     } else {
       await _playTtsSpeech(intervalIndex);
     }
   }
 
-  Future<void> _playBeepSound() async {
+  Future<void> _playBeepSound({bool isFinal = false}) async {
     try {
       HapticFeedback.heavyImpact();
-      SystemSound.play(SystemSoundType.alert);
-      
+      await _playWavCue(
+        fileName: isFinal ? 'funbrush_chime_final_v1.wav' : 'funbrush_chime_v1.wav',
+        wavBuilder: () => BeepWavGenerator.generateChimeCue(isFinal: isFinal),
+        volume: _config.alertVolume.clamp(0.5, 1.0),
+      );
+
       // Bip sonrası müziği 1.2 saniye sonra normale döndür
       Future.delayed(const Duration(milliseconds: 1200), () {
         _restoreMusicVolume();
@@ -724,7 +814,7 @@ class MusicConfigService {
     }
 
     if (_config.alertType == AlertSoundType.beep) {
-      await _playBeepSound();
+      await _playBeepSound(isFinal: intervalIndex == 3);
     } else {
       await _playTtsSpeech(intervalIndex);
     }

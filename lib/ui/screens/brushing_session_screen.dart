@@ -99,6 +99,23 @@ class _BrushingSessionScreenState extends State<BrushingSessionScreen> {
 
   void _initAudioPlayer() {
     _audioPlayer.setReleaseMode(ReleaseMode.loop);
+    _audioPlayer.setAudioContext(
+      AudioContext(
+        iOS: AudioContextIOS(
+          category: AVAudioSessionCategory.playback,
+          options: const {
+            AVAudioSessionOptions.mixWithOthers,
+          },
+        ),
+        android: AudioContextAndroid(
+          isSpeakerphoneOn: false,
+          stayAwake: false,
+          contentType: AndroidContentType.music,
+          usageType: AndroidUsageType.media,
+          audioFocus: AndroidAudioFocus.gain,
+        ),
+      ),
+    );
 
     _posSub = _audioPlayer.onPositionChanged.listen((pos) {
       if (mounted) {
@@ -244,6 +261,9 @@ class _BrushingSessionScreenState extends State<BrushingSessionScreen> {
   Future<void> _toggleShortBeep(bool enabled) async {
     setState(() => _shortBeepEnabled = enabled);
     await _musicService.saveShortBeepEnabled(enabled);
+    if (enabled) {
+      await _musicService.playShortBeepOnce();
+    }
   }
 
   Future<void> _loadHourglassTickPreference() async {
@@ -511,26 +531,45 @@ class _BrushingSessionScreenState extends State<BrushingSessionScreen> {
       if (elapsed == sec && !_triggeredCues.contains(sec)) {
         _triggeredCues.add(sec);
 
-        // 30 sn kısa bip sesi (sesli yönlendirmeden bağımsız)
-        if (_shortBeepEnabled && !_isMuted) {
-          await _musicService.playShortBeepOnce();
+        final bool duckMusic = _isMusicPlaying && !_isMuted;
+        final bool willPlayVoice = _voiceGuidanceEnabled;
+        final bool willPlayShortBeep = _shortBeepEnabled;
+
+        if (duckMusic && (willPlayShortBeep || willPlayVoice)) {
+          await _audioPlayer.setVolume(_effectiveVolume * 0.25);
+        }
+
+        // 30/60/90/120 sn kısa bip sesi (sesli yönlendirmeden ve müzik sesinden bağımsız)
+        if (willPlayShortBeep) {
+          await _musicService.playShortBeepOnce(isFinal: i == 3);
         }
 
         // Sesli yönlendirme (TTS/Bip) - sadece açıkken
-        if (_voiceGuidanceEnabled) {
-          if (_isMusicPlaying && !_isMuted) {
-            await _audioPlayer.setVolume(_effectiveVolume * 0.25);
+        if (willPlayVoice) {
+          final isVoiceBeep =
+              _musicService.config.alertType == AlertSoundType.beep;
+          if (!willPlayShortBeep || !isVoiceBeep) {
+            if (willPlayShortBeep) {
+              // Kısa bip ile TTS üst üste binmesin
+              await Future.delayed(const Duration(milliseconds: 450));
+            }
+            if (mounted) {
+              await _musicService.playSessionCue(i);
+            }
           }
-          await _musicService.playSessionCue(i);
-          if (elapsed < _targetSeconds || _continueMusicAfterFinish) {
-            Future.delayed(const Duration(milliseconds: 2200), () {
-              if (mounted &&
-                  (_isRunning || (_isCompleted && _continueMusicAfterFinish)) &&
-                  !_isMuted) {
-                _audioPlayer.setVolume(_effectiveVolume);
-              }
-            });
-          }
+        }
+
+        if (duckMusic &&
+            (willPlayShortBeep || willPlayVoice) &&
+            (elapsed < _targetSeconds || _continueMusicAfterFinish)) {
+          final restoreDelayMs = willPlayVoice ? 2200 : 900;
+          Future.delayed(Duration(milliseconds: restoreDelayMs), () {
+            if (mounted &&
+                (_isRunning || (_isCompleted && _continueMusicAfterFinish)) &&
+                !_isMuted) {
+              _audioPlayer.setVolume(_effectiveVolume);
+            }
+          });
         }
         break;
       }
