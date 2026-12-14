@@ -14,7 +14,7 @@ import 'core/services/sync_service.dart';
 import 'core/theme/app_theme.dart';
 import 'data/services/supabase_service.dart';
 import 'ui/screens/home_screen.dart';
-import 'package:uni_links/uni_links.dart';
+import 'package:app_links/app_links.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -84,7 +84,8 @@ class FunBrushAiApp extends StatefulWidget {
 
 class _FunBrushAiAppState extends State<FunBrushAiApp>
     with WidgetsBindingObserver {
-  StreamSubscription? _sub;
+  final AppLinks _appLinks = AppLinks();
+  StreamSubscription<Uri>? _sub;
 
   @override
   void initState() {
@@ -96,20 +97,18 @@ class _FunBrushAiAppState extends State<FunBrushAiApp>
   Future<void> _initDeepLinks() async {
     // Handle initial link if app was launched via deep link
     try {
-      final initialUri = await getInitialUri();
+      final initialUri = await _appLinks.getInitialLink();
       if (initialUri != null) {
         _handleDeepLink(initialUri);
       }
     } catch (e) {
-      debugPrint('getInitialUri error: $e');
+      debugPrint('getInitialLink error: $e');
     }
 
     // Listen for subsequent deep links
-    _sub = uriLinkStream.listen(
-      (Uri? uri) {
-        if (uri != null) {
-          _handleDeepLink(uri);
-        }
+    _sub = _appLinks.uriLinkStream.listen(
+      (Uri uri) {
+        _handleDeepLink(uri);
       },
       onError: (err) {
         debugPrint('uriLinkStream error: $err');
