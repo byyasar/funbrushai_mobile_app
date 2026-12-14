@@ -277,6 +277,9 @@ class _BrushingSessionScreenState extends State<BrushingSessionScreen> {
   Future<void> _toggleHourglassTick(bool enabled) async {
     setState(() => _hourglassTickEnabled = enabled);
     await _musicService.saveHourglassTickEnabled(enabled);
+    if (enabled) {
+      await _musicService.playHourglassTick();
+    }
   }
 
   Future<void> _toggleContinueMusicAfterFinish(bool enabled) async {
@@ -503,9 +506,8 @@ class _BrushingSessionScreenState extends State<BrushingSessionScreen> {
     _hourglassController.onGrainDrop = () {
       if (_hourglassTickEnabled &&
           _timerStyle == BrushingTimerStyle.hourglass &&
-          _isRunning &&
-          !_isMuted) {
-        SystemSound.play(SystemSoundType.click);
+          _isRunning) {
+        _musicService.playHourglassTick();
       }
     };
 

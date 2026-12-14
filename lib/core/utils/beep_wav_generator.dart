@@ -37,6 +37,43 @@ class BeepWavGenerator {
     return _synthesizeWav(notes, gain: 0.90, decayRate: 4.2);
   }
 
+  /// Kum saati modunda her kum tanesi düştüğünde çalınan kısa, net tik sesi.
+  static Uint8List generateHourglassTick() {
+    const durationSec = 0.055;
+    final totalFrames = (durationSec * sampleRate).ceil();
+    final attackFrames = math.max(1, (0.002 * sampleRate).round());
+    final dataSize = totalFrames * 2;
+    final buffer = ByteData(44 + dataSize);
+
+    _writeAscii(buffer, 0, 'RIFF');
+    buffer.setUint32(4, 36 + dataSize, Endian.little);
+    _writeAscii(buffer, 8, 'WAVE');
+    _writeAscii(buffer, 12, 'fmt ');
+    buffer.setUint32(16, 16, Endian.little);
+    buffer.setUint16(20, 1, Endian.little);
+    buffer.setUint16(22, 1, Endian.little);
+    buffer.setUint32(24, sampleRate, Endian.little);
+    buffer.setUint32(28, sampleRate * 2, Endian.little);
+    buffer.setUint16(32, 2, Endian.little);
+    buffer.setUint16(34, 16, Endian.little);
+    _writeAscii(buffer, 36, 'data');
+    buffer.setUint32(40, dataSize, Endian.little);
+
+    for (int f = 0; f < totalFrames; f++) {
+      final t = f / sampleRate;
+      final attack = f < attackFrames ? f / attackFrames : 1.0;
+      final env = attack * math.exp(-75.0 * t);
+      // Kısa, net mekanik tik tonu (1650 Hz + 3100 Hz üst harmonik)
+      final wave = math.sin(2.0 * math.pi * 1650.0 * t) * 0.65 +
+          math.sin(2.0 * math.pi * 3100.0 * t) * 0.35;
+      final sample = (wave * env * 0.85).clamp(-1.0, 1.0);
+      final pcm = (sample * 32767.0).round().clamp(-32768, 32767);
+      buffer.setInt16(44 + f * 2, pcm, Endian.little);
+    }
+
+    return buffer.buffer.asUint8List();
+  }
+
   static Uint8List _synthesizeWav(
     List<_BeepNote> notes, {
     required double gain,

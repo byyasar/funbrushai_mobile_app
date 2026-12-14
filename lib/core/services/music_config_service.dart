@@ -107,9 +107,11 @@ class MusicConfigService {
 
   final AudioPlayer _musicPlayer = AudioPlayer();
   final AudioPlayer _alertPlayer = AudioPlayer();
+  final AudioPlayer _tickPlayer = AudioPlayer();
   final FlutterTts _flutterTts = FlutterTts();
   final Map<String, String> _beepFileCache = {};
   bool _alertAudioContextConfigured = false;
+  DateTime? _lastTickPlayedAt;
 
   MusicConfig _config = const MusicConfig();
   MusicConfig get config => _config;
@@ -142,24 +144,25 @@ class MusicConfigService {
   Future<void> _configureAudioContexts() async {
     if (_alertAudioContextConfigured) return;
     try {
-      await _alertPlayer.setReleaseMode(ReleaseMode.stop);
-      await _alertPlayer.setAudioContext(
-        AudioContext(
-          iOS: AudioContextIOS(
-            category: AVAudioSessionCategory.playback,
-            options: const {
-              AVAudioSessionOptions.mixWithOthers,
-            },
-          ),
-          android: AudioContextAndroid(
-            isSpeakerphoneOn: false,
-            stayAwake: false,
-            contentType: AndroidContentType.sonification,
-            usageType: AndroidUsageType.assistanceSonification,
-            audioFocus: AndroidAudioFocus.none,
-          ),
+      final alertContext = AudioContext(
+        iOS: AudioContextIOS(
+          category: AVAudioSessionCategory.playback,
+          options: const {
+            AVAudioSessionOptions.mixWithOthers,
+          },
+        ),
+        android: AudioContextAndroid(
+          isSpeakerphoneOn: false,
+          stayAwake: false,
+          contentType: AndroidContentType.sonification,
+          usageType: AndroidUsageType.assistanceSonification,
+          audioFocus: AndroidAudioFocus.none,
         ),
       );
+      await _alertPlayer.setReleaseMode(ReleaseMode.stop);
+      await _alertPlayer.setAudioContext(alertContext);
+      await _tickPlayer.setReleaseMode(ReleaseMode.stop);
+      await _tickPlayer.setAudioContext(alertContext);
       await _musicPlayer.setAudioContext(
         AudioContext(
           iOS: AudioContextIOS(
@@ -679,6 +682,38 @@ class MusicConfigService {
     }
   }
 
+  /// Kum saati modunda kum tanesi düşerken iOS/Android'de güvenilir WAV tik sesi çalar.
+  Future<void> playHourglassTick() async {
+    final now = DateTime.now();
+    if (_lastTickPlayedAt != null &&
+        now.difference(_lastTickPlayedAt!).inMilliseconds < 120) {
+      return;
+    }
+    _lastTickPlayedAt = now;
+
+    try {
+      await _configureAudioContexts();
+      final path = await _ensureBeepFilePath(
+        'funbrush_hourglass_tick_v1.wav',
+        BeepWavGenerator.generateHourglassTick,
+      );
+      await _tickPlayer.stop();
+      await _tickPlayer.setVolume(_config.alertVolume.clamp(0.5, 1.0));
+      if (path != null) {
+        await _tickPlayer.play(DeviceFileSource(path));
+      } else {
+        await _tickPlayer.play(
+          BytesSource(
+            BeepWavGenerator.generateHourglassTick(),
+            mimeType: 'audio/wav',
+          ),
+        );
+      }
+    } catch (e) {
+      debugPrint('Error playing hourglass tick: $e');
+    }
+  }
+
   Future<void> stopSessionSpeech() async {
     try {
       await _flutterTts.stop();
@@ -833,6 +868,7 @@ class MusicConfigService {
     _stateSubscription?.cancel();
     _musicPlayer.dispose();
     _alertPlayer.dispose();
+    _tickPlayer.dispose();
     _flutterTts.stop();
   }
 }

@@ -48,5 +48,11 @@ void main() {
       expectValidWav(fin);
       expect(fin.length, greaterThan(quarter.length));
     });
+
+    test('generateHourglassTick produces valid non-silent short WAV', () {
+      final tick = BeepWavGenerator.generateHourglassTick();
+      expectValidWav(tick);
+      expect(tick.length, lessThan(10000));
+    });
   });
 }
