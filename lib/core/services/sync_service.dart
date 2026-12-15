@@ -592,17 +592,14 @@ class SyncService extends ChangeNotifier {
     }
 
     final now = DateTime.now();
-    final renewalDate = now.add(
-      const Duration(days: Toothbrush.defaultRenewalPeriodDays),
-    );
-    final renewalDateStr =
-        '${renewalDate.day.toString().padLeft(2, '0')}.${renewalDate.month.toString().padLeft(2, '0')}.${renewalDate.year}';
+    final startDateStr =
+        '${now.day.toString().padLeft(2, '0')}.${now.month.toString().padLeft(2, '0')}.${now.year}';
 
     await client.from('dis_fircalari').insert({
       'cihaz_id': deviceId,
       'firca_id': fircaId,
       'kullanici_adi': '',
-      'yenilenme_tarihi': renewalDateStr,
+      'yenilenme_tarihi': startDateStr,
       'yenilenme_zamani': '${Toothbrush.defaultRenewalPeriodDays}',
       'created_at': now.toIso8601String(),
       ...updates,

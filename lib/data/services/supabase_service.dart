@@ -1078,11 +1078,8 @@ class SupabaseService {
         brushCount ?? await DeviceConfigService.getBrushCount(cleanDeviceId);
     final requiredBrushes = _buildRequiredBrushIds(targetCount);
     final now = DateTime.now();
-    final renewalDate = now.add(
-      const Duration(days: Toothbrush.defaultRenewalPeriodDays),
-    );
-    final renewalDateStr =
-        '${renewalDate.day.toString().padLeft(2, '0')}.${renewalDate.month.toString().padLeft(2, '0')}.${renewalDate.year}';
+    final startDateStr =
+        '${now.day.toString().padLeft(2, '0')}.${now.month.toString().padLeft(2, '0')}.${now.year}';
 
     for (final brushId in requiredBrushes) {
       if (!existingIds.contains(brushId)) {
@@ -1090,7 +1087,7 @@ class SupabaseService {
           'cihaz_id': cleanDeviceId,
           'firca_id': brushId,
           'kullanici_adi': '',
-          'yenilenme_tarihi': renewalDateStr,
+          'yenilenme_tarihi': startDateStr,
           'yenilenme_zamani': '${Toothbrush.defaultRenewalPeriodDays}',
           'created_at': now.toIso8601String(),
         });
@@ -1245,17 +1242,15 @@ class SupabaseService {
         debugPrint('Adding ${missingBrushes.length} missing brushes for device: $cleanDeviceId');
 
         final now = DateTime.now();
-        final renewalDate = now.add(
-          const Duration(days: Toothbrush.defaultRenewalPeriodDays),
-        );
-        final renewalDateStr = '${renewalDate.day.toString().padLeft(2, '0')}.${renewalDate.month.toString().padLeft(2, '0')}.${renewalDate.year}';
+        final startDateStr =
+            '${now.day.toString().padLeft(2, '0')}.${now.month.toString().padLeft(2, '0')}.${now.year}';
 
         final newRecords = missingBrushes.map((brushId) {
           return {
             'cihaz_id': cleanDeviceId,
             'firca_id': brushId,
             'kullanici_adi': '',
-            'yenilenme_tarihi': renewalDateStr,
+            'yenilenme_tarihi': startDateStr,
             'yenilenme_zamani': '${Toothbrush.defaultRenewalPeriodDays}',
             'created_at': now.toIso8601String(),
           };
