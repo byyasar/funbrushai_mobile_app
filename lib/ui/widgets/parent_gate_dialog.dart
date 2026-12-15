@@ -8,7 +8,11 @@ import '../../core/constants/app_colors.dart';
 class ParentGateDialog extends StatefulWidget {
   const ParentGateDialog({super.key});
 
+  /// Ayarlar ekranı için çocuk kilidi (Ebeveyn Doğrulaması) durumu.
+  static const bool isEnabled = false;
+
   static Future<bool> verify(BuildContext context) async {
+    if (!isEnabled) return true;
     final result = await showDialog<bool>(
       context: context,
       barrierDismissible: false,
