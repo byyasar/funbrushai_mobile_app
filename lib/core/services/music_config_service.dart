@@ -7,6 +7,7 @@ import 'package:flutter_tts/flutter_tts.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../utils/beep_wav_generator.dart';
+import 'device_config_service.dart';
 
 enum AlertSoundType {
   beep,
@@ -135,21 +136,36 @@ class MusicConfigService {
   final ValueNotifier<bool> isPlayingNotifier = ValueNotifier(false);
 
   Future<void> init() async {
+    await DeviceConfigService.isBackgroundRunEnabled();
+    DeviceConfigService.backgroundRunEnabledNotifier
+        .removeListener(_onBackgroundSettingChanged);
+    DeviceConfigService.backgroundRunEnabledNotifier
+        .addListener(_onBackgroundSettingChanged);
     await _initTts();
-    await _configureAudioContexts();
+    await _configureAudioContexts(force: true);
     await loadConfig();
     _initAudioListeners();
   }
 
-  Future<void> _configureAudioContexts() async {
-    if (_alertAudioContextConfigured) return;
+  void _onBackgroundSettingChanged() {
+    _configureAudioContexts(force: true);
+    _configureIosTtsAudioCategory();
+  }
+
+  Future<void> _configureAudioContexts({bool force = false}) async {
+    if (_alertAudioContextConfigured && !force) return;
+    final bgEnabled = DeviceConfigService.backgroundRunEnabledNotifier.value;
+    final iosCategory = bgEnabled
+        ? AVAudioSessionCategory.playback
+        : AVAudioSessionCategory.ambient;
+    final iosOptions = bgEnabled
+        ? const {AVAudioSessionOptions.mixWithOthers}
+        : const <AVAudioSessionOptions>{};
     try {
       final alertContext = AudioContext(
         iOS: AudioContextIOS(
-          category: AVAudioSessionCategory.playback,
-          options: const {
-            AVAudioSessionOptions.mixWithOthers,
-          },
+          category: iosCategory,
+          options: iosOptions,
         ),
         android: AudioContextAndroid(
           isSpeakerphoneOn: false,
@@ -166,14 +182,12 @@ class MusicConfigService {
       await _musicPlayer.setAudioContext(
         AudioContext(
           iOS: AudioContextIOS(
-            category: AVAudioSessionCategory.playback,
-            options: const {
-              AVAudioSessionOptions.mixWithOthers,
-            },
+            category: iosCategory,
+            options: iosOptions,
           ),
           android: AudioContextAndroid(
             isSpeakerphoneOn: false,
-            stayAwake: false,
+            stayAwake: bgEnabled,
             contentType: AndroidContentType.music,
             usageType: AndroidUsageType.media,
             audioFocus: AndroidAudioFocus.gain,
@@ -183,6 +197,26 @@ class MusicConfigService {
       _alertAudioContextConfigured = true;
     } catch (e) {
       debugPrint('Error configuring alert audio context: $e');
+    }
+  }
+
+  Future<void> _configureIosTtsAudioCategory() async {
+    if (!Platform.isIOS) return;
+    final bgEnabled = DeviceConfigService.backgroundRunEnabledNotifier.value;
+    try {
+      await _flutterTts.setSharedInstance(true);
+      await _flutterTts.setIosAudioCategory(
+        bgEnabled
+            ? IosTextToSpeechAudioCategory.playback
+            : IosTextToSpeechAudioCategory.ambient,
+        [
+          IosTextToSpeechAudioCategoryOptions.mixWithOthers,
+          IosTextToSpeechAudioCategoryOptions.duckOthers,
+        ],
+        IosTextToSpeechAudioMode.defaultMode,
+      );
+    } catch (e) {
+      debugPrint('Error configuring iOS TTS audio category: $e');
     }
   }
 
@@ -228,6 +262,7 @@ class MusicConfigService {
 
   Future<void> _initTts() async {
     try {
+      await _configureIosTtsAudioCategory();
       await _flutterTts.setLanguage('tr-TR');
       await _flutterTts.setSpeechRate(0.5);
       await _flutterTts.setVolume(1.0);
@@ -818,6 +853,18 @@ class MusicConfigService {
       await _flutterTts.stop();
     } catch (e) {
       debugPrint('Error pausing preview: $e');
+    }
+  }
+
+  /// Arka planda çalışma kapalıyken uygulama arka plana alındığında önizleme ve TTS'i duraklatır.
+  Future<void> pauseForBackground() async {
+    try {
+      if (_isPlaying) {
+        await _musicPlayer.pause();
+      }
+      await _flutterTts.stop();
+    } catch (e) {
+      debugPrint('Error pausing audio for background: $e');
     }
   }
 

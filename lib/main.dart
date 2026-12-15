@@ -51,6 +51,12 @@ Future<void> main() async {
   }
 
   try {
+    await DeviceConfigService.isBackgroundRunEnabled();
+  } catch (e) {
+    debugPrint('Background setting load error: $e');
+  }
+
+  try {
     await MusicConfigService().init();
   } catch (e) {
     debugPrint('MusicConfigService init error: $e');
@@ -116,12 +122,13 @@ class _FunBrushAiAppState extends State<FunBrushAiApp>
     );
   }
 
-  void _handleDeepLink(Uri uri) {
+  Future<void> _handleDeepLink(Uri uri) async {
     debugPrint('Deep link received: $uri');
-    // Supabase Flutter SDK automatically handles auth deep links
-    // when the app is already initialized. The session will be restored.
-    // We just need to ensure Supabase is initialized.
-    SupabaseService().ensureInitialized();
+    if (uri.scheme == 'funbrushai') {
+      await SupabaseService().handleAuthCallbackUri(uri);
+    } else {
+      await SupabaseService().ensureInitialized();
+    }
   }
 
   @override
@@ -135,6 +142,10 @@ class _FunBrushAiAppState extends State<FunBrushAiApp>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed && !SyncService().isLocalMode) {
       SyncService().tryAutoSyncPending();
+    } else if ((state == AppLifecycleState.paused ||
+            state == AppLifecycleState.hidden) &&
+        !DeviceConfigService.backgroundRunEnabledNotifier.value) {
+      MusicConfigService().pauseForBackground();
     }
   }
 

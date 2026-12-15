@@ -591,18 +591,6 @@ class SyncService extends ChangeNotifier {
       return;
     }
 
-    int nextId = 1;
-    try {
-      final maxRes = await client
-          .from('dis_fircalari')
-          .select('id')
-          .order('id', ascending: false)
-          .limit(1);
-      if (maxRes.isNotEmpty && maxRes.first['id'] != null) {
-        nextId = (int.tryParse(maxRes.first['id'].toString()) ?? 0) + 1;
-      }
-    } catch (_) {}
-
     final now = DateTime.now();
     final renewalDate = now.add(
       const Duration(days: Toothbrush.defaultRenewalPeriodDays),
@@ -611,7 +599,6 @@ class SyncService extends ChangeNotifier {
         '${renewalDate.day.toString().padLeft(2, '0')}.${renewalDate.month.toString().padLeft(2, '0')}.${renewalDate.year}';
 
     await client.from('dis_fircalari').insert({
-      'id': nextId,
       'cihaz_id': deviceId,
       'firca_id': fircaId,
       'kullanici_adi': '',

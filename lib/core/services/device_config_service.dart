@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../constants/supabase_constants.dart';
@@ -26,6 +27,13 @@ class DeviceConfigService {
   static const String _keyLastSyncTime = 'last_supabase_sync_v1';
   static const String _keyRegisteredDevices = 'registered_devices_v1';
   static const String _keyRegisteredDeviceEmails = 'registered_device_emails_v1';
+  static const String _keyChildLockEnabled = 'child_lock_enabled_v1';
+  static const String _keyChildLockPin = 'child_lock_pin_v1';
+  static const String _keyBackgroundRunEnabled = 'background_run_enabled_v1';
+
+  /// Arka planda çalışma tercihinin canlı bildirimcisi.
+  static final ValueNotifier<bool> backgroundRunEnabledNotifier =
+      ValueNotifier<bool>(true);
 
   static const int minBrushCount = 1;
   static const int maxBrushCount = 12;
@@ -415,6 +423,23 @@ class DeviceConfigService {
     return devices[deviceId.trim()];
   }
 
+  /// Yerel önbellekteki kayıtlı cihaz ve e-posta eşleşmesini kaldırır (hesap silme sonrası).
+  static Future<void> removeRegisteredDevice(String deviceId) async {
+    final cleanId = deviceId.trim();
+    if (cleanId.isEmpty) return;
+    final prefs = await SharedPreferences.getInstance();
+
+    final devices = await getRegisteredDevices();
+    if (devices.remove(cleanId) != null) {
+      await prefs.setString(_keyRegisteredDevices, jsonEncode(devices));
+    }
+
+    final emails = await getRegisteredDeviceEmails();
+    if (emails.remove(cleanId) != null) {
+      await prefs.setString(_keyRegisteredDeviceEmails, jsonEncode(emails));
+    }
+  }
+
   /// Verilen cihaz ID'nin yerel önbellekte kayıtlı olup olmadığını döndürür.
   static Future<bool> hasRegisteredDevice(String deviceId) async {
     final devices = await getRegisteredDevices();
@@ -427,5 +452,57 @@ class DeviceConfigService {
     if (cleanEmail.isEmpty) return false;
     final emails = await getRegisteredDeviceEmails();
     return emails.values.any((e) => e.trim().toLowerCase() == cleanEmail);
+  }
+
+  /// Çocuk kilidinin açık olup olmadığını döndürür (varsayılan: false).
+  static Future<bool> isChildLockEnabled() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getBool(_keyChildLockEnabled) ?? false;
+  }
+
+  /// Çocuk kilidini açar veya kapatır.
+  static Future<void> setChildLockEnabled(bool enabled) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_keyChildLockEnabled, enabled);
+  }
+
+  /// Kayıtlı çocuk kilidi şifresini döndürür (yoksa null).
+  static Future<String?> getChildLockPin() async {
+    final prefs = await SharedPreferences.getInstance();
+    final pin = prefs.getString(_keyChildLockPin)?.trim();
+    if (pin == null || pin.isEmpty) return null;
+    return pin;
+  }
+
+  /// Çocuk kilidi şifresini kaydeder.
+  static Future<void> setChildLockPin(String pin) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_keyChildLockPin, pin.trim());
+  }
+
+  /// Girilen şifrenin kayıtlı çocuk kilidi şifresiyle eşleşip eşleşmediğini kontrol eder.
+  static Future<bool> verifyChildLockPin(String input) async {
+    final saved = await getChildLockPin();
+    if (saved == null) return false;
+    return saved == input.trim();
+  }
+
+  /// Uygulamanın arka planda çalışmaya devam etmesi tercihini döndürür (varsayılan: true).
+  static Future<bool> isBackgroundRunEnabled() async {
+    final prefs = await SharedPreferences.getInstance();
+    final enabled = prefs.getBool(_keyBackgroundRunEnabled) ?? true;
+    if (backgroundRunEnabledNotifier.value != enabled) {
+      backgroundRunEnabledNotifier.value = enabled;
+    }
+    return enabled;
+  }
+
+  /// Uygulamanın arka planda çalışma tercihini kaydeder.
+  static Future<void> setBackgroundRunEnabled(bool enabled) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_keyBackgroundRunEnabled, enabled);
+    if (backgroundRunEnabledNotifier.value != enabled) {
+      backgroundRunEnabledNotifier.value = enabled;
+    }
   }
 }

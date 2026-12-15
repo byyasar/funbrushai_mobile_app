@@ -29,13 +29,16 @@ class BrushingSessionScreen extends StatefulWidget {
   State<BrushingSessionScreen> createState() => _BrushingSessionScreenState();
 }
 
-class _BrushingSessionScreenState extends State<BrushingSessionScreen> {
+class _BrushingSessionScreenState extends State<BrushingSessionScreen>
+    with WidgetsBindingObserver {
   static const int _targetSeconds = 120; // 2 dakika
 
   final MusicConfigService _musicService = MusicConfigService();
   final AudioPlayer _audioPlayer = AudioPlayer();
 
   Timer? _timer;
+  DateTime? _sessionRunStartedAt;
+  int _elapsedBeforeCurrentRun = 0;
   int _elapsedSeconds = 0;
   bool _isRunning = false;
   bool _isSaving = false;
@@ -86,6 +89,9 @@ class _BrushingSessionScreenState extends State<BrushingSessionScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    DeviceConfigService.backgroundRunEnabledNotifier
+        .addListener(_onBackgroundSettingChanged);
     _initAudioPlayer();
     _loadUserMusic();
     _loadUserMusicVolume();
@@ -97,25 +103,36 @@ class _BrushingSessionScreenState extends State<BrushingSessionScreen> {
     _loadUserTimerStyle();
   }
 
-  void _initAudioPlayer() {
-    _audioPlayer.setReleaseMode(ReleaseMode.loop);
+  void _onBackgroundSettingChanged() {
+    _applyAudioContext();
+  }
+
+  void _applyAudioContext() {
+    final bgEnabled = DeviceConfigService.backgroundRunEnabledNotifier.value;
     _audioPlayer.setAudioContext(
       AudioContext(
         iOS: AudioContextIOS(
-          category: AVAudioSessionCategory.playback,
-          options: const {
-            AVAudioSessionOptions.mixWithOthers,
-          },
+          category: bgEnabled
+              ? AVAudioSessionCategory.playback
+              : AVAudioSessionCategory.ambient,
+          options: bgEnabled
+              ? const {AVAudioSessionOptions.mixWithOthers}
+              : const <AVAudioSessionOptions>{},
         ),
         android: AudioContextAndroid(
           isSpeakerphoneOn: false,
-          stayAwake: false,
+          stayAwake: bgEnabled,
           contentType: AndroidContentType.music,
           usageType: AndroidUsageType.media,
           audioFocus: AndroidAudioFocus.gain,
         ),
       ),
     );
+  }
+
+  void _initAudioPlayer() {
+    _audioPlayer.setReleaseMode(ReleaseMode.loop);
+    _applyAudioContext();
 
     _posSub = _audioPlayer.onPositionChanged.listen((pos) {
       if (mounted) {
@@ -326,7 +343,84 @@ class _BrushingSessionScreenState extends State<BrushingSessionScreen> {
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    final allowBackground =
+        DeviceConfigService.backgroundRunEnabledNotifier.value;
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.hidden) {
+      _persistCurrentMusicPosition();
+      if (!allowBackground) {
+        _pauseSessionForBackground();
+      }
+    } else if (state == AppLifecycleState.resumed) {
+      if (_isRunning && allowBackground) {
+        _syncElapsedFromClock();
+      }
+    }
+  }
+
+  Future<void> _pauseSessionForBackground() async {
+    if (_isRunning) {
+      _syncElapsedFromClock(triggerCues: false);
+      _timer?.cancel();
+      _sessionRunStartedAt = null;
+      _elapsedBeforeCurrentRun = _elapsedSeconds;
+      if (mounted) {
+        setState(() => _isRunning = false);
+      }
+    }
+    await _musicService.stopSessionSpeech();
+    if (_isMusicPlaying) {
+      try {
+        await _audioPlayer.pause();
+      } catch (_) {}
+    }
+  }
+
+  void _syncElapsedFromClock({bool triggerCues = true}) {
+    if (!_isRunning || _sessionRunStartedAt == null) return;
+    final delta = DateTime.now().difference(_sessionRunStartedAt!).inSeconds;
+    final computed = (_elapsedBeforeCurrentRun + delta).clamp(0, _targetSeconds);
+    if (computed == _elapsedSeconds) return;
+
+    final prev = _elapsedSeconds;
+    if (mounted) {
+      setState(() {
+        _elapsedSeconds = computed;
+      });
+    } else {
+      _elapsedSeconds = computed;
+    }
+
+    if (triggerCues) {
+      // Yalnızca son geçilen çeyrek uyarısını tetikle (arka planda birden fazla eşik atlandıysa üst üste binmesin)
+      const intervals = [30, 60, 90, 120];
+      int? latestCrossed;
+      for (final sec in intervals) {
+        if (prev < sec && computed >= sec && !_triggeredCues.contains(sec)) {
+          latestCrossed = sec;
+        }
+      }
+      if (latestCrossed != null) {
+        for (final sec in intervals) {
+          if (sec < latestCrossed) {
+            _triggeredCues.add(sec);
+          }
+        }
+        _checkQuarterCue(latestCrossed);
+      }
+    }
+
+    if (_elapsedSeconds >= _targetSeconds) {
+      _onSessionCompleted();
+    }
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    DeviceConfigService.backgroundRunEnabledNotifier
+        .removeListener(_onBackgroundSettingChanged);
     _persistCurrentMusicPosition();
     _timer?.cancel();
     _hourglassController.dispose();
@@ -482,7 +576,10 @@ class _BrushingSessionScreenState extends State<BrushingSessionScreen> {
 
     if (_isRunning) {
       // Duraklat (yalnızca sayacı ve sesli yönlendirmeyi duraklatır; müziğe dokunmaz)
+      _syncElapsedFromClock(triggerCues: false);
       _timer?.cancel();
+      _sessionRunStartedAt = null;
+      _elapsedBeforeCurrentRun = _elapsedSeconds;
       _persistCurrentMusicPosition();
       setState(() => _isRunning = false);
       await _musicService.stopSessionSpeech();
@@ -496,6 +593,8 @@ class _BrushingSessionScreenState extends State<BrushingSessionScreen> {
 
     // Başlat / Devam Et
     HapticFeedback.mediumImpact();
+    _elapsedBeforeCurrentRun = _elapsedSeconds;
+    _sessionRunStartedAt = DateTime.now();
     setState(() => _isRunning = true);
     if (_hasValidMusic) {
       await _startMusicPlayback();
@@ -513,16 +612,7 @@ class _BrushingSessionScreenState extends State<BrushingSessionScreen> {
 
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (!mounted) return;
-      final nextSec = _elapsedSeconds + 1;
-      setState(() {
-        _elapsedSeconds = nextSec.clamp(0, _targetSeconds);
-      });
-
-      _checkQuarterCue(_elapsedSeconds);
-
-      if (_elapsedSeconds >= _targetSeconds) {
-        _onSessionCompleted();
-      }
+      _syncElapsedFromClock();
     });
   }
 
@@ -580,6 +670,8 @@ class _BrushingSessionScreenState extends State<BrushingSessionScreen> {
 
   Future<void> _onSessionCompleted() async {
     _timer?.cancel();
+    _sessionRunStartedAt = null;
+    _elapsedBeforeCurrentRun = _targetSeconds;
     _persistCurrentMusicPosition();
     HapticFeedback.heavyImpact();
     setState(() {
@@ -596,6 +688,8 @@ class _BrushingSessionScreenState extends State<BrushingSessionScreen> {
   Future<void> _resetSession() async {
     // Sıfırla (yalnızca fırçalama sayacını ve sesli yönlendirmeyi sıfırlar; müziğe dokunmaz)
     _timer?.cancel();
+    _sessionRunStartedAt = null;
+    _elapsedBeforeCurrentRun = 0;
     _persistCurrentMusicPosition();
     await _musicService.stopSessionSpeech();
     _triggeredCues.clear();

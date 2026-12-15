@@ -47,7 +47,10 @@ class _CloudAuthDialogState extends State<CloudAuthDialog> {
   bool _isRegisterTab = false;
   bool _obscurePassword = true;
   bool _isSubmitting = false;
+  bool _isResendingConfirmation = false;
   bool _notRegisteredPrompt = false;
+  String? _pendingConfirmationEmail;
+  String? _infoMessage;
   String? _errorMessage;
   String _activeHost = '';
 
@@ -121,8 +124,17 @@ class _CloudAuthDialogState extends State<CloudAuthDialog> {
       );
     } catch (e) {
       if (!mounted) return;
+      final raw = e.toString().toLowerCase();
+      final isUnconfirmed =
+          raw.contains('email not confirmed') || raw.contains('email_not_confirmed');
       setState(() {
-        _errorMessage = CloudConnectionErrorHelper.analyze(e).toInlineMessage();
+        if (isUnconfirmed) {
+          _pendingConfirmationEmail = email;
+          _errorMessage =
+              'E-posta adresiniz henüz onaylanmamış. Gelen kutunuzu kontrol edin veya onay e-postasını yeniden gönderin.';
+        } else {
+          _errorMessage = CloudConnectionErrorHelper.analyze(e).toInlineMessage();
+        }
       });
     } finally {
       if (mounted) {
@@ -165,8 +177,10 @@ class _CloudAuthDialogState extends State<CloudAuthDialog> {
       if (res.needsEmailConfirmation) {
         setState(() {
           _isRegisterTab = false;
-          _errorMessage =
-              'Kayıt oluşturuldu. E-postanıza gelen doğrulama bağlantısına tıkladıktan sonra giriş yapabilirsiniz.';
+          _pendingConfirmationEmail = email;
+          _errorMessage = null;
+          _infoMessage =
+              'Kayıt oluşturuldu. "$email" adresine gönderilen doğrulama bağlantısına tıkladıktan sonra giriş yapabilirsiniz.';
         });
         return;
       }
@@ -181,6 +195,40 @@ class _CloudAuthDialogState extends State<CloudAuthDialog> {
     } finally {
       if (mounted) {
         setState(() => _isSubmitting = false);
+      }
+    }
+  }
+
+  Future<void> _handleResendConfirmationEmail() async {
+    final targetEmail =
+        (_pendingConfirmationEmail ?? _emailController.text).trim();
+    if (!_isValidEmail(targetEmail)) {
+      setState(() {
+        _errorMessage = 'Lütfen geçerli bir e-posta adresi girin.';
+      });
+      return;
+    }
+
+    setState(() {
+      _isResendingConfirmation = true;
+      _errorMessage = null;
+    });
+    try {
+      await _supabaseService.resendSignupConfirmationEmail(targetEmail);
+      if (!mounted) return;
+      setState(() {
+        _pendingConfirmationEmail = targetEmail;
+        _infoMessage =
+            'Onay e-postası "$targetEmail" adresine yeniden gönderildi. Gelen kutunuzu (ve spam klasörünü) kontrol edin.';
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _errorMessage = e.toString().replaceFirst('Exception: ', '');
+      });
+    } finally {
+      if (mounted) {
+        setState(() => _isResendingConfirmation = false);
       }
     }
   }
@@ -567,6 +615,40 @@ class _CloudAuthDialogState extends State<CloudAuthDialog> {
               ),
             ],
 
+            if (_infoMessage != null) ...[
+              const SizedBox(height: 10),
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: AppColors.greenSuccess.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: AppColors.greenSuccess.withValues(alpha: 0.35),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.mark_email_read_outlined,
+                      color: AppColors.greenSuccess,
+                      size: 18,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        _infoMessage!,
+                        style: const TextStyle(
+                          color: AppColors.greenSuccess,
+                          fontSize: 12,
+                          height: 1.3,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+
             if (_errorMessage != null) ...[
               const SizedBox(height: 10),
               Container(
@@ -594,6 +676,31 @@ class _CloudAuthDialogState extends State<CloudAuthDialog> {
                       ),
                     ),
                   ],
+                ),
+              ),
+            ],
+
+            if (_pendingConfirmationEmail != null) ...[
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                onPressed: (_isSubmitting || _isResendingConfirmation)
+                    ? null
+                    : _handleResendConfirmationEmail,
+                icon: _isResendingConfirmation
+                    ? const SizedBox(
+                        width: 14,
+                        height: 14,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.refresh_rounded, size: 17),
+                label: Text(
+                  _isResendingConfirmation
+                      ? 'Gönderiliyor...'
+                      : 'Onay E-postasını Yeniden Gönder',
+                ),
+                style: AppButtonStyles.outlined(
+                  context,
+                  size: AppButtonSize.compact,
                 ),
               ),
             ],

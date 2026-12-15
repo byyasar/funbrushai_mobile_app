@@ -192,60 +192,19 @@ class SupabaseService {
       return;
     }
 
-    try {
-      await ensureInitialized();
-      final existing = await _client
-          .from('cihazlar')
-          .select('cihaz_id')
-          .eq('cihaz_id', cleanId)
-          .maybeSingle();
+    // Bulut modunda cihaz kaydı Supabase Auth (signUpWithEmail) üzerinden yapılır.
+    // (public.cihazlar tablosunda `parola` kolonu kaldırıldı ve auth.uid() RLS aktif.)
+    final res = await signUpWithEmail(
+      email: cleanEmail,
+      password: cleanPass,
+      deviceId: cleanId,
+    );
 
-      if (existing != null) {
-        throw Exception('Bu Cihaz ID zaten kayıtlı.');
-      }
-
-      final existingEmail = await _client
-          .from('cihazlar')
-          .select('cihaz_id')
-          .ilike('email', cleanEmail)
-          .limit(1)
-          .maybeSingle();
-
-      if (existingEmail != null) {
-        throw Exception(
-          'Bu e-posta adresi ile zaten bir cihaz kayıtlı. Her e-posta adresi için yalnızca bir cihaz kaydedilebilir.',
-        );
-      }
-
-      await _client.from('cihazlar').insert({
-        'cihaz_id': cleanId,
-        'parola': cleanPass,
-        'email': cleanEmail,
-      });
-
-      await DeviceConfigService.saveRegisteredDevice(
-        cleanId,
-        cleanPass,
-        email: cleanEmail,
-      );
-      await ensureDeviceToothbrushesExist(cleanId, forceRemote: forceRemote);
-    } on PostgrestException catch (e) {
-      if (e.code == '42P01' || e.code == 'PGRST205') {
-        throw Exception(
-          'Supabase veritabanında "cihazlar" tablosu bulunamadı. Lütfen supabase/cihazlar.sql dosyasını çalıştırın.',
-        );
-      }
-      if (e.code == '23505') {
-        final detail = '${e.message} ${e.details ?? ''}'.toLowerCase();
-        if (detail.contains('email')) {
-          throw Exception(
-            'Bu e-posta adresi ile zaten bir cihaz kayıtlı. Her e-posta adresi için yalnızca bir cihaz kaydedilebilir.',
-          );
-        }
-        throw Exception('Bu Cihaz ID zaten kayıtlı.');
-      }
-      rethrow;
-    }
+    await DeviceConfigService.saveRegisteredDevice(
+      res.deviceId,
+      cleanPass,
+      email: cleanEmail,
+    );
   }
 
   /// Local moddan buluta geçişte doğrudan Supabase `cihazlar` tablosunda
@@ -341,7 +300,7 @@ class SupabaseService {
       final savedPass = await DeviceConfigService.getDevicePassword(cleanId);
       if (savedPass == null) {
         throw Exception(
-          'Bu Cihaz ID kayıtlı değil. Önce "Yeni Cihaz Ekle" bölümünden oluşturun.',
+          'Bu Cihaz ID kayıtlı değil. Supabase buluta geçerken "Kayıt Ol" sekmesinden oluşturabilirsiniz.',
         );
       }
       if (savedPass != cleanPass) {
@@ -359,7 +318,7 @@ class SupabaseService {
 
       if (row == null) {
         throw Exception(
-          'Bu Cihaz ID bulunamadı. Önce "Yeni Cihaz Ekle" bölümünden oluşturun.',
+          'Bu Cihaz ID bulunamadı. Supabase buluta geçerken "Kayıt Ol" sekmesinden oluşturabilirsiniz.',
         );
       }
 
@@ -421,6 +380,19 @@ class SupabaseService {
       throw Exception('Hesap oluşturulamadı. Lütfen tekrar deneyin.');
     }
 
+    // Supabase güvenlik gereği zaten kayıtlı e-postalarda hata fırlatmaz,
+    // bunun yerine `identities` listesini boş döndürür ve onay maili göndermez.
+    final identities = user.identities;
+    if (identities != null && identities.isEmpty) {
+      throw Exception(
+        'Bu e-posta adresi ($cleanEmail) zaten kayıtlı. Lütfen Giriş Yap bölümünden giriş yapın veya Parolamı Unuttum seçeneğini kullanın.',
+      );
+    }
+
+    debugPrint(
+      'signUpWithEmail succeeded: email=$cleanEmail, hasSession=${response.session != null}',
+    );
+
     final hasSession = response.session != null;
     if (hasSession) {
       try {
@@ -438,6 +410,22 @@ class SupabaseService {
     }
 
     return (needsEmailConfirmation: !hasSession, deviceId: cleanDevice);
+  }
+
+  /// E-posta onayı bekleyen yeni kayıtlar için doğrulama e-postasını yeniden gönderir.
+  Future<void> resendSignupConfirmationEmail(String email) async {
+    final cleanEmail = email.trim().toLowerCase();
+    if (cleanEmail.isEmpty || !cleanEmail.contains('@')) {
+      throw Exception('Geçerli bir e-posta adresi girin.');
+    }
+    await ensureInitialized();
+    debugPrint('resendSignupConfirmationEmail: sending to $cleanEmail');
+    await _client.auth.resend(
+      type: OtpType.signup,
+      email: cleanEmail,
+      emailRedirectTo: 'funbrushai://email-confirm',
+    );
+    debugPrint('resendSignupConfirmationEmail: sent to $cleanEmail');
   }
 
   /// Supabase Auth ile e-posta ve şifre kullanarak oturum açar.
@@ -507,6 +495,128 @@ class SupabaseService {
     await _client.auth.signOut();
   }
 
+  /// Hesap silme onayı için kayıtlı e-posta adresine tek kullanımlık doğrulama kodu (OTP) gönderir.
+  Future<String> sendAccountDeletionOtp() async {
+    await ensureInitialized();
+    final email = _client.auth.currentUser?.email?.trim().toLowerCase();
+    if (email == null || email.isEmpty) {
+      throw Exception('Aktif bir bulut hesabı bulunamadı.');
+    }
+    await _client.auth.signInWithOtp(
+      email: email,
+      shouldCreateUser: false,
+    );
+    return email;
+  }
+
+  /// E-postaya gelen doğrulama kodunu onaylar ve ardından hesabı + tüm cihaz/bulut verilerini kalıcı olarak siler.
+  Future<void> verifyOtpAndDeleteAccount(String otpCode) async {
+    await ensureInitialized();
+    final email = _client.auth.currentUser?.email?.trim().toLowerCase();
+    if (email == null || email.isEmpty) {
+      throw Exception('Silinecek aktif bir bulut hesabı bulunamadı.');
+    }
+    final cleanCode = otpCode.trim();
+    if (cleanCode.length < 6) {
+      throw Exception('Lütfen e-postanıza gelen doğrulama kodunu eksiksiz girin.');
+    }
+
+    try {
+      await _client.auth.verifyOTP(
+        email: email,
+        token: cleanCode,
+        type: OtpType.email,
+      );
+    } on AuthException catch (e) {
+      throw Exception('Doğrulama kodu geçersiz veya süresi dolmuş: ${e.message}');
+    }
+
+    await deleteAccount();
+  }
+
+  /// Uygulama içi hesap silme akışı (Apple App Store Guideline 5.1.1(v)).
+  /// `delete_user_account` RPC ile kullanıcının cihazlar, fırçalar, kayıtlar,
+  /// randevular, avatarlar ve Supabase Auth hesabını kalıcı olarak siler.
+  Future<void> deleteAccount() async {
+    await ensureInitialized();
+    final user = _client.auth.currentUser;
+    if (user == null) {
+      throw Exception('Silinecek aktif bir bulut hesabı bulunamadı.');
+    }
+
+    final currentId = _currentDeviceId;
+    final String deviceId = (currentId != null && currentId.isNotEmpty)
+        ? currentId
+        : await DeviceConfigService.getDeviceId();
+
+    // 1. Önce Storage API ile kullanıcının private avatar dosyalarını sil
+    // (Supabase, storage.objects tablosundan SQL ile doğrudan silmeye izin vermez)
+    try {
+      final bucket = _client.storage.from('brush_avatars');
+      for (int page = 0; page < 10; page++) {
+        final files = await bucket.list(path: user.id);
+        final paths = files
+            .where((f) => f.name.isNotEmpty && f.id != null)
+            .map((f) => '${user.id}/${f.name}')
+            .toList();
+        if (paths.isEmpty) break;
+        await bucket.remove(paths);
+        if (files.length < 100) break;
+      }
+    } catch (e) {
+      debugPrint('Storage avatar cleanup warning before deleteAccount: $e');
+    }
+
+    // 2. RPC üzerinden tüm tabloları (cihazlar dahil) ve auth.users kaydını atomik sil
+    await _client.rpc(
+      'delete_user_account',
+      params: {'p_device_id': deviceId},
+    );
+
+    // 3. Yerel önbellekteki kayıtlı cihaz bilgisini temizle ve oturumu kapat
+    await DeviceConfigService.removeRegisteredDevice(deviceId);
+    try {
+      await _client.auth.signOut();
+    } catch (e) {
+      debugPrint('signOut warning after deleteAccount: $e');
+    }
+    await DeviceConfigService.setStorageMode(StorageMode.local);
+  }
+
+  /// Deep link (funbrushai://email-confirm vb.) ile gelen Supabase Auth geri dönüşünü işler.
+  Future<void> handleAuthCallbackUri(Uri uri) async {
+    await ensureInitialized();
+    try {
+      final hasAuthParams = uri.queryParameters.containsKey('code') ||
+          uri.queryParameters.containsKey('token_hash') ||
+          uri.fragment.contains('access_token=');
+      if (!hasAuthParams) return;
+
+      final response = await _client.auth.getSessionFromUrl(uri);
+      final user = response.session.user;
+      final metaDevice = user.userMetadata?['device_id']?.toString().trim() ?? '';
+      final deviceId =
+          metaDevice.isNotEmpty ? metaDevice : await _getDeviceId();
+      final email = user.email?.trim().toLowerCase() ?? '';
+
+      if (deviceId.isNotEmpty && email.isNotEmpty) {
+        try {
+          await _client.from('cihazlar').upsert({
+            'cihaz_id': deviceId,
+            'user_id': user.id,
+            'email': email,
+          });
+        } catch (e) {
+          debugPrint('cihazlar upsert warning after email confirm: $e');
+        }
+        await DeviceConfigService.setDeviceId(deviceId);
+        _currentDeviceId = deviceId;
+      }
+    } catch (e) {
+      debugPrint('handleAuthCallbackUri warning: $e');
+    }
+  }
+
   /// Supabase Auth yerleşik şifre sıfırlama bağlantısı gönderir.
   Future<void> sendPasswordResetEmail(String email) async {
     final cleanEmail = email.trim().toLowerCase();
@@ -514,7 +624,10 @@ class SupabaseService {
       throw Exception('Geçerli bir e-posta adresi girin.');
     }
     await ensureInitialized();
-    await _client.auth.resetPasswordForEmail(cleanEmail);
+    await _client.auth.resetPasswordForEmail(
+      cleanEmail,
+      redirectTo: 'funbrushai://reset-password',
+    );
   }
 
   /// Supabase Auth üzerinden güvenli şifre sıfırlama bağlantısı gönderir.
@@ -1131,20 +1244,6 @@ class SupabaseService {
       if (missingBrushes.isNotEmpty) {
         debugPrint('Adding ${missingBrushes.length} missing brushes for device: $cleanDeviceId');
 
-        int nextId = 1;
-        try {
-          final maxIdRes = await _client
-              .from('dis_fircalari')
-              .select('id')
-              .order('id', ascending: false)
-              .limit(1);
-          if (maxIdRes.isNotEmpty && maxIdRes.first['id'] != null) {
-            nextId = (int.tryParse(maxIdRes.first['id'].toString()) ?? 0) + 1;
-          }
-        } catch (e) {
-          debugPrint('Error finding max id: $e');
-        }
-
         final now = DateTime.now();
         final renewalDate = now.add(
           const Duration(days: Toothbrush.defaultRenewalPeriodDays),
@@ -1153,7 +1252,6 @@ class SupabaseService {
 
         final newRecords = missingBrushes.map((brushId) {
           return {
-            'id': nextId++,
             'cihaz_id': cleanDeviceId,
             'firca_id': brushId,
             'kullanici_adi': '',

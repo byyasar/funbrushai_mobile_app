@@ -207,8 +207,13 @@ class AppDrawer extends StatelessWidget {
                   subtitle: const Text('Profil fotoğrafı, rol ve maskot ayarları', style: TextStyle(fontSize: 11)),
                   trailing: const Icon(Icons.chevron_right_rounded, size: 20),
                   onTap: () async {
-                    Navigator.pop(context); // Close drawer
-                    await Navigator.of(context).push(
+                    final navigator = Navigator.of(context);
+                    navigator.pop(); // Close drawer
+                    final verified = await ParentGateDialog.verify(
+                      navigator.context,
+                    );
+                    if (!verified) return;
+                    await navigator.push(
                       MaterialPageRoute(
                         builder: (_) => const SettingsScreen(),
                       ),
