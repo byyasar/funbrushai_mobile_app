@@ -31,8 +31,8 @@ EXTERNAL SOURCES:
 
 SPEC CHECKSUMS:
   Flutter: 71a624a5bc0c04062bf19101d501e466baf2fb47
-  flutter_lame: 89b4b6f850743a4f8d72bf7b67558abdffa6b0b6
-  flutter_sound: 0e2f5015f122fc8be5ab9afd9e4b7f2aefbd65c8
+  flutter_lame: bee3d284f5ca264d3ab4c0c898ce219ddfeba03d
+  flutter_sound: d95194f6476c9ad211d22b3a414d852c12c7ca44
   flutter_sound_core: 7f2626d249d3a57bfa6da892ef7e22d234482c1a
   flutter_tts: 35ac3c7d42412733e795ea96ad2d7e05d0a75113
 
