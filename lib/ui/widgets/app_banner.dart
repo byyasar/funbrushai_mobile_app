@@ -152,7 +152,7 @@ class AppBanner extends StatelessWidget {
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Text(
-                                  title ?? 'FunBrush AI',
+                                  title ?? 'BrushAI',
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: Theme.of(context)

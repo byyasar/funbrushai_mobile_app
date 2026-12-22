@@ -6,6 +6,7 @@ import '../../core/constants/app_locales.dart';
 import '../../core/services/app_permission_service.dart';
 import '../../core/services/device_config_service.dart';
 import '../widgets/language_picker_dialog.dart';
+import '../widgets/storage_device_showcase_banner.dart';
 
 /// İlk açılışta gösterilen 3 adımlı karşılama ekranı.
 /// Tamamlandığında seçilen [StorageMode] değerini `Navigator.pop(mode)` ile döndürür.
@@ -986,6 +987,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
               'onboarding.cloud_highlight_2'.tr(),
               'onboarding.cloud_highlight_3'.tr(),
             ],
+            showDeviceOwnersShowcase: true,
           ),
         ],
       ),
@@ -1001,6 +1003,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
     required String title,
     required String description,
     required List<String> highlights,
+    bool showDeviceOwnersShowcase = false,
   }) {
     final isSelected = _selectedMode == mode;
     final cardColor = isDark ? AppColors.cardDark : AppColors.cardLight;
@@ -1118,6 +1121,13 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                 ),
               ],
             ),
+            if (showDeviceOwnersShowcase) ...[
+              const SizedBox(height: 11),
+              StorageDeviceShowcaseBanner(
+                isDark: isDark,
+                isSelected: isSelected,
+              ),
+            ],
             const SizedBox(height: 11),
             Text(
               description,

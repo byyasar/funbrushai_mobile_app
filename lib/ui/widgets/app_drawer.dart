@@ -58,7 +58,7 @@ class AppDrawer extends StatelessWidget {
                   ),
                   const SizedBox(height: 12),
                   const Text(
-                    'FunBrush AI',
+                    'BrushAI',
                     style: TextStyle(
                       color: Colors.white,
                       fontSize: 20,

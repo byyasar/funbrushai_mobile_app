@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/services/device_config_service.dart';
+import 'storage_device_showcase_banner.dart';
 
 /// Uygulama ilk kez açıldığında kullanıcının Çevrimdışı (Yerel) veya
 /// Supabase (Bulut) çalışma modunu seçmesini sağlayan karşılama penceresi.
@@ -79,6 +80,7 @@ class StorageModePickerDialog extends StatelessWidget {
                 badge: 'storage.badge_multi_device'.tr(),
                 description: 'storage.cloud_card_desc'.tr(),
                 isDark: isDark,
+                showDeviceOwnersShowcase: true,
                 onTap: () => Navigator.of(context).pop(StorageMode.supabase),
               ),
             ],
@@ -96,6 +98,7 @@ class _ModeChoiceCard extends StatelessWidget {
   final String badge;
   final String description;
   final bool isDark;
+  final bool showDeviceOwnersShowcase;
   final VoidCallback onTap;
 
   const _ModeChoiceCard({
@@ -105,6 +108,7 @@ class _ModeChoiceCard extends StatelessWidget {
     required this.badge,
     required this.description,
     required this.isDark,
+    this.showDeviceOwnersShowcase = false,
     required this.onTap,
   });
 
@@ -128,24 +132,24 @@ class _ModeChoiceCard extends StatelessWidget {
               width: 1.3,
             ),
           ),
-          child: Row(
+          child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                width: 42,
-                height: 42,
-                decoration: BoxDecoration(
-                  color: accentColor.withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(icon, color: accentColor, size: 22),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Container(
+                    width: 42,
+                    height: 42,
+                    decoration: BoxDecoration(
+                      color: accentColor.withValues(alpha: 0.15),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Icon(icon, color: accentColor, size: 22),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Row(
                       children: [
                         Expanded(
                           child: Text(
@@ -156,6 +160,7 @@ class _ModeChoiceCard extends StatelessWidget {
                             ),
                           ),
                         ),
+                        const SizedBox(width: 8),
                         Container(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 7,
@@ -176,16 +181,24 @@ class _ModeChoiceCard extends StatelessWidget {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 5),
-                    Text(
-                      description,
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        color: mutedColor,
-                        height: 1.35,
-                      ),
-                    ),
-                  ],
+                  ),
+                ],
+              ),
+              if (showDeviceOwnersShowcase) ...[
+                const SizedBox(height: 10),
+                StorageDeviceShowcaseBanner(
+                  isDark: isDark,
+                  isSelected: false,
+                  compact: true,
+                ),
+              ],
+              SizedBox(height: showDeviceOwnersShowcase ? 9 : 8),
+              Text(
+                description,
+                style: TextStyle(
+                  fontSize: 11.5,
+                  color: mutedColor,
+                  height: 1.35,
                 ),
               ),
             ],

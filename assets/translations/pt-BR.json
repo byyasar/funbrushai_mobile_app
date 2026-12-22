@@ -1,5 +1,5 @@
 {
-  "app_name": "FunBrush AI",
+  "app_name": "BrushAI",
   "common": {
     "ok": "OK",
     "cancel": "Cancelar",
@@ -97,7 +97,7 @@
   },
   "onboarding": {
     "welcome_badge": "Assistente familiar de saúde bucal",
-    "welcome_title": "Bem-vindo ao\nFunBrush AI",
+    "welcome_title": "Bem-vindo ao\nBrushAI",
     "welcome_subtitle": "Crie hábitos saudáveis com escovação guiada de 2 minutos, música, estrelas e lembretes.",
     "permissions_title": "Permissões",
     "permissions_subtitle": "Conceda as permissões necessárias para a melhor experiência. Você pode alterar depois.",
@@ -114,7 +114,7 @@
     "denied": "Pendente",
     "open_settings": "Abrir configurações",
     "hero_badge": "Escovação inteligente em família",
-    "welcome_heading": "Bem-vindo ao FunBrush AI",
+    "welcome_heading": "Bem-vindo ao BrushAI",
     "welcome_desc": "Um hábito saudável divertido para crianças e fácil de acompanhar para os pais.",
     "feature_timer_title": "Timer 2 min e Mapa Dental",
     "feature_timer_desc": "Mapa anatômico de 4 zonas, guia por voz, música e ampulheta 2 LED.",
@@ -293,7 +293,7 @@
     "file_path_label": "Localização: {}",
     "mp3_save_error": "Não foi possível salvar o MP3",
     "welcome_audio_subject": "Áudio de boas-vindas",
-    "welcome_share_text": "Bem-vindo {}! 🪥\n\nFunBrush AI - Monitoramento de escovação",
+    "welcome_share_text": "Bem-vindo {}! 🪥\n\nBrushAI - Monitoramento de escovação",
     "welcome_share_subject": "Mensagem de boas-vindas",
     "edit_user_title": "Editar usuário",
     "username_label": "Nome de usuário",
@@ -628,7 +628,7 @@
     "preparing_audio": "Preparando áudios...",
     "saved_fallback_dir": "Áudios mesclados e salvos na pasta do app como \"{}\" (você pode exportar via Compartilhar).",
     "saved_success": "Áudios mesclados! \"{}\" salvo com sucesso.",
-    "share_text": "Música de escovação FunBrush: {}",
+    "share_text": "Música de escovação BrushAI: {}",
     "save_error": "Erro ao salvar: {}",
     "config_saved": "Configurações de música e alertas de 30s salvas!",
     "config_save_error": "Erro ao salvar: {}",
@@ -983,8 +983,8 @@
     "no_data": "Sem registros para este mês.",
     "default_user": "Usuário",
     "cjk_font_fallback": "Não foi possível baixar a fonte CJK; usando fonte padrão.",
-    "generated_by": "Gerado com FunBrush AI",
-    "footer_title": "FunBrush AI • Relatório Mensal de Escovação",
+    "generated_by": "Gerado com BrushAI",
+    "footer_title": "BrushAI • Relatório Mensal de Escovação",
     "page_of": "Página {} / {}",
     "banner_subtitle": "Acompanhamento diário com horários da manhã e da noite",
     "created_at": "Criado em: {}",
@@ -1007,7 +1007,7 @@
     "status_single": "Uma vez",
     "status_none": "Nenhum",
     "day_rule_note": "Nota: O dia de escovação vai das 04:00 às 03:59; registros entre 00:00 e 03:59 contam como a sessão da noite anterior. Duas escovações com pelo menos 3 horas de intervalo no mesmo dia são classificadas como Manhã e Noite.",
-    "achievement_subtitle": "FunBrush AI • Acompanhamento semanal de estrelas",
+    "achievement_subtitle": "BrushAI • Acompanhamento semanal de estrelas",
     "star_legend_title": "Legenda de estrelas",
     "star_legend_full": "Estrela amarela cheia: escovação de manhã e à noite.",
     "star_legend_morning": "Meia estrela esquerda: apenas manhã.",
@@ -1016,7 +1016,7 @@
     "stat_full_value": "Completo: {}",
     "stat_morning_only_value": "Só manhã: {}",
     "stat_evening_only_value": "Só noite: {}",
-    "text_summary_header": "🦷 FunBrush AI - Relatório Mensal de Escovação ({})",
+    "text_summary_header": "🦷 BrushAI - Relatório Mensal de Escovação ({})",
     "text_summary_user": "👤 Pessoa: {}",
     "text_summary_brush_id": "🪥 ID da escova: {}",
     "text_summary_line": "📊 Resumo: {}/{} dias completos | Manhã: {} | Noite: {}",
@@ -1051,7 +1051,7 @@
     "decline": "Recusar",
     "consent_given": "Consentimento salvo. Obrigado.",
     "consent_required": "O salvamento na nuvem está bloqueado sem consentimento. Você pode aceitar nas Configurações.",
-    "full_text": "AVISO DE PRIVACIDADE E PROTEÇÃO DE DADOS INFANTIS\n\n1. CONTROLADOR\nO app FunBrush AI trata seus dados pessoais de forma transparente e segura.\n\n2. DADOS TRATADOS\n- Identidade e contato (nome, e-mail)\n- Perfil e hábitos de escovação da criança\n- Dados do dispositivo e uso\n\n3. FINALIDADES\nFornecer o serviço, acompanhamento bucal, segurança e obrigações legais.\n\n4. DADOS INFANTIS\nDados de menores de 15 anos só são tratados com consentimento parental explícito.\n\n5. COMPARTILHAMENTO\nSem compartilhamento sem consentimento, exceto obrigação legal. Provedores (Supabase, Firebase) atuam em nosso nome.\n\n6. RETENÇÃO\nAté o fim da finalidade ou exclusão da conta.\n\n7. DIREITOS\nAcesso, correção, exclusão, oposição e portabilidade.\n\n8. CONTATO E POLÍTICA\nContato: byyasar80@gmail.com\nPolítica: https://byyasar.github.io/funbrushai_mobile_app/privacy.html\n\n---\nAo tocar em \"Aceito\", você confirma que leu este aviso e dá seu consentimento parental explícito."
+    "full_text": "AVISO DE PRIVACIDADE E PROTEÇÃO DE DADOS INFANTIS\n\n1. CONTROLADOR\nO app BrushAI trata seus dados pessoais de forma transparente e segura.\n\n2. DADOS TRATADOS\n- Identidade e contato (nome, e-mail)\n- Perfil e hábitos de escovação da criança\n- Dados do dispositivo e uso\n\n3. FINALIDADES\nFornecer o serviço, acompanhamento bucal, segurança e obrigações legais.\n\n4. DADOS INFANTIS\nDados de menores de 15 anos só são tratados com consentimento parental explícito.\n\n5. COMPARTILHAMENTO\nSem compartilhamento sem consentimento, exceto obrigação legal. Provedores (Supabase, Firebase) atuam em nosso nome.\n\n6. RETENÇÃO\nAté o fim da finalidade ou exclusão da conta.\n\n7. DIREITOS\nAcesso, correção, exclusão, oposição e portabilidade.\n\n8. CONTATO E POLÍTICA\nContato: byyasar80@gmail.com\nPolítica: https://byyasar.github.io/funbrushai_mobile_app/privacy.html\n\n---\nAo tocar em \"Aceito\", você confirma que leu este aviso e dá seu consentimento parental explícito."
   },
   "errors": {
     "unexpected": "Ocorreu um erro inesperado.",
@@ -1160,7 +1160,9 @@
     "badge_multi_device": "Vários dispositivos",
     "local_card_title": "Offline (Neste dispositivo)",
     "local_card_desc": "Todos os perfis, registros, avatares e consultas ficam apenas neste celular. Sem internet ou conta.",
-    "cloud_card_desc": "Os dados são salvos na nuvem com Supabase e sincronizados. Continua offline automaticamente se desconectar."
+    "cloud_card_desc": "Os dados são salvos na nuvem com Supabase e sincronizados. Continua offline automaticamente se desconectar.",
+    "device_owners_badge": "APARELHO SMART",
+    "device_owners_note": "Para usuários que possuem o dispositivo"
   },
   "day_detail": {
     "day_title": "Dia {}",
@@ -1196,7 +1198,7 @@
     "note_notes": "Notas: {}",
     "event_updated": "Consulta atualizada no calendário!",
     "event_added": "Consulta adicionada ao calendário!",
-    "permission_denied": "Permissão do calendário negada. Você pode conceder Acesso Total em Ajustes > FunBrush AI > Calendários.",
+    "permission_denied": "Permissão do calendário negada. Você pode conceder Acesso Total em Ajustes > BrushAI > Calendários.",
     "update_failed": "Não foi possível atualizar o calendário: {}",
     "no_response": "Sem resposta do calendário do dispositivo.",
     "not_supported": "A integração com o calendário não é suportada nesta plataforma.",

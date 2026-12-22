@@ -1,5 +1,5 @@
 {
-  "app_name": "FunBrush AI",
+  "app_name": "BrushAI",
   "common": {
     "ok": "OK",
     "cancel": "キャンセル",
@@ -97,7 +97,7 @@
   },
   "onboarding": {
     "welcome_badge": "家族のお口の健康アシスタント",
-    "welcome_title": "FunBrush AI へ\nようこそ",
+    "welcome_title": "BrushAI へ\nようこそ",
     "welcome_subtitle": "2分間のガイド付き歯磨き、音楽、スター記録、交換リマインダーで楽しく習慣づけ。",
     "permissions_title": "権限",
     "permissions_subtitle": "快適にご利用いただくため必要な権限を許可してください。後からいつでも変更できます。",
@@ -114,7 +114,7 @@
     "denied": "未設定",
     "open_settings": "設定を開く",
     "hero_badge": "家族みんなでスマート歯みがき",
-    "welcome_heading": "FunBrush AI へようこそ",
+    "welcome_heading": "BrushAI へようこそ",
     "welcome_desc": "お子さまには楽しく、保護者の方には手軽に続けられる健康的な歯みがき習慣。",
     "feature_timer_title": "2分スマートタイマー＆歯マップ",
     "feature_timer_desc": "4分割の歯マップ、音声ガイド、音楽、2-LED砂時計を搭載。",
@@ -293,7 +293,7 @@
     "file_path_label": "保存先: {}",
     "mp3_save_error": "MP3の保存に失敗しました",
     "welcome_audio_subject": "ようこそ音声ファイル",
-    "welcome_share_text": "ようこそ {} さん！ 🪥\n\nFunBrush AI - 歯磨き記録アプリ",
+    "welcome_share_text": "ようこそ {} さん！ 🪥\n\nBrushAI - 歯磨き記録アプリ",
     "welcome_share_subject": "ようこそメッセージ",
     "edit_user_title": "ユーザーを編集",
     "username_label": "ユーザー名",
@@ -628,7 +628,7 @@
     "preparing_audio": "音声を準備中...",
     "saved_fallback_dir": "音声を結合し、アプリフォルダに「{}」として保存しました（共有から書き出せます）。",
     "saved_success": "音声を結合しました！「{}」を保存しました。",
-    "share_text": "FunBrush 歯みがき音楽: {}",
+    "share_text": "BrushAI 歯みがき音楽: {}",
     "save_error": "保存中にエラーが発生しました: {}",
     "config_saved": "音楽と30秒アラート設定を保存しました！",
     "config_save_error": "保存エラー: {}",
@@ -983,8 +983,8 @@
     "no_data": "この月の記録はありません。",
     "default_user": "ユーザー",
     "cjk_font_fallback": "CJKフォントを取得できなかったため、既定フォントを使用しました。",
-    "generated_by": "FunBrush AI で作成",
-    "footer_title": "FunBrush AI • 月間歯磨きレポート",
+    "generated_by": "BrushAI で作成",
+    "footer_title": "BrushAI • 月間歯磨きレポート",
     "page_of": "ページ {} / {}",
     "banner_subtitle": "朝・夜の記録時刻付きデイリートラッキングレポート",
     "created_at": "作成日時: {}",
@@ -1007,7 +1007,7 @@
     "status_single": "1回のみ",
     "status_none": "なし",
     "day_rule_note": "注記: 1日の区切りは04:00～03:59です。00:00～03:59の記録は前日の夜として集計されます。同日に3時間以上の間隔をあけて2回磨いた場合、朝・夜として分類されます。",
-    "achievement_subtitle": "FunBrush AI • 週間スタートラッキング",
+    "achievement_subtitle": "BrushAI • 週間スタートラッキング",
     "star_legend_title": "スターの説明",
     "star_legend_full": "黄色の星（満）: 朝と夜の両方完了。",
     "star_legend_morning": "左半分の黄色の星: 朝のみ完了。",
@@ -1016,7 +1016,7 @@
     "stat_full_value": "達成: {}",
     "stat_morning_only_value": "朝のみ: {}",
     "stat_evening_only_value": "夜のみ: {}",
-    "text_summary_header": "🦷 FunBrush AI - 月間歯磨きレポート ({})",
+    "text_summary_header": "🦷 BrushAI - 月間歯磨きレポート ({})",
     "text_summary_user": "👤 ユーザー: {}",
     "text_summary_brush_id": "🪥 ブラシID: {}",
     "text_summary_line": "📊 集計: {}/{} 日達成 | 朝: {} | 夜: {}",
@@ -1051,7 +1051,7 @@
     "decline": "同意しない",
     "consent_given": "同意が保存されました。ありがとうございます。",
     "consent_required": "同意がないためクラウド保存は無効です。設定から同意できます。",
-    "full_text": "プライバシーおよび子どもデータ保護に関する通知と同意\n\n1. 管理者\nFunBrush AIアプリは個人情報を安全かつ適切に取り扱います。\n\n2. 処理するデータ\n- 氏名・メールアドレス\n- お子様のプロフィール・歯磨き習慣データ\n- 端末情報・利用データ\n\n3. 利用目的\nサービス提供、口腔ケア記録、品質向上、セキュリティ確保。\n\n4. 子どもデータ保護\n15歳未満のお子様のデータは保護者の明示的な同意のもとで安全に処理されます。\n\n5. 第三者提供\n法令に基づく場合を除き同意なく提供しません。外部サービス（Supabase、Firebase）は当社指示のもと処理します。\n\n6. 保存期間\n利用目的終了またはアカウント削除まで保管します。\n\n7. 権利\n開示・訂正・削除・異議申立の権利があります。\n\n8. お問い合わせ・ポリシー\n連絡先：byyasar80@gmail.com\nポリシー：https://byyasar.github.io/funbrushai_mobile_app/privacy.html\n\n---\n「同意する」を押すことで、保護者として明示的に同意したものとみなされます。"
+    "full_text": "プライバシーおよび子どもデータ保護に関する通知と同意\n\n1. 管理者\nBrushAIアプリは個人情報を安全かつ適切に取り扱います。\n\n2. 処理するデータ\n- 氏名・メールアドレス\n- お子様のプロフィール・歯磨き習慣データ\n- 端末情報・利用データ\n\n3. 利用目的\nサービス提供、口腔ケア記録、品質向上、セキュリティ確保。\n\n4. 子どもデータ保護\n15歳未満のお子様のデータは保護者の明示的な同意のもとで安全に処理されます。\n\n5. 第三者提供\n法令に基づく場合を除き同意なく提供しません。外部サービス（Supabase、Firebase）は当社指示のもと処理します。\n\n6. 保存期間\n利用目的終了またはアカウント削除まで保管します。\n\n7. 権利\n開示・訂正・削除・異議申立の権利があります。\n\n8. お問い合わせ・ポリシー\n連絡先：byyasar80@gmail.com\nポリシー：https://byyasar.github.io/funbrushai_mobile_app/privacy.html\n\n---\n「同意する」を押すことで、保護者として明示的に同意したものとみなされます。"
   },
   "errors": {
     "unexpected": "予期しないエラーが発生しました。",
@@ -1160,7 +1160,9 @@
     "badge_multi_device": "複数端末",
     "local_card_title": "オフライン（この端末）",
     "local_card_desc": "プロフィール、歯みがき記録、アバター、予約はこの端末のみに保存されます。ネットやアカウントは不要です。",
-    "cloud_card_desc": "Supabase でクラウドにバックアップ・同期されます。切断時は自動でオフライン続行します。"
+    "cloud_card_desc": "Supabase でクラウドにバックアップ・同期されます。切断時は自動でオフライン続行します。",
+    "device_owners_badge": "スマートデバイス",
+    "device_owners_note": "デバイスをお持ちのユーザー向け"
   },
   "day_detail": {
     "day_title": "{}日目",
@@ -1196,7 +1198,7 @@
     "note_notes": "メモ: {}",
     "event_updated": "カレンダーの予約を更新しました！",
     "event_added": "予約をカレンダーに追加しました！",
-    "permission_denied": "カレンダーの権限が拒否されました。設定 > FunBrush AI > カレンダー からフルアクセスを許可できます。",
+    "permission_denied": "カレンダーの権限が拒否されました。設定 > BrushAI > カレンダー からフルアクセスを許可できます。",
     "update_failed": "カレンダーを更新できませんでした: {}",
     "no_response": "端末のカレンダーから応答がありませんでした。",
     "not_supported": "このプラットフォームではカレンダー連携はサポートされていません。",

@@ -165,7 +165,7 @@ class _FunBrushAiAppState extends State<FunBrushAiApp>
     AppLocales.setActiveLocale(context.locale);
 
     return MaterialApp(
-      title: 'FunBrush AI',
+      title: 'BrushAI',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
       darkTheme: AppTheme.darkTheme,

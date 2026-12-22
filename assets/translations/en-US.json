@@ -1,5 +1,5 @@
 {
-  "app_name": "FunBrush AI",
+  "app_name": "BrushAI",
   "common": {
     "ok": "OK",
     "cancel": "Cancel",
@@ -97,7 +97,7 @@
   },
   "onboarding": {
     "welcome_badge": "Family Oral Care Assistant",
-    "welcome_title": "Welcome to\nFunBrush AI",
+    "welcome_title": "Welcome to\nBrushAI",
     "welcome_subtitle": "Build healthy habits with 2-minute guided brushing, music, star tracking, and smart toothbrush lifespan reminders.",
     "permissions_title": "Permissions",
     "permissions_subtitle": "Grant the permissions needed for the best experience. You can change them anytime in Settings.",
@@ -114,7 +114,7 @@
     "denied": "Pending",
     "open_settings": "Open Settings",
     "hero_badge": "Smart Family Tooth Brushing",
-    "welcome_heading": "Welcome to FunBrush AI",
+    "welcome_heading": "Welcome to BrushAI",
     "welcome_desc": "A healthy toothbrushing habit that is fun for kids and effortless to track for parents.",
     "feature_timer_title": "2-Min Smart Timer & Tooth Map",
     "feature_timer_desc": "4-zone anatomical tooth map, voice guidance, music, and a 2-LED hourglass.",
@@ -293,7 +293,7 @@
     "file_path_label": "Location: {}",
     "mp3_save_error": "Failed to save MP3",
     "welcome_audio_subject": "Welcome Audio File",
-    "welcome_share_text": "Welcome {}! 🪥\n\nFunBrush AI - Brushing Tracker App",
+    "welcome_share_text": "Welcome {}! 🪥\n\nBrushAI - Brushing Tracker App",
     "welcome_share_subject": "Welcome Message",
     "edit_user_title": "Edit User",
     "username_label": "User Name",
@@ -628,7 +628,7 @@
     "preparing_audio": "Preparing audio...",
     "saved_fallback_dir": "Audio merged and saved to app folder as \"{}\" (you can export using Share).",
     "saved_success": "Audio merged! \"{}\" saved successfully.",
-    "share_text": "FunBrush Brushing Music: {}",
+    "share_text": "BrushAI Brushing Music: {}",
     "save_error": "Error while saving: {}",
     "config_saved": "Music and 30s alert settings saved successfully!",
     "config_save_error": "Save error: {}",
@@ -983,8 +983,8 @@
     "no_data": "No records for this month.",
     "default_user": "User",
     "cjk_font_fallback": "Could not download the CJK font, using fallback font. An internet connection is needed on first export.",
-    "generated_by": "Generated with FunBrush AI",
-    "footer_title": "FunBrush AI • Monthly Brushing Report",
+    "generated_by": "Generated with BrushAI",
+    "footer_title": "BrushAI • Monthly Brushing Report",
     "page_of": "Page {} / {}",
     "banner_subtitle": "Daily Tracking Report with Morning and Evening Times",
     "created_at": "Created: {}",
@@ -1007,7 +1007,7 @@
     "status_single": "Once",
     "status_none": "None",
     "day_rule_note": "Note: A brushing day runs from 04:00 to 03:59; records between 00:00 and 03:59 count as the previous day's evening session. Two brushings at least 3 hours apart on the same day are classified as Morning and Evening.",
-    "achievement_subtitle": "FunBrush AI • Weekly Star Tracking",
+    "achievement_subtitle": "BrushAI • Weekly Star Tracking",
     "star_legend_title": "Star Legend",
     "star_legend_full": "Full Yellow Star: Both morning and evening brushings completed.",
     "star_legend_morning": "Left Half Yellow Star: Morning brushing only.",
@@ -1016,7 +1016,7 @@
     "stat_full_value": "Full: {}",
     "stat_morning_only_value": "Morning Only: {}",
     "stat_evening_only_value": "Evening Only: {}",
-    "text_summary_header": "🦷 FunBrush AI - Monthly Brushing Report ({})",
+    "text_summary_header": "🦷 BrushAI - Monthly Brushing Report ({})",
     "text_summary_user": "👤 User: {}",
     "text_summary_brush_id": "🪥 Brush ID: {}",
     "text_summary_line": "📊 Summary: {}/{} full days | Morning: {} | Evening: {}",
@@ -1051,7 +1051,7 @@
     "decline": "Decline",
     "consent_given": "Privacy consent saved. Thank you.",
     "consent_required": "Cloud saving is blocked until privacy consent is accepted. You can grant it in Settings.",
-    "full_text": "PRIVACY AND CHILD DATA PROTECTION NOTICE & CONSENT\n\n1. DATA CONTROLLER\nFunBrush AI Mobile Application (\"App\") prepared this notice to inform you and obtain consent regarding your personal data under applicable privacy regulations.\n\n2. PERSONAL DATA PROCESSED\nThe following data may be processed within the App:\n- Identity info (name, email)\n- Contact info\n- Child's profile and dental health data (brushing habits)\n- Device info (IP address, model, OS)\n- Usage data (in-app activities, brushing logs)\n\n3. PURPOSES OF PROCESSING\n- Providing and managing App services\n- Tracking and reporting your child's dental health\n- Improving service quality\n- Fulfilling legal obligations\n- Security and fraud prevention\n\n4. CHILD DATA PRIVACY\nPersonal data of children under 15 cannot be processed without parental consent. As this app tracks children's brushing habits, explicit parental consent is requested. Data is processed securely solely for dental health tracking.\n\n5. DATA SHARING\nYour data is not shared with third parties without your consent except as required by law. Service providers (Supabase, Firebase, etc.) process data solely on our behalf.\n\n6. RETENTION PERIOD\nData is retained until processing purpose ends or legal periods expire. Upon account deletion request, your data is permanently deleted.\n\n7. YOUR RIGHTS\nYou have the right to access, rectify, delete, object to processing, and request portability of your personal data.\n\n8. CONTACT & PRIVACY POLICY\nTo exercise your rights: byyasar80@gmail.com\nCurrent Privacy Policy: https://byyasar.github.io/funbrushai_mobile_app/privacy.html\n\n---\nBy tapping \"I Accept\", you confirm that you have read and understood this notice and give explicit parental consent for processing your children's data."
+    "full_text": "PRIVACY AND CHILD DATA PROTECTION NOTICE & CONSENT\n\n1. DATA CONTROLLER\nBrushAI Mobile Application (\"App\") prepared this notice to inform you and obtain consent regarding your personal data under applicable privacy regulations.\n\n2. PERSONAL DATA PROCESSED\nThe following data may be processed within the App:\n- Identity info (name, email)\n- Contact info\n- Child's profile and dental health data (brushing habits)\n- Device info (IP address, model, OS)\n- Usage data (in-app activities, brushing logs)\n\n3. PURPOSES OF PROCESSING\n- Providing and managing App services\n- Tracking and reporting your child's dental health\n- Improving service quality\n- Fulfilling legal obligations\n- Security and fraud prevention\n\n4. CHILD DATA PRIVACY\nPersonal data of children under 15 cannot be processed without parental consent. As this app tracks children's brushing habits, explicit parental consent is requested. Data is processed securely solely for dental health tracking.\n\n5. DATA SHARING\nYour data is not shared with third parties without your consent except as required by law. Service providers (Supabase, Firebase, etc.) process data solely on our behalf.\n\n6. RETENTION PERIOD\nData is retained until processing purpose ends or legal periods expire. Upon account deletion request, your data is permanently deleted.\n\n7. YOUR RIGHTS\nYou have the right to access, rectify, delete, object to processing, and request portability of your personal data.\n\n8. CONTACT & PRIVACY POLICY\nTo exercise your rights: byyasar80@gmail.com\nCurrent Privacy Policy: https://byyasar.github.io/funbrushai_mobile_app/privacy.html\n\n---\nBy tapping \"I Accept\", you confirm that you have read and understood this notice and give explicit parental consent for processing your children's data."
   },
   "errors": {
     "unexpected": "An unexpected error occurred.",
@@ -1160,7 +1160,9 @@
     "badge_multi_device": "Multi-Device",
     "local_card_title": "Offline (On This Device)",
     "local_card_desc": "All profiles, brushing logs, avatars, and appointments are stored only on this phone. No internet or account required.",
-    "cloud_card_desc": "Data is backed up in the cloud with Supabase and synced across devices. Automatically continues offline if disconnected."
+    "cloud_card_desc": "Data is backed up in the cloud with Supabase and synced across devices. Automatically continues offline if disconnected.",
+    "device_owners_badge": "SMART DEVICE",
+    "device_owners_note": "For users who own the device"
   },
   "day_detail": {
     "day_title": "Day {}",
@@ -1196,7 +1198,7 @@
     "note_notes": "Notes: {}",
     "event_updated": "Appointment updated in device calendar!",
     "event_added": "Appointment added to device calendar!",
-    "permission_denied": "Calendar permission denied. You can grant Full Access in Settings > FunBrush AI > Calendars.",
+    "permission_denied": "Calendar permission denied. You can grant Full Access in Settings > BrushAI > Calendars.",
     "update_failed": "Could not update calendar: {}",
     "no_response": "No response from device calendar.",
     "not_supported": "Device calendar integration is not supported on this platform.",

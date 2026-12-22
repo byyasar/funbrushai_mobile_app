@@ -1,5 +1,5 @@
 {
-  "app_name": "FunBrush AI",
+  "app_name": "BrushAI",
   "common": {
     "ok": "OK",
     "cancel": "Abbrechen",
@@ -97,7 +97,7 @@
   },
   "onboarding": {
     "welcome_badge": "Familien-Zahnpflege-Assistent",
-    "welcome_title": "Willkommen bei\nFunBrush AI",
+    "welcome_title": "Willkommen bei\nBrushAI",
     "welcome_subtitle": "Gesunde Gewohnheiten mit 2-Minuten-Putzguide, Musik, Sternen und Wechsel-Erinnerung.",
     "permissions_title": "Berechtigungen",
     "permissions_subtitle": "Erteilen Sie die benötigten Berechtigungen für das beste Erlebnis. Sie können sie jederzeit ändern.",
@@ -114,7 +114,7 @@
     "denied": "Ausstehend",
     "open_settings": "Einstellungen öffnen",
     "hero_badge": "Smartes Zähneputzen für die Familie",
-    "welcome_heading": "Willkommen bei FunBrush AI",
+    "welcome_heading": "Willkommen bei BrushAI",
     "welcome_desc": "Eine gesunde Zahnputzgewohnheit, die Kindern Spaß macht und Eltern mühelos verfolgen können.",
     "feature_timer_title": "2-Min. Timer & Zahnkarte",
     "feature_timer_desc": "Anatomische 4-Zonen-Zahnkarte, Sprachführung, Musik und 2-LED-Sanduhr.",
@@ -293,7 +293,7 @@
     "file_path_label": "Speicherort: {}",
     "mp3_save_error": "MP3 konnte nicht gespeichert werden",
     "welcome_audio_subject": "Willkommens-Audiodatei",
-    "welcome_share_text": "Willkommen {}! 🪥\n\nFunBrush AI - Zahnputz-Tracker",
+    "welcome_share_text": "Willkommen {}! 🪥\n\nBrushAI - Zahnputz-Tracker",
     "welcome_share_subject": "Willkommensnachricht",
     "edit_user_title": "Benutzer bearbeiten",
     "username_label": "Benutzername",
@@ -628,7 +628,7 @@
     "preparing_audio": "Audio wird vorbereitet...",
     "saved_fallback_dir": "Audio wurde zusammengeführt und im App-Ordner als „{}“ gespeichert (Export über Teilen möglich).",
     "saved_success": "Audio zusammengeführt! „{}“ wurde erfolgreich gespeichert.",
-    "share_text": "FunBrush Zahnputzmusik: {}",
+    "share_text": "BrushAI Zahnputzmusik: {}",
     "save_error": "Fehler beim Speichern: {}",
     "config_saved": "Musik- und 30-Sek.-Hinweis-Einstellungen gespeichert!",
     "config_save_error": "Speicherfehler: {}",
@@ -983,8 +983,8 @@
     "no_data": "Keine Einträge für diesen Monat.",
     "default_user": "Benutzer",
     "cjk_font_fallback": "CJK-Schriftart konnte nicht geladen werden; Standardschrift verwendet.",
-    "generated_by": "Erstellt mit FunBrush AI",
-    "footer_title": "FunBrush AI • Monatlicher Putzbericht",
+    "generated_by": "Erstellt mit BrushAI",
+    "footer_title": "BrushAI • Monatlicher Putzbericht",
     "page_of": "Seite {} / {}",
     "banner_subtitle": "Täglicher Verfolgungsbericht mit Morgen- und Abendzeiten",
     "created_at": "Erstellt: {}",
@@ -1007,7 +1007,7 @@
     "status_single": "Einmal",
     "status_none": "Keine",
     "day_rule_note": "Hinweis: Ein Putztag umfasst den Zeitraum 04:00 - 03:59; Einträge zwischen 00:00 und 03:59 zählen zur Abendsitzung des Vortags. Zwei Putzvorgänge im Abstand von mindestens 3 Stunden am selben Tag gelten als Morgen und Abend.",
-    "achievement_subtitle": "FunBrush AI • Wöchentliche Sterne",
+    "achievement_subtitle": "BrushAI • Wöchentliche Sterne",
     "star_legend_title": "Sterne-Legende",
     "star_legend_full": "Voller gelber Stern: Morgens und abends geputzt.",
     "star_legend_morning": "Linker halber gelber Stern: Nur morgens geputzt.",
@@ -1016,7 +1016,7 @@
     "stat_full_value": "Voll: {}",
     "stat_morning_only_value": "Nur morgens: {}",
     "stat_evening_only_value": "Nur abends: {}",
-    "text_summary_header": "🦷 FunBrush AI - Monatlicher Putzbericht ({})",
+    "text_summary_header": "🦷 BrushAI - Monatlicher Putzbericht ({})",
     "text_summary_user": "👤 Person: {}",
     "text_summary_brush_id": "🪥 Bürsten-ID: {}",
     "text_summary_line": "📊 Übersicht: {}/{} volle Tage | Morgen: {} | Abend: {}",
@@ -1051,7 +1051,7 @@
     "decline": "Ablehnen",
     "consent_given": "Einwilligung gespeichert. Vielen Dank.",
     "consent_required": "Cloud-Speicherung ist ohne Einwilligung gesperrt. Sie können sie in den Einstellungen erteilen.",
-    "full_text": "DATENSCHUTZ- UND KINDERDATENSCHUTZHINWEIS & EINWILLIGUNG\n\n1. VERANTWORTLICHER\nDie FunBrush AI App verarbeitet Ihre personenbezogenen Daten transparent und sicher gemäß geltenden Datenschutzgesetzen.\n\n2. VERARBEITETE DATEN\n- Identitäts- und Kontaktdaten (Name, E-Mail)\n- Profildaten und Zahnputzgewohnheiten Ihres Kindes\n- Gerätedaten und Nutzungsdaten\n\n3. ZWECK\nBereitstellung der App, Auswertung der Zahnpflege, Sicherheit und gesetzliche Pflichten.\n\n4. KINDERDATENSCHUTZ\nDaten von Kindern unter 15 Jahren werden nur mit ausdrücklicher elterlicher Einwilligung und ausschließlich zur Zahnpflege verarbeitet.\n\n5. WEITERGABE\nKeine Weitergabe an Dritte außer bei gesetzlicher Pflicht. Dienstleister (Supabase, Firebase) handeln nur in unserem Auftrag.\n\n6. SPEICHERDAUER\nSpeicherung bis zum Zweckwegfall oder Kontolöschung.\n\n7. IHRE RECHTE\nAuskunft, Berichtigung, Löschung, Widerspruch und Datenübertragbarkeit.\n\n8. KONTAKT & DATENSCHUTZERKLÄRUNG\nKontakt: byyasar80@gmail.com\nDatenschutzerklärung: https://byyasar.github.io/funbrushai_mobile_app/privacy.html\n\n---\nMit „Ich akzeptiere“ bestätigen Sie Ihre Kenntnisnahme und Ihre ausdrückliche Einwilligung als Elternteil."
+    "full_text": "DATENSCHUTZ- UND KINDERDATENSCHUTZHINWEIS & EINWILLIGUNG\n\n1. VERANTWORTLICHER\nDie BrushAI App verarbeitet Ihre personenbezogenen Daten transparent und sicher gemäß geltenden Datenschutzgesetzen.\n\n2. VERARBEITETE DATEN\n- Identitäts- und Kontaktdaten (Name, E-Mail)\n- Profildaten und Zahnputzgewohnheiten Ihres Kindes\n- Gerätedaten und Nutzungsdaten\n\n3. ZWECK\nBereitstellung der App, Auswertung der Zahnpflege, Sicherheit und gesetzliche Pflichten.\n\n4. KINDERDATENSCHUTZ\nDaten von Kindern unter 15 Jahren werden nur mit ausdrücklicher elterlicher Einwilligung und ausschließlich zur Zahnpflege verarbeitet.\n\n5. WEITERGABE\nKeine Weitergabe an Dritte außer bei gesetzlicher Pflicht. Dienstleister (Supabase, Firebase) handeln nur in unserem Auftrag.\n\n6. SPEICHERDAUER\nSpeicherung bis zum Zweckwegfall oder Kontolöschung.\n\n7. IHRE RECHTE\nAuskunft, Berichtigung, Löschung, Widerspruch und Datenübertragbarkeit.\n\n8. KONTAKT & DATENSCHUTZERKLÄRUNG\nKontakt: byyasar80@gmail.com\nDatenschutzerklärung: https://byyasar.github.io/funbrushai_mobile_app/privacy.html\n\n---\nMit „Ich akzeptiere“ bestätigen Sie Ihre Kenntnisnahme und Ihre ausdrückliche Einwilligung als Elternteil."
   },
   "errors": {
     "unexpected": "Ein unerwarteter Fehler ist aufgetreten.",
@@ -1160,7 +1160,9 @@
     "badge_multi_device": "Mehrere Geräte",
     "local_card_title": "Offline (Auf diesem Gerät)",
     "local_card_desc": "Alle Profile, Putzprotokolle, Avatare und Termine bleiben nur auf diesem Gerät. Kein Internet oder Konto nötig.",
-    "cloud_card_desc": "Daten werden mit Supabase in der Cloud gesichert und synchronisiert. Läuft offline weiter, falls getrennt."
+    "cloud_card_desc": "Daten werden mit Supabase in der Cloud gesichert und synchronisiert. Läuft offline weiter, falls getrennt.",
+    "device_owners_badge": "SMART-GERÄT",
+    "device_owners_note": "Für Nutzer mit eigenem Gerät"
   },
   "day_detail": {
     "day_title": "Tag {}",
@@ -1196,7 +1198,7 @@
     "note_notes": "Notizen: {}",
     "event_updated": "Termin im Gerätekalender aktualisiert!",
     "event_added": "Termin zum Gerätekalender hinzugefügt!",
-    "permission_denied": "Kalenderzugriff verweigert. Sie können unter Einstellungen > FunBrush AI > Kalender Vollzugriff erteilen.",
+    "permission_denied": "Kalenderzugriff verweigert. Sie können unter Einstellungen > BrushAI > Kalender Vollzugriff erteilen.",
     "update_failed": "Kalender konnte nicht aktualisiert werden: {}",
     "no_response": "Keine Antwort vom Gerätekalender.",
     "not_supported": "Die Gerätekalender-Integration wird auf dieser Plattform nicht unterstützt.",

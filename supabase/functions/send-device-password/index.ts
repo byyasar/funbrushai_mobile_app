@@ -3,7 +3,7 @@
 //   supabase functions deploy send-device-password
 // Secrets:
 //   supabase secrets set RESEND_API_KEY=re_xxxxxxxxx
-//   supabase secrets set RESEND_FROM_EMAIL="FunBrush AI <noreply@yourdomain.com>"
+//   supabase secrets set RESEND_FROM_EMAIL="BrushAI <noreply@yourdomain.com>"
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
@@ -37,7 +37,7 @@ Deno.serve(async (req: Request) => {
     const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
     const resendApiKey = Deno.env.get("RESEND_API_KEY") ?? "";
     const fromEmail =
-      Deno.env.get("RESEND_FROM_EMAIL") ?? "FunBrush AI <onboarding@resend.dev>";
+      Deno.env.get("RESEND_FROM_EMAIL") ?? "BrushAI <onboarding@resend.dev>";
 
     if (!supabaseUrl || !serviceRoleKey) {
       return new Response(
@@ -146,10 +146,10 @@ Deno.serve(async (req: Request) => {
       body: JSON.stringify({
         from: fromEmail,
         to: [savedEmail],
-        subject: `FunBrush AI - ${deviceId} Cihaz Parolanız`,
+        subject: `BrushAI - ${deviceId} Cihaz Parolanız`,
         html: `
           <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 480px; margin: 0 auto; padding: 24px; border: 1px solid #e5e7eb; border-radius: 16px;">
-            <h2 style="color: #2563EB; margin-top: 0;">FunBrush AI Cihaz Parolası</h2>
+            <h2 style="color: #2563EB; margin-top: 0;">BrushAI Cihaz Parolası</h2>
             <p style="color: #374151; font-size: 14px; line-height: 1.6;">
               <strong>${deviceId}</strong> cihazı için parola hatırlatma talebinde bulundunuz.
             </p>

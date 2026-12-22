@@ -1,5 +1,5 @@
 {
-  "app_name": "FunBrush AI",
+  "app_name": "BrushAI",
   "common": {
     "ok": "确定",
     "cancel": "取消",
@@ -97,7 +97,7 @@
   },
   "onboarding": {
     "welcome_badge": "家庭口腔健康助手",
-    "welcome_title": "欢迎使用\nFunBrush AI",
+    "welcome_title": "欢迎使用\nBrushAI",
     "welcome_subtitle": "通过2分钟引导刷牙、音乐、星星奖励和更换提醒，养成健康习惯。",
     "permissions_title": "权限",
     "permissions_subtitle": "请授予所需权限以获得最佳体验，您可随时在设置中更改。",
@@ -114,7 +114,7 @@
     "denied": "待授权",
     "open_settings": "打开设置",
     "hero_badge": "全家智能刷牙助手",
-    "welcome_heading": "欢迎使用 FunBrush AI",
+    "welcome_heading": "欢迎使用 BrushAI",
     "welcome_desc": "让孩子觉得有趣、让家长轻松追踪的健康刷牙习惯。",
     "feature_timer_title": "2分钟智能计时与牙齿地图",
     "feature_timer_desc": "4区域解剖牙齿图、语音引导、音乐和2-LED沙漏。",
@@ -293,7 +293,7 @@
     "file_path_label": "位置：{}",
     "mp3_save_error": "保存 MP3 失败",
     "welcome_audio_subject": "欢迎语音文件",
-    "welcome_share_text": "欢迎 {}！🪥\n\nFunBrush AI - 刷牙记录助手",
+    "welcome_share_text": "欢迎 {}！🪥\n\nBrushAI - 刷牙记录助手",
     "welcome_share_subject": "欢迎消息",
     "edit_user_title": "编辑用户",
     "username_label": "用户名",
@@ -628,7 +628,7 @@
     "preparing_audio": "正在准备音频...",
     "saved_fallback_dir": "音频已合并并保存至应用文件夹“{}”（可通过分享导出）。",
     "saved_success": "音频已合并！“{}”保存成功。",
-    "share_text": "FunBrush 刷牙音乐：{}",
+    "share_text": "BrushAI 刷牙音乐：{}",
     "save_error": "保存时出错：{}",
     "config_saved": "音乐和30秒提醒设置已保存！",
     "config_save_error": "保存错误：{}",
@@ -983,8 +983,8 @@
     "no_data": "本月暂无记录。",
     "default_user": "用户",
     "cjk_font_fallback": "无法下载 CJK 字体，已使用默认字体。",
-    "generated_by": "由 FunBrush AI 生成",
-    "footer_title": "FunBrush AI • 月度刷牙报告",
+    "generated_by": "由 BrushAI 生成",
+    "footer_title": "BrushAI • 月度刷牙报告",
     "page_of": "第 {} / {} 页",
     "banner_subtitle": "含早晚时间的每日追踪报告",
     "created_at": "生成时间：{}",
@@ -1007,7 +1007,7 @@
     "status_single": "仅一次",
     "status_none": "无",
     "day_rule_note": "说明：刷牙日范围为 04:00 - 03:59；00:00 - 03:59 的记录计为前一天晚上。同一天间隔至少 3 小时的两次刷牙分别计为早晨和晚上。",
-    "achievement_subtitle": "FunBrush AI • 每周星星追踪",
+    "achievement_subtitle": "BrushAI • 每周星星追踪",
     "star_legend_title": "星星说明",
     "star_legend_full": "满黄星：早晚均已完成刷牙。",
     "star_legend_morning": "左半黄星：仅完成早晨刷牙。",
@@ -1016,7 +1016,7 @@
     "stat_full_value": "完整：{}",
     "stat_morning_only_value": "仅早晨：{}",
     "stat_evening_only_value": "仅晚上：{}",
-    "text_summary_header": "🦷 FunBrush AI - 月度刷牙报告 ({})",
+    "text_summary_header": "🦷 BrushAI - 月度刷牙报告 ({})",
     "text_summary_user": "👤 用户：{}",
     "text_summary_brush_id": "🪥 牙刷 ID：{}",
     "text_summary_line": "📊 汇总：{}/{} 完整天数 | 早晨：{} | 晚上：{}",
@@ -1051,7 +1051,7 @@
     "decline": "拒绝",
     "consent_given": "已保存同意，谢谢。",
     "consent_required": "未同意隐私政策前无法保存到云端，您可在设置中同意。",
-    "full_text": "隐私与儿童数据保护告知及同意书\n\n1. 数据控制者\nFunBrush AI 应用安全透明地处理您的个人数据。\n\n2. 处理的数据\n- 姓名、邮箱\n- 儿童档案与刷牙习惯数据\n- 设备信息与使用数据\n\n3. 用途\n提供服务、口腔健康记录、安全保障及履行法定义务。\n\n4. 儿童数据保护\n15 岁以下儿童数据仅在监护人明确同意后安全处理。\n\n5. 数据共享\n除法律要求外不会在未经同意的情况下共享。服务商（Supabase、Firebase）仅按我们指示处理。\n\n6. 保存期限\n保留至处理目的结束或账户删除。\n\n7. 您的权利\n访问、更正、删除、反对及可携带权。\n\n8. 联系方式与政策\n联系：byyasar80@gmail.com\n政策：https://byyasar.github.io/funbrushai_mobile_app/privacy.html\n\n---\n点击“同意”即表示您作为监护人明确同意上述内容。"
+    "full_text": "隐私与儿童数据保护告知及同意书\n\n1. 数据控制者\nBrushAI 应用安全透明地处理您的个人数据。\n\n2. 处理的数据\n- 姓名、邮箱\n- 儿童档案与刷牙习惯数据\n- 设备信息与使用数据\n\n3. 用途\n提供服务、口腔健康记录、安全保障及履行法定义务。\n\n4. 儿童数据保护\n15 岁以下儿童数据仅在监护人明确同意后安全处理。\n\n5. 数据共享\n除法律要求外不会在未经同意的情况下共享。服务商（Supabase、Firebase）仅按我们指示处理。\n\n6. 保存期限\n保留至处理目的结束或账户删除。\n\n7. 您的权利\n访问、更正、删除、反对及可携带权。\n\n8. 联系方式与政策\n联系：byyasar80@gmail.com\n政策：https://byyasar.github.io/funbrushai_mobile_app/privacy.html\n\n---\n点击“同意”即表示您作为监护人明确同意上述内容。"
   },
   "errors": {
     "unexpected": "发生未知错误。",
@@ -1160,7 +1160,9 @@
     "badge_multi_device": "多设备",
     "local_card_title": "离线（仅此设备）",
     "local_card_desc": "所有档案、刷牙记录、头像和预约仅保存在此设备。无需网络和账号。",
-    "cloud_card_desc": "通过 Supabase 备份到云端并跨设备同步。断网时自动离线继续。"
+    "cloud_card_desc": "通过 Supabase 备份到云端并跨设备同步。断网时自动离线继续。",
+    "device_owners_badge": "智能设备",
+    "device_owners_note": "适用于拥有设备的用户"
   },
   "day_detail": {
     "day_title": "第 {} 天",
@@ -1196,7 +1198,7 @@
     "note_notes": "备注：{}",
     "event_updated": "已更新设备日历中的预约！",
     "event_added": "预约已添加到设备日历！",
-    "permission_denied": "日历权限被拒绝。您可以在 设置 > FunBrush AI > 日历 中授予完全访问权限。",
+    "permission_denied": "日历权限被拒绝。您可以在 设置 > BrushAI > 日历 中授予完全访问权限。",
     "update_failed": "无法更新日历：{}",
     "no_response": "设备日历未响应。",
     "not_supported": "此平台不支持设备日历集成。",

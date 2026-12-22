@@ -217,7 +217,7 @@ class _DentalAppointmentDetailScreenState
                           crossAxisAlignment: pw.CrossAxisAlignment.start,
                           children: [
                             pw.Text(
-                              'FunBrush AI - ${_asciiSafe('appointments.pdf_header_subtitle'.tr())}',
+                              'BrushAI - ${_asciiSafe('appointments.pdf_header_subtitle'.tr())}',
                               style: pw.TextStyle(
                                 color: PdfColors.white,
                                 fontSize: 18,

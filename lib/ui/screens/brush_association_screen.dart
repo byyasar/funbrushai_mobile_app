@@ -38,7 +38,7 @@ class _BrushAssociationScreenState extends State<BrushAssociationScreen> {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Text(
-                'Welcome to FunBrushAI',
+                'Welcome to BrushAI',
                 style: Theme.of(context).textTheme.displayLarge,
                 textAlign: TextAlign.center,
               ),
