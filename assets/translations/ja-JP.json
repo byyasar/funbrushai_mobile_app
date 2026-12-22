@@ -1215,5 +1215,9 @@
     "synced_summary": "{} を同期しました。",
     "kvkk_required": "プライバシー同意がありません。Supabase同期の前に同意してください。",
     "avatar_session_required": "アバターの同期には有効なセッションが必要です。"
+  },
+  "splash": {
+    "tagline": "キラキラの笑顔へ！",
+    "tap_to_skip": "タップしてスキップ"
   }
 }

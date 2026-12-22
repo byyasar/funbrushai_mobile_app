@@ -1215,5 +1215,9 @@
     "synced_summary": "{} senkronize edildi.",
     "kvkk_required": "KVKK onayı verilmedi. Supabase senkronizasyonu için önce KVKK onayı verin.",
     "avatar_session_required": "Avatar senkronizasyonu için aktif oturum gereklidir."
+  },
+  "splash": {
+    "tagline": "Pırıl Pırıl Gülüşler!",
+    "tap_to_skip": "Geçmek için dokun"
   }
 }

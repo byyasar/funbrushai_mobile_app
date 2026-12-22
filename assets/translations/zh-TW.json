@@ -1215,5 +1215,9 @@
     "synced_summary": "已同步 {}。",
     "kvkk_required": "未授予隱私同意，請先同意後再與 Supabase 同步。",
     "avatar_session_required": "同步頭像需要活躍的工作階段。"
+  },
+  "splash": {
+    "tagline": "閃亮微笑每一天！",
+    "tap_to_skip": "點擊跳過"
   }
 }

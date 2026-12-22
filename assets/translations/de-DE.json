@@ -1215,5 +1215,9 @@
     "synced_summary": "{} synchronisiert.",
     "kvkk_required": "Keine Datenschutzeinwilligung erteilt. Bitte zuerst für die Supabase-Synchronisierung zustimmen.",
     "avatar_session_required": "Für die Avatar-Synchronisierung ist eine aktive Sitzung erforderlich."
+  },
+  "splash": {
+    "tagline": "Strahlendes Lächeln!",
+    "tap_to_skip": "Zum Überspringen tippen"
   }
 }

@@ -1215,5 +1215,9 @@
     "synced_summary": "{} sincronizado(s).",
     "kvkk_required": "No se otorgó el consentimiento. Acéptalo antes de sincronizar con Supabase.",
     "avatar_session_required": "Se requiere una sesión activa para sincronizar avatares."
+  },
+  "splash": {
+    "tagline": "¡Sonrisas Radiantes!",
+    "tap_to_skip": "Toca para omitir"
   }
 }

@@ -1215,5 +1215,9 @@
     "synced_summary": "{} synced.",
     "kvkk_required": "Privacy consent was not given. Please accept privacy consent before syncing with Supabase.",
     "avatar_session_required": "An active session is required for avatar synchronization."
+  },
+  "splash": {
+    "tagline": "Sparkling Smiles!",
+    "tap_to_skip": "Tap to skip"
   }
 }
