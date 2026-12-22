@@ -1,8 +1,10 @@
 import 'dart:io';
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../../core/constants/app_colors.dart';
+import '../../core/constants/app_locales.dart';
 import '../../core/theme/app_button_styles.dart';
 import '../../core/providers/theme_provider.dart';
 import '../../core/services/device_config_service.dart';
@@ -12,6 +14,7 @@ import '../screens/device_settings_screen.dart';
 import '../screens/music_editor_screen.dart';
 import '../screens/settings_screen.dart';
 import '../screens/toothbrush_card_screen.dart';
+import 'language_picker_dialog.dart';
 import 'parent_gate_dialog.dart';
 
 class AppDrawer extends StatelessWidget {
@@ -122,8 +125,8 @@ class AppDrawer extends StatelessWidget {
                                     children: [
                                       Text(
                                         isLocal
-                                            ? 'Çevrimdışı Mod (Yerel)'
-                                            : 'Supabase (Bulut)',
+                                            ? 'drawer.offline_mode'.tr()
+                                            : 'drawer.cloud_mode'.tr(),
                                         style: TextStyle(
                                           fontSize: 12.5,
                                           fontWeight: FontWeight.bold,
@@ -132,10 +135,14 @@ class AppDrawer extends StatelessWidget {
                                       ),
                                       Text(
                                         isLocal
-                                            ? 'Veriler bu cihazda saklanıyor'
+                                            ? 'drawer.offline_subtitle'.tr()
                                             : (syncService.pendingCount > 0
-                                                ? '${syncService.pendingCount} kayıt senkronizasyon bekliyor'
-                                                : 'Bulut senkronizasyonu aktif'),
+                                                ? 'drawer.cloud_pending'.tr(
+                                                    args: [
+                                                      '${syncService.pendingCount}'
+                                                    ],
+                                                  )
+                                                : 'drawer.cloud_synced'.tr()),
                                         style: TextStyle(
                                           fontSize: 10.5,
                                           color: isDark
@@ -161,15 +168,15 @@ class AppDrawer extends StatelessWidget {
                 ),
                 ListTile(
                   leading: const Icon(Icons.home_rounded, color: AppColors.primary),
-                  title: const Text('Ana Sayfa'),
+                  title: Text('drawer.home'.tr()),
                   onTap: () {
                     Navigator.pop(context); // Close drawer
                   },
                 ),
                 ListTile(
                   leading: const Icon(Icons.cleaning_services_rounded, color: Color(0xFF2563EB)),
-                  title: const Text('Diş Fırçalarım'),
-                  subtitle: const Text('Fırça durumları ve kullanım ömürleri', style: TextStyle(fontSize: 11)),
+                  title: Text('drawer.toothbrushes'.tr()),
+                  subtitle: Text('drawer.toothbrushes_subtitle'.tr(), style: const TextStyle(fontSize: 11)),
                   trailing: const Icon(Icons.chevron_right_rounded, size: 20),
                   onTap: () async {
                     Navigator.pop(context); // Close drawer
@@ -183,8 +190,8 @@ class AppDrawer extends StatelessWidget {
                 ),
                 ListTile(
                   leading: const Icon(Icons.settings_input_composite_rounded, color: AppColors.primary),
-                  title: const Text('Cihaz Ayarları'),
-                  subtitle: const Text('Cihaz ID & Veritabanı', style: TextStyle(fontSize: 11)),
+                  title: Text('drawer.device_settings'.tr()),
+                  subtitle: Text('drawer.device_settings_subtitle'.tr(), style: const TextStyle(fontSize: 11)),
                   trailing: const Icon(Icons.chevron_right_rounded, size: 20),
                   onTap: () async {
                     final navigator = Navigator.of(context);
@@ -203,8 +210,8 @@ class AppDrawer extends StatelessWidget {
                 ),
                 ListTile(
                   leading: const Icon(Icons.account_circle_rounded, color: Color(0xFF059669)),
-                  title: const Text('Kullanıcı Profilini Düzenle'),
-                  subtitle: const Text('Profil fotoğrafı, rol ve maskot ayarları', style: TextStyle(fontSize: 11)),
+                  title: Text('drawer.edit_profile'.tr()),
+                  subtitle: Text('drawer.edit_profile_subtitle'.tr(), style: const TextStyle(fontSize: 11)),
                   trailing: const Icon(Icons.chevron_right_rounded, size: 20),
                   onTap: () async {
                     final navigator = Navigator.of(context);
@@ -223,8 +230,8 @@ class AppDrawer extends StatelessWidget {
                 ),
                 ListTile(
                   leading: const Icon(Icons.face_retouching_natural_rounded, color: Color(0xFFEC4899)),
-                  title: const Text('Avatar Oluşturucu'),
-                  subtitle: const Text('Kendi özel aile avatarını tasarla', style: TextStyle(fontSize: 11)),
+                  title: Text('drawer.avatar_creator'.tr()),
+                  subtitle: Text('drawer.avatar_creator_subtitle'.tr(), style: const TextStyle(fontSize: 11)),
                   trailing: const Icon(Icons.chevron_right_rounded, size: 20),
                   onTap: () async {
                     Navigator.pop(context);
@@ -238,8 +245,8 @@ class AppDrawer extends StatelessWidget {
                 ),
                 ListTile(
                   leading: const Icon(Icons.music_note_rounded, color: Colors.purple),
-                  title: const Text('Müzik Düzenleme'),
-                  subtitle: const Text('30 sn aralıklı fırçalama müziği', style: TextStyle(fontSize: 11)),
+                  title: Text('drawer.music_editor'.tr()),
+                  subtitle: Text('drawer.music_editor_subtitle'.tr(), style: const TextStyle(fontSize: 11)),
                   trailing: const Icon(Icons.chevron_right_rounded, size: 20),
                   onTap: () async {
                     Navigator.pop(context); // Close drawer
@@ -251,11 +258,24 @@ class AppDrawer extends StatelessWidget {
                     onRefreshNeeded?.call();
                   },
                 ),
+                ListTile(
+                  leading: const Icon(Icons.language_rounded, color: Color(0xFF0EA5E9)),
+                  title: Text('language.title'.tr()),
+                  subtitle: Text(
+                    '${AppLocales.flagFor(context.locale)} ${AppLocales.nativeNameFor(context.locale)}',
+                    style: const TextStyle(fontSize: 11),
+                  ),
+                  trailing: const Icon(Icons.chevron_right_rounded, size: 20),
+                  onTap: () async {
+                    await LanguagePickerDialog.show(context);
+                    onRefreshNeeded?.call();
+                  },
+                ),
                 // Theme Toggle
                 Consumer<ThemeProvider>(
                   builder: (context, themeProvider, child) {
                     return SwitchListTile(
-                      title: const Text('Koyu Tema'),
+                      title: Text('drawer.dark_theme'.tr()),
                       secondary: Icon(
                         themeProvider.isDarkMode
                             ? Icons.dark_mode_rounded
@@ -281,9 +301,9 @@ class AppDrawer extends StatelessWidget {
                 Icons.exit_to_app_rounded,
                 color: AppColors.redMissed,
               ),
-              title: const Text(
-                'Uygulamadan Çıkış',
-                style: TextStyle(
+              title: Text(
+                'drawer.exit_app'.tr(),
+                style: const TextStyle(
                   color: AppColors.redMissed,
                   fontWeight: FontWeight.w600,
                 ),
@@ -295,7 +315,7 @@ class AppDrawer extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(bottom: 12.0, top: 4.0),
             child: Text(
-              'Versiyon 1.0.0',
+              'drawer.version'.tr(args: ['1.0.0']),
               style: Theme.of(context).textTheme.labelSmall?.copyWith(
                     color: Colors.grey,
                   ),
@@ -312,17 +332,17 @@ class AppDrawer extends StatelessWidget {
     final shouldExit = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Uygulamadan Çıkış'),
-        content: const Text('Uygulamadan çıkmak istediğinize emin misiniz?'),
+        title: Text('drawer.exit_app'.tr()),
+        content: Text('drawer.exit_confirm'.tr()),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('İptal'),
+            child: Text('common.cancel'.tr()),
           ),
           ElevatedButton(
             onPressed: () => Navigator.of(ctx).pop(true),
             style: AppButtonStyles.destructive(ctx),
-            child: const Text('Çıkış Yap'),
+            child: Text('common.exit'.tr()),
           ),
         ],
       ),

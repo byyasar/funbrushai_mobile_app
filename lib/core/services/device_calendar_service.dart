@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -59,7 +60,7 @@ class DeviceCalendarService {
       final existingEventId = await _getStoredEventId(appointment.id);
 
       final title =
-          '🦷 ${appointment.memberName} - ${appointment.appointmentType}';
+          '🦷 ${appointment.memberName} - ${appointment.localizedType}';
       final locationParts = [
         if (appointment.clinicName.trim().isNotEmpty)
           appointment.clinicName.trim(),
@@ -69,13 +70,19 @@ class DeviceCalendarService {
 
       final notesBuffer = StringBuffer();
       if (appointment.doctorName.trim().isNotEmpty) {
-        notesBuffer.writeln('Diş Hekimi: ${appointment.doctorName.trim()}');
+        notesBuffer.writeln(
+          'calendar.note_doctor'.tr(args: [appointment.doctorName.trim()]),
+        );
       }
       if (appointment.clinicName.trim().isNotEmpty) {
-        notesBuffer.writeln('Klinik: ${appointment.clinicName.trim()}');
+        notesBuffer.writeln(
+          'calendar.note_clinic'.tr(args: [appointment.clinicName.trim()]),
+        );
       }
       if (appointment.notes.trim().isNotEmpty) {
-        notesBuffer.writeln('Notlar: ${appointment.notes.trim()}');
+        notesBuffer.writeln(
+          'calendar.note_notes'.tr(args: [appointment.notes.trim()]),
+        );
       }
 
       final startMillis = appointment.dateTime.millisecondsSinceEpoch;
@@ -106,37 +113,36 @@ class DeviceCalendarService {
           return CalendarSyncResult(
             success: true,
             message: updated
-                ? 'Cihaz takvimindeki randevu güncellendi!'
-                : 'Randevu cihaz takvimine eklendi!',
+                ? 'calendar.event_updated'.tr()
+                : 'calendar.event_added'.tr(),
           );
         }
         if (err == 'permission_denied') {
-          return const CalendarSyncResult(
+          return CalendarSyncResult(
             success: false,
-            message:
-                'Takvim izni reddedildi. Ayarlar > FunBrushBoxApp > Takvimler kısmından Tam Erişim verebilirsiniz.',
+            message: 'calendar.permission_denied'.tr(),
           );
         }
         return CalendarSyncResult(
           success: false,
-          message: 'Takvim güncellenemedi: $err',
+          message: 'calendar.update_failed'.tr(args: [err]),
         );
       }
 
-      return const CalendarSyncResult(
+      return CalendarSyncResult(
         success: false,
-        message: 'Cihaz takviminden yanıt alınamadı.',
+        message: 'calendar.no_response'.tr(),
       );
     } on MissingPluginException {
-      return const CalendarSyncResult(
+      return CalendarSyncResult(
         success: false,
-        message: 'Bu platformda cihaz takvimi entegrasyonu desteklenmiyor.',
+        message: 'calendar.not_supported'.tr(),
       );
     } catch (e) {
       debugPrint('DeviceCalendarService upsert error: $e');
       return CalendarSyncResult(
         success: false,
-        message: 'Takvim güncellenirken hata oluştu: $e',
+        message: 'calendar.update_error'.tr(args: [e.toString()]),
       );
     }
   }
@@ -164,9 +170,9 @@ class DeviceCalendarService {
         final ok = response['success'] == true;
         final deleted = response['deleted'] == true;
         if (ok && deleted) {
-          return const CalendarSyncResult(
+          return CalendarSyncResult(
             success: true,
-            message: 'Randevu cihaz takviminden de silindi.',
+            message: 'calendar.event_deleted'.tr(),
           );
         }
       }
@@ -175,7 +181,7 @@ class DeviceCalendarService {
       debugPrint('DeviceCalendarService delete error: $e');
       return CalendarSyncResult(
         success: false,
-        message: 'Takvimden silinirken hata oluştu: $e',
+        message: 'calendar.delete_error'.tr(args: [e.toString()]),
       );
     }
   }

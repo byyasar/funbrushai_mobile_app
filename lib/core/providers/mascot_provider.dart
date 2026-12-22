@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../data/models/mascot_item.dart';
@@ -114,7 +115,9 @@ class MascotProvider extends ChangeNotifier {
           _mascotsByBrush[key] = MascotModel.fromJson(data);
         } else {
           _mascotsByBrush[key] = MascotModel(
-            customName: (initialName != null && initialName.trim().isNotEmpty) ? initialName.trim() : 'Pırıl Diş',
+            customName: (initialName != null && initialName.trim().isNotEmpty)
+                ? initialName.trim()
+                : 'mascot.default_name'.tr(),
             lastBrushedAt: DateTime.now().subtract(const Duration(hours: 4)),
           );
         }

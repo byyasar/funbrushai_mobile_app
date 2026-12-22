@@ -1,9 +1,10 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_tts/flutter_tts.dart';
-import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:cross_file/cross_file.dart';
 import '../../core/constants/app_colors.dart';
+import '../../core/constants/app_locales.dart';
 import '../../core/theme/app_button_styles.dart';
 import '../../core/services/device_config_service.dart';
 import '../../core/services/tts_save_service.dart';
@@ -39,7 +40,7 @@ class _ToothbrushCardScreenState extends State<ToothbrushCardScreen> {
   }
 
   Future<void> _initTts() async {
-    await _flutterTts.setLanguage('tr-TR');
+    await _flutterTts.setLanguage(AppLocales.activeTtsCode);
     await _flutterTts.setSpeechRate(0.5);
     await _flutterTts.setVolume(1.0);
     await _flutterTts.setPitch(1.0);
@@ -93,7 +94,7 @@ class _ToothbrushCardScreenState extends State<ToothbrushCardScreen> {
       if (mounted) {
         setState(() {
           _isLoading = false;
-          _errorMessage = 'Diş fırçaları yüklenemedi.';
+          _errorMessage = 'toothbrush.load_error'.tr();
         });
       }
     }
@@ -124,11 +125,11 @@ class _ToothbrushCardScreenState extends State<ToothbrushCardScreen> {
         context: context,
         builder: (ctx) => AlertDialog(
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-          title: const Row(
+          title: Row(
             children: [
-              Icon(Icons.warning_amber_rounded, color: AppColors.redMissed),
-              SizedBox(width: 8),
-              Expanded(child: Text('Fırça Sayısını Azalt')),
+              const Icon(Icons.warning_amber_rounded, color: AppColors.redMissed),
+              const SizedBox(width: 8),
+              Expanded(child: Text('toothbrush.decrease_count_title'.tr())),
             ],
           ),
           content: SingleChildScrollView(
@@ -137,7 +138,7 @@ class _ToothbrushCardScreenState extends State<ToothbrushCardScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Fırça sayısını $_brushCount → $clamped olarak azaltmak üzeresiniz. Aşağıdaki fırçalar, profilleri, avatarları ve tüm fırçalama geçmişleri kalıcı olarak silinecektir:',
+                  'toothbrush.decrease_count_message'.tr(args: ['$_brushCount', '$clamped']),
                   style: const TextStyle(fontSize: 13, height: 1.4),
                 ),
                 const SizedBox(height: 10),
@@ -162,9 +163,9 @@ class _ToothbrushCardScreenState extends State<ToothbrushCardScreen> {
                   ),
                 ),
                 const SizedBox(height: 10),
-                const Text(
-                  'Bu işlem geri alınamaz. Devam etmek istiyor musunuz?',
-                  style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+                Text(
+                  'toothbrush.irreversible_warning'.tr(),
+                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
                 ),
               ],
             ),
@@ -172,12 +173,12 @@ class _ToothbrushCardScreenState extends State<ToothbrushCardScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.of(ctx).pop(false),
-              child: const Text('Vazgeç'),
+              child: Text('toothbrush.give_up'.tr()),
             ),
             ElevatedButton(
               onPressed: () => Navigator.of(ctx).pop(true),
               style: AppButtonStyles.destructive(ctx),
-              child: const Text('Kalıcı Olarak Sil'),
+              child: Text('toothbrush.delete_permanently'.tr()),
             ),
           ],
         ),
@@ -196,7 +197,7 @@ class _ToothbrushCardScreenState extends State<ToothbrushCardScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Fırça sayısı $clamped olarak güncellendi.'),
+            content: Text('toothbrush.count_updated'.tr(args: ['$clamped'])),
             backgroundColor: AppColors.greenSuccess,
           ),
         );
@@ -206,7 +207,7 @@ class _ToothbrushCardScreenState extends State<ToothbrushCardScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              'Fırça sayısı güncellenemedi: ${e.toString().replaceFirst('Exception: ', '')}',
+              'toothbrush.count_update_error'.tr(args: [e.toString().replaceFirst('Exception: ', '')]),
             ),
             backgroundColor: AppColors.redMissed,
           ),
@@ -250,12 +251,12 @@ class _ToothbrushCardScreenState extends State<ToothbrushCardScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Fırça Sayısı',
-                  style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold),
+                Text(
+                  'device.brush_count'.tr(),
+                  style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold),
                 ),
                 Text(
-                  '1 – 12 arası fırça tanımlayabilirsiniz',
+                  'toothbrush.count_range_hint'.tr(),
                   style: TextStyle(
                     fontSize: 11,
                     color: isDark
@@ -282,7 +283,7 @@ class _ToothbrushCardScreenState extends State<ToothbrushCardScreen> {
                       : null,
                   icon: const Icon(Icons.remove_circle_outline_rounded),
                   color: AppColors.redMissed,
-                  tooltip: 'Fırça azalt',
+                  tooltip: 'toothbrush.decrease_tooltip'.tr(),
                   constraints:
                       const BoxConstraints(minWidth: 34, minHeight: 34),
                   padding: EdgeInsets.zero,
@@ -305,7 +306,7 @@ class _ToothbrushCardScreenState extends State<ToothbrushCardScreen> {
                       : null,
                   icon: const Icon(Icons.add_circle_outline_rounded),
                   color: AppColors.primary,
-                  tooltip: 'Fırça artır',
+                  tooltip: 'toothbrush.increase_tooltip'.tr(),
                   constraints:
                       const BoxConstraints(minWidth: 34, minHeight: 34),
                   padding: EdgeInsets.zero,
@@ -324,7 +325,7 @@ class _ToothbrushCardScreenState extends State<ToothbrushCardScreen> {
         top: false,
         child: Column(
           children: [
-            const AppBanner(title: 'Diş Fırçalarım', showBackButton: true),
+            AppBanner(title: 'toothbrush.title'.tr(), showBackButton: true),
             if (!_isLoading) _buildBrushCountBar(context),
             Expanded(
               child: _isLoading
@@ -337,10 +338,9 @@ class _ToothbrushCardScreenState extends State<ToothbrushCardScreen> {
                       : _toothbrushes.isEmpty
                           ? AppStateView.empty(
                               icon: Icons.cleaning_services_outlined,
-                              title: 'Aktif diş fırçası bulunamadı',
-                              message:
-                                  'Cihaz ayarlarından kullanıcı ve fırça ekleyebilirsiniz.',
-                              actionLabel: 'Yenile',
+                              title: 'toothbrush.empty_title'.tr(),
+                              message: 'toothbrush.empty_message'.tr(),
+                              actionLabel: 'home.refresh'.tr(),
                               onAction: _loadData,
                             )
                           : RefreshIndicator(
@@ -419,7 +419,7 @@ class _ToothbrushCardScreenState extends State<ToothbrushCardScreen> {
                     ],
                     const SizedBox(height: 6),
                     Text(
-                      'Başlangıç: ${DateFormat('dd.MM.yyyy').format(effectiveStartDate)}',
+                      'toothbrush.start_date_label'.tr(args: [DateFormat('dd.MM.yyyy').format(effectiveStartDate)]),
                       style: TextStyle(
                         fontSize: 14,
                         color: mutedTextColor,
@@ -440,7 +440,7 @@ class _ToothbrushCardScreenState extends State<ToothbrushCardScreen> {
                         size: AppButtonSize.compact,
                       ),
                       icon: const Icon(Icons.edit_rounded, size: 17),
-                      label: const Text('Düzenle'),
+                      label: Text('common.edit'.tr()),
                     ),
                     const SizedBox(height: 8),
                     ElevatedButton.icon(
@@ -450,7 +450,7 @@ class _ToothbrushCardScreenState extends State<ToothbrushCardScreen> {
                           initialDate: DateTime.now(),
                           firstDate: DateTime(2020),
                           lastDate: DateTime(2030),
-                          locale: const Locale('tr', 'TR'),
+                          locale: context.locale,
                           builder: (context, child) {
                             final isDark =
                                 Theme.of(context).brightness == Brightness.dark;
@@ -486,8 +486,8 @@ class _ToothbrushCardScreenState extends State<ToothbrushCardScreen> {
                             );
                             if (context.mounted) {
                               ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text('Yenilenme tarihi güncellendi'),
+                                SnackBar(
+                                  content: Text('toothbrush.renewal_updated'.tr()),
                                 ),
                               );
                               _loadData(); // Refresh list
@@ -495,7 +495,7 @@ class _ToothbrushCardScreenState extends State<ToothbrushCardScreen> {
                           } catch (e) {
                             if (context.mounted) {
                               ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(content: Text('Hata: $e')),
+                                SnackBar(content: Text('toothbrush.error_with_detail'.tr(args: ['$e']))),
                               );
                             }
                           }
@@ -506,7 +506,7 @@ class _ToothbrushCardScreenState extends State<ToothbrushCardScreen> {
                         size: AppButtonSize.compact,
                       ),
                       icon: const Icon(Icons.restart_alt_rounded, size: 17),
-                      label: const Text('Sıfırla'),
+                      label: Text('brushing.reset'.tr()),
                     ),
                   ],
                 ),
@@ -531,7 +531,7 @@ class _ToothbrushCardScreenState extends State<ToothbrushCardScreen> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                '%${(progress * 100).toInt()} Kullanıldı',
+                'toothbrush.percent_used'.tr(args: ['${(progress * 100).toInt()}']),
                 style: TextStyle(
                   fontSize: 12,
                   color: mutedTextColor,
@@ -539,7 +539,7 @@ class _ToothbrushCardScreenState extends State<ToothbrushCardScreen> {
                 ),
               ),
               Text(
-                '${totalDays - usageDays} gün kaldı',
+                'toothbrush.remaining_days'.tr(args: ['${totalDays - usageDays}']),
                 style: TextStyle(
                   fontSize: 12,
                   color: mutedTextColor,
@@ -571,7 +571,9 @@ class _ToothbrushCardScreenState extends State<ToothbrushCardScreen> {
                         )
                       : const Icon(Icons.volume_up, size: 18),
                   label: Text(
-                    isSpeakingThis ? 'Söyleniyor...' : 'Hoşgeldin Söyle',
+                    isSpeakingThis
+                        ? 'toothbrush.speaking'.tr()
+                        : 'toothbrush.speak_welcome'.tr(),
                     textAlign: TextAlign.center,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -591,8 +593,8 @@ class _ToothbrushCardScreenState extends State<ToothbrushCardScreen> {
                           color: AppColors.tealAccent,
                         ),
                         icon: const Icon(Icons.download_rounded, size: 18),
-                        label: const Text(
-                          'MP3 Kaydet',
+                        label: Text(
+                          'toothbrush.save_mp3'.tr(),
                           textAlign: TextAlign.center,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -605,8 +607,8 @@ class _ToothbrushCardScreenState extends State<ToothbrushCardScreen> {
                         onPressed: () => _shareWelcomeText(toothbrush.userName),
                         style: AppButtonStyles.outlined(context),
                         icon: const Icon(Icons.share_rounded, size: 18),
-                        label: const Text(
-                          'Paylaş',
+                        label: Text(
+                          'common.share'.tr(),
                           textAlign: TextAlign.center,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -628,12 +630,12 @@ class _ToothbrushCardScreenState extends State<ToothbrushCardScreen> {
     if (mounted) {
       setState(() => _speakingBrushId = toothbrush.id);
     }
-    final text = 'Hoşgeldin ${toothbrush.userName}';
+    final text = 'toothbrush.welcome_phrase'.tr(args: [toothbrush.userName]);
     await _flutterTts.speak(text);
   }
 
   Future<void> _saveWelcomeAsMp3(Toothbrush toothbrush) async {
-    final text = 'Hoşgeldin ${toothbrush.userName}';
+    final text = 'toothbrush.welcome_phrase'.tr(args: [toothbrush.userName]);
     final rawBrushName = toothbrush.fircaId.trim().isNotEmpty
         ? toothbrush.fircaId.trim()
         : toothbrush.userName.trim();
@@ -642,7 +644,7 @@ class _ToothbrushCardScreenState extends State<ToothbrushCardScreen> {
       final filePath = await TtsSaveService.saveTtsToMp3(
         text: text,
         fileName: '$safeBrushName.mp3',
-        language: 'tr-TR',
+        language: AppLocales.activeTtsCode,
         pitch: 1.0,
         speechRate: 0.5,
       );
@@ -654,10 +656,10 @@ class _ToothbrushCardScreenState extends State<ToothbrushCardScreen> {
             context: context,
             builder: (dialogContext) => AlertDialog(
               title: Row(
-                children: const [
-                  Icon(Icons.check_circle, color: AppColors.greenSuccess),
-                  SizedBox(width: 8),
-                  Expanded(child: Text('MP3 Kaydedildi')),
+                children: [
+                  const Icon(Icons.check_circle, color: AppColors.greenSuccess),
+                  const SizedBox(width: 8),
+                  Expanded(child: Text('toothbrush.mp3_saved_title'.tr())),
                 ],
               ),
               content: Column(
@@ -665,12 +667,12 @@ class _ToothbrushCardScreenState extends State<ToothbrushCardScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Dosya Adı: $fileName',
+                    'toothbrush.file_name_label'.tr(args: [fileName]),
                     style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'Konum: $filePath',
+                    'toothbrush.file_path_label'.tr(args: [filePath]),
                     style: const TextStyle(fontSize: 12),
                   ),
                 ],
@@ -683,7 +685,7 @@ class _ToothbrushCardScreenState extends State<ToothbrushCardScreen> {
                         onPressed: () => Navigator.of(dialogContext).pop(),
                         style: AppButtonStyles.outlined(dialogContext),
                         icon: const Icon(Icons.close_rounded, size: 18),
-                        label: const Text('Kapat'),
+                        label: Text('common.close'.tr()),
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -695,7 +697,7 @@ class _ToothbrushCardScreenState extends State<ToothbrushCardScreen> {
                         },
                         style: AppButtonStyles.primary(dialogContext),
                         icon: const Icon(Icons.share_rounded, size: 18),
-                        label: const Text('Paylaş'),
+                        label: Text('common.share'.tr()),
                       ),
                     ),
                   ],
@@ -705,8 +707,8 @@ class _ToothbrushCardScreenState extends State<ToothbrushCardScreen> {
           );
         } else {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('MP3 kaydedilemedi'),
+            SnackBar(
+              content: Text('toothbrush.mp3_save_error'.tr()),
               backgroundColor: AppColors.redMissed,
             ),
           );
@@ -716,7 +718,7 @@ class _ToothbrushCardScreenState extends State<ToothbrushCardScreen> {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Hata: $e'),
+            content: Text('toothbrush.error_with_detail'.tr(args: ['$e'])),
             backgroundColor: AppColors.redMissed,
           ),
         );
@@ -727,13 +729,12 @@ class _ToothbrushCardScreenState extends State<ToothbrushCardScreen> {
   Future<void> _shareMp3File(String filePath) async {
     await Share.shareXFiles([
       XFile(filePath),
-    ], subject: 'Hoşgeldin Ses Dosyası');
+    ], subject: 'toothbrush.welcome_audio_subject'.tr());
   }
 
   Future<void> _shareWelcomeText(String userName) async {
-    final text =
-        'Hoşgeldin $userName! 🪥\n\nFunBrush AI - Diş Fırçala Takip Uygulaması';
-    await Share.share(text, subject: 'Hoşgeldin Mesajı');
+    final text = 'toothbrush.welcome_share_text'.tr(args: [userName]);
+    await Share.share(text, subject: 'toothbrush.welcome_share_subject'.tr());
   }
 
   Future<void> _showEditNameDialog(Toothbrush toothbrush) async {
@@ -748,22 +749,22 @@ class _ToothbrushCardScreenState extends State<ToothbrushCardScreen> {
         return StatefulBuilder(
           builder: (context, setDialogState) {
             return AlertDialog(
-              title: const Text('Kullanıcıyı Düzenle'),
+              title: Text('toothbrush.edit_user_title'.tr()),
               content: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   TextField(
                     controller: controller,
-                    decoration: const InputDecoration(
-                      labelText: 'Kullanıcı Adı',
-                      border: OutlineInputBorder(),
+                    decoration: InputDecoration(
+                      labelText: 'toothbrush.username_label'.tr(),
+                      border: const OutlineInputBorder(),
                     ),
                   ),
                   const SizedBox(height: 16),
-                  const Text(
-                    'Profil Rolü',
-                    style: TextStyle(
+                  Text(
+                    'toothbrush.profile_role_label'.tr(),
+                    style: const TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
                     ),
@@ -782,7 +783,7 @@ class _ToothbrushCardScreenState extends State<ToothbrushCardScreen> {
               actions: [
                 TextButton(
                   onPressed: () => Navigator.of(context).pop(),
-                  child: const Text('İptal'),
+                  child: Text('common.cancel'.tr()),
                 ),
                 ElevatedButton(
                   onPressed: () async {
@@ -798,8 +799,8 @@ class _ToothbrushCardScreenState extends State<ToothbrushCardScreen> {
                         if (context.mounted) {
                           Navigator.of(context).pop();
                           ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('Kullanıcı bilgileri güncellendi'),
+                            SnackBar(
+                              content: Text('toothbrush.user_updated'.tr()),
                             ),
                           );
                           _loadData();
@@ -808,12 +809,12 @@ class _ToothbrushCardScreenState extends State<ToothbrushCardScreen> {
                         if (context.mounted) {
                           ScaffoldMessenger.of(
                             context,
-                          ).showSnackBar(SnackBar(content: Text('Hata: $e')));
+                          ).showSnackBar(SnackBar(content: Text('toothbrush.error_with_detail'.tr(args: ['$e']))));
                         }
                       }
                     }
                   },
-                  child: const Text('Kaydet'),
+                  child: Text('common.save'.tr()),
                 ),
               ],
             );

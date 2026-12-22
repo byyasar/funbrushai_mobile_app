@@ -1,8 +1,11 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../core/constants/app_colors.dart';
+import '../../core/constants/app_locales.dart';
 import '../../core/services/app_permission_service.dart';
 import '../../core/services/device_config_service.dart';
+import '../widgets/language_picker_dialog.dart';
 
 /// İlk açılışta gösterilen 3 adımlı karşılama ekranı.
 /// Tamamlandığında seçilen [StorageMode] değerini `Navigator.pop(mode)` ile döndürür.
@@ -183,7 +186,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                             ),
                             const SizedBox(width: 4),
                             Text(
-                              'Geri',
+                              'common.back'.tr(),
                               style: TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w600,
@@ -224,25 +227,62 @@ class _OnboardingScreenState extends State<OnboardingScreen>
             ),
           ),
           SizedBox(
-            width: 78,
+            width: 108,
             child: Align(
               alignment: Alignment.centerRight,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                decoration: BoxDecoration(
-                  color: isDark
-                      ? Colors.white.withValues(alpha: 0.08)
-                      : AppColors.inputFillLight,
-                  borderRadius: BorderRadius.circular(99),
-                ),
-                child: Text(
-                  '${_currentPage + 1} / 3',
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w700,
-                    color: mutedColor,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  InkWell(
+                    onTap: () => LanguagePickerDialog.show(context),
+                    borderRadius: BorderRadius.circular(99),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 7,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: isDark
+                            ? Colors.white.withValues(alpha: 0.08)
+                            : AppColors.inputFillLight,
+                        borderRadius: BorderRadius.circular(99),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            AppLocales.flagFor(context.locale),
+                            style: const TextStyle(fontSize: 12),
+                          ),
+                          const SizedBox(width: 2),
+                          Icon(
+                            Icons.language_rounded,
+                            size: 13,
+                            color: mutedColor,
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
-                ),
+                  const SizedBox(width: 6),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: isDark
+                          ? Colors.white.withValues(alpha: 0.08)
+                          : AppColors.inputFillLight,
+                      borderRadius: BorderRadius.circular(99),
+                    ),
+                    child: Text(
+                      '${_currentPage + 1} / 3',
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
+                        color: mutedColor,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -359,18 +399,18 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                           color: Colors.white.withValues(alpha: 0.32),
                         ),
                       ),
-                      child: const Row(
+                      child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(
+                          const Icon(
                             Icons.auto_awesome_rounded,
                             size: 14,
                             color: Colors.white,
                           ),
-                          SizedBox(width: 6),
+                          const SizedBox(width: 6),
                           Text(
-                            'Aile Boyu Akıllı Diş Fırçalama',
-                            style: TextStyle(
+                            'onboarding.hero_badge'.tr(),
+                            style: const TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
                               color: Colors.white,
@@ -387,7 +427,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
           ),
           const SizedBox(height: 22),
           Text(
-            "FunBrush AI'ye Hoş Geldiniz",
+            'onboarding.welcome_heading'.tr(),
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 24,
@@ -398,7 +438,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
           ),
           const SizedBox(height: 8),
           Text(
-            'Çocuklar için eğlenceli, ebeveynler için zahmetsiz takip sunan sağlıklı diş fırçalama alışkanlığı.',
+            'onboarding.welcome_desc'.tr(),
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 13.5,
@@ -411,27 +451,24 @@ class _OnboardingScreenState extends State<OnboardingScreen>
             isDark: isDark,
             icon: Icons.timer_rounded,
             accentColor: AppColors.primary,
-            title: '2 dk Akıllı Sayaç & Diş Haritası',
-            description:
-                '4 bölgeli anatomik diş haritası, sesli rehber, müzik ve 2 LED kum saati.',
+            title: 'onboarding.feature_timer_title'.tr(),
+            description: 'onboarding.feature_timer_desc'.tr(),
           ),
           const SizedBox(height: 10),
           _buildFeatureCard(
             isDark: isDark,
             icon: Icons.emoji_events_rounded,
             accentColor: AppColors.purpleAccent,
-            title: 'Aile Skor Tablosu & Maskot',
-            description:
-                'Çocuklar için seviyeli diş maskotu, aksesuarlar ve haftalık hijyen lideri.',
+            title: 'onboarding.feature_leaderboard_title'.tr(),
+            description: 'onboarding.feature_leaderboard_desc'.tr(),
           ),
           const SizedBox(height: 10),
           _buildFeatureCard(
             isDark: isDark,
             icon: Icons.cloud_sync_rounded,
             accentColor: AppColors.tealAccent,
-            title: 'Çevrimdışı veya Bulut',
-            description:
-                'İnternetsiz tamamen cihaz içi veya Supabase ile çoklu cihaz senkronizasyonu.',
+            title: 'onboarding.feature_storage_title'.tr(),
+            description: 'onboarding.feature_storage_desc'.tr(),
           ),
         ],
       ),
@@ -540,7 +577,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
           ),
           const SizedBox(height: 14),
           Text(
-            'Uygulama İzinleri',
+            'onboarding.permissions_heading'.tr(),
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 23,
@@ -551,7 +588,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
           ),
           const SizedBox(height: 8),
           Text(
-            'Verileriniz yalnızca aşağıdaki özellikler için kullanılır; dilediğiniz zaman cihaz ayarlarından değiştirebilirsiniz.',
+            'onboarding.permissions_desc'.tr(),
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 13,
@@ -567,9 +604,8 @@ class _OnboardingScreenState extends State<OnboardingScreen>
             kind: AppPermissionKind.camera,
             icon: Icons.camera_alt_rounded,
             accentColor: AppColors.purpleAccent,
-            title: 'Kamera',
-            purpose:
-                'Aile üyeleri için doğrudan fotoğraf çekip profil resmi veya özel avatar oluşturmak amacıyla kullanılır.',
+            title: 'settings.camera'.tr(),
+            purpose: 'onboarding.perm_camera_desc'.tr(),
           ),
           const SizedBox(height: 10),
           _buildRuntimePermissionCard(
@@ -577,9 +613,8 @@ class _OnboardingScreenState extends State<OnboardingScreen>
             kind: AppPermissionKind.photos,
             icon: Icons.photo_library_rounded,
             accentColor: AppColors.amberAccent,
-            title: 'Fotoğraflar / Galeri',
-            purpose:
-                'Cihaz galerinizden profil fotoğrafı seçmek ve oluşturduğunuz avatarları kaydetmek için kullanılır.',
+            title: 'onboarding.perm_photos_title'.tr(),
+            purpose: 'onboarding.perm_photos_desc'.tr(),
           ),
           const SizedBox(height: 10),
           _buildRuntimePermissionCard(
@@ -587,9 +622,8 @@ class _OnboardingScreenState extends State<OnboardingScreen>
             kind: AppPermissionKind.calendar,
             icon: Icons.calendar_month_rounded,
             accentColor: AppColors.tealAccent,
-            title: 'Takvim',
-            purpose:
-                'Diş hekimi randevularınızı cihaz takviminize eklemek, güncellemek ve hatırlatıcı oluşturmak için kullanılır.',
+            title: 'onboarding.perm_calendar_title'.tr(),
+            purpose: 'onboarding.perm_calendar_desc'.tr(),
           ),
         ],
       ),
@@ -608,8 +642,10 @@ class _OnboardingScreenState extends State<OnboardingScreen>
         ? AppColors.greenSuccess
         : (isDark ? AppColors.secondaryTextDark : const Color(0xFF64748B));
     final statusLabel = _isCheckingPermissions
-        ? 'Kontrol...'
-        : (isConnected ? 'Bağlı' : 'Çevrimdışı');
+        ? 'onboarding.status_checking'.tr()
+        : (isConnected
+            ? 'onboarding.status_connected'.tr()
+            : 'onboarding.status_offline'.tr());
 
     return Container(
       padding: const EdgeInsets.all(14),
@@ -652,7 +688,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                   children: [
                     Expanded(
                       child: Text(
-                        'İnternet Erişimi',
+                        'onboarding.perm_internet_title'.tr(),
                         style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w700,
@@ -700,7 +736,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                 ),
                 const SizedBox(height: 5),
                 Text(
-                  'Çoklu cihaz Supabase bulut senkronizasyonu, avatar yedekleme ve şifre kurtarma e-postaları için kullanılır. Çevrimdışı modda zorunlu değildir.',
+                  'onboarding.perm_internet_desc'.tr(),
                   style: TextStyle(
                     fontSize: 12,
                     height: 1.4,
@@ -792,19 +828,19 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                               .withValues(alpha: isDark ? 0.22 : 0.12),
                           borderRadius: BorderRadius.circular(99),
                         ),
-                        child: const Row(
+                        child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Text(
-                              'İzin Verildi',
-                              style: TextStyle(
+                              'onboarding.permission_granted'.tr(),
+                              style: const TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w700,
                                 color: AppColors.greenSuccess,
                               ),
                             ),
-                            SizedBox(width: 3),
-                            Icon(
+                            const SizedBox(width: 3),
+                            const Icon(
                               Icons.check_rounded,
                               size: 13,
                               color: AppColors.greenSuccess,
@@ -837,7 +873,9 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                                     ),
                                   )
                                 : Text(
-                                    isPermanent ? 'Ayarlar' : 'İzin Ver',
+                                    isPermanent
+                                        ? 'common.settings'.tr()
+                                        : 'onboarding.allow'.tr(),
                                     style: TextStyle(
                                       fontSize: 11.5,
                                       fontWeight: FontWeight.w700,
@@ -900,7 +938,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
           ),
           const SizedBox(height: 14),
           Text(
-            'Nasıl Kullanmak İstersiniz?',
+            'storage.picker_title'.tr(),
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 23,
@@ -911,7 +949,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
           ),
           const SizedBox(height: 8),
           Text(
-            'Verilerinizin nasıl saklanacağını seçin. Bu tercihi daha sonra Ayarlar ekranından dilediğiniz zaman değiştirebilirsiniz.',
+            'onboarding.storage_desc'.tr(),
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 13,
@@ -925,14 +963,13 @@ class _OnboardingScreenState extends State<OnboardingScreen>
             mode: StorageMode.local,
             icon: Icons.smartphone_rounded,
             accentColor: AppColors.greenSuccess,
-            badgeText: 'İnternetsiz',
-            title: 'Çevrimdışı (Bu Cihazda)',
-            description:
-                'Tüm profiller, fırçalama kayıtları, avatarlar ve randevular yalnızca bu telefonda saklanır. İnternet ve hesap gerektirmez.',
-            highlights: const [
-              'Hesap veya giriş gerekmeden anında başlayın',
-              'Veriler %100 bu cihazda gizli tutulur',
-              'İnternet bağlantısı olmadan eksiksiz çalışır',
+            badgeText: 'storage.badge_offline'.tr(),
+            title: 'storage.local_card_title'.tr(),
+            description: 'storage.local_card_desc'.tr(),
+            highlights: [
+              'onboarding.local_highlight_1'.tr(),
+              'onboarding.local_highlight_2'.tr(),
+              'onboarding.local_highlight_3'.tr(),
             ],
           ),
           const SizedBox(height: 14),
@@ -941,14 +978,13 @@ class _OnboardingScreenState extends State<OnboardingScreen>
             mode: StorageMode.supabase,
             icon: Icons.cloud_done_rounded,
             accentColor: AppColors.primary,
-            badgeText: 'Çoklu Cihaz',
-            title: 'Supabase (Bulut)',
-            description:
-                'Veriler bulutta yedeklenir ve birden fazla cihazda paylaşılır. İnternet kesilince çevrimdışı devam eder.',
-            highlights: const [
-              'Anne, baba ve tabletlerde ortak aile takibi',
-              'Otomatik bulut yedekleme ve kurtarma desteği',
-              'Bağlantı kesilse bile çevrimdışı kesintisiz kayıt',
+            badgeText: 'storage.badge_multi_device'.tr(),
+            title: 'drawer.cloud_mode'.tr(),
+            description: 'onboarding.cloud_card_desc'.tr(),
+            highlights: [
+              'onboarding.cloud_highlight_1'.tr(),
+              'onboarding.cloud_highlight_2'.tr(),
+              'onboarding.cloud_highlight_3'.tr(),
             ],
           ),
         ],
@@ -1152,9 +1188,9 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                 onPressed: () => _goToPage(1),
                 icon: const Icon(Icons.arrow_forward_rounded, size: 20),
                 iconAlignment: IconAlignment.end,
-                label: const Text(
-                  'Başlayalım',
-                  style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700),
+                label: Text(
+                  'onboarding.lets_start'.tr(),
+                  style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700),
                 ),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.primary,
@@ -1190,8 +1226,8 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                       )
                     : Text(
                         _permissions.allRuntimeGranted
-                            ? 'Devam Et'
-                            : 'İzinleri Onayla ve Devam Et',
+                            ? 'common.continue'.tr()
+                            : 'onboarding.approve_permissions_continue'.tr(),
                         style: const TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w700,
@@ -1208,9 +1244,9 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                 minimumSize: const Size(0, 36),
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               ),
-              child: const Text(
-                'Şimdi Geç',
-                style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
+              child: Text(
+                'onboarding.skip_for_now'.tr(),
+                style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
               ),
             ),
           ] else
@@ -1219,9 +1255,9 @@ class _OnboardingScreenState extends State<OnboardingScreen>
               child: ElevatedButton.icon(
                 onPressed: _completeOnboarding,
                 icon: const Icon(Icons.check_circle_outline_rounded, size: 20),
-                label: const Text(
-                  'Kurulumu Tamamla',
-                  style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700),
+                label: Text(
+                  'onboarding.complete_setup'.tr(),
+                  style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700),
                 ),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: _selectedMode == StorageMode.local

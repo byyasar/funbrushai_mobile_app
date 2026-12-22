@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/theme/app_button_styles.dart';
@@ -109,7 +110,7 @@ class AppBanner extends StatelessWidget {
                             Padding(
                               padding: const EdgeInsets.only(right: 12.0),
                               child: _buildGlassIconButton(
-                                tooltip: 'Geri',
+                                tooltip: 'common.back'.tr(),
                                 icon: Icons.arrow_back_ios_new_rounded,
                                 iconSize: 20,
                                 onTap: onBackPressed ??
@@ -120,7 +121,7 @@ class AppBanner extends StatelessWidget {
                             Padding(
                               padding: const EdgeInsets.only(right: 12.0),
                               child: _buildGlassIconButton(
-                                tooltip: 'Menü',
+                                tooltip: 'common.menu'.tr(),
                                 icon: Icons.menu_rounded,
                                 iconSize: 24,
                                 onTap: onMenuPressed!,
@@ -188,7 +189,7 @@ class AppBanner extends StatelessWidget {
                       trailing!
                     else if (onSettingsPressed != null)
                       _buildGlassIconButton(
-                        tooltip: 'Profil',
+                        tooltip: 'common.profile'.tr(),
                         icon: Icons.person_rounded,
                         iconSize: 23,
                         isCircle: true,

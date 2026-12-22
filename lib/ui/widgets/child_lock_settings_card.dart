@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/services/device_config_service.dart';
@@ -46,19 +47,19 @@ class _ChildLockSettingsCardState extends State<ChildLockSettingsCard> {
           _hasPin = true;
           _enabled = true;
         });
-        _showSnack('Çocuk kilidi açıldı. Ayarlara girerken şifre sorulacak.');
+        _showSnack('device.child_lock_enabled_msg'.tr());
         return;
       }
 
       await DeviceConfigService.setChildLockEnabled(true);
       if (!mounted) return;
       setState(() => _enabled = true);
-      _showSnack('Çocuk kilidi açıldı. Ayarlara girerken şifre sorulacak.');
+      _showSnack('device.child_lock_enabled_msg'.tr());
     } else {
       await DeviceConfigService.setChildLockEnabled(false);
       if (!mounted) return;
       setState(() => _enabled = false);
-      _showSnack('Çocuk kilidi kapatıldı.');
+      _showSnack('device.child_lock_disabled_msg'.tr());
     }
   }
 
@@ -71,7 +72,7 @@ class _ChildLockSettingsCardState extends State<ChildLockSettingsCard> {
     await DeviceConfigService.setChildLockPin(newPin);
     if (!mounted) return;
     setState(() => _hasPin = true);
-    _showSnack('Çocuk kilidi şifresi güncellendi.');
+    _showSnack('device.child_lock_pin_updated'.tr());
   }
 
   void _showSnack(String message) {
@@ -131,9 +132,9 @@ class _ChildLockSettingsCardState extends State<ChildLockSettingsCard> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'Çocuk Kilidi',
-                      style: TextStyle(
+                    Text(
+                      'device.child_lock'.tr(),
+                      style: const TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.bold,
                       ),
@@ -141,8 +142,8 @@ class _ChildLockSettingsCardState extends State<ChildLockSettingsCard> {
                     const SizedBox(height: 2),
                     Text(
                       _enabled
-                          ? 'Açık — ayarlara girerken şifre sorulur'
-                          : 'Kapalı — ayarlara şifresiz girilir',
+                          ? 'device.child_lock_on_desc'.tr()
+                          : 'device.child_lock_off_desc'.tr(),
                       style: TextStyle(
                         fontSize: 12,
                         color: isDark
@@ -167,7 +168,11 @@ class _ChildLockSettingsCardState extends State<ChildLockSettingsCard> {
               child: OutlinedButton.icon(
                 onPressed: _loading ? null : _changePin,
                 icon: const Icon(Icons.password_rounded, size: 17),
-                label: Text(_hasPin ? 'Şifreyi Değiştir' : 'Şifre Belirle'),
+                label: Text(
+                  _hasPin
+                      ? 'device.child_lock_change_pin'.tr()
+                      : 'device.child_lock_set_pin'.tr(),
+                ),
                 style: AppButtonStyles.outlined(context),
               ),
             ),

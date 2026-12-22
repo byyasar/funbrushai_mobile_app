@@ -1,8 +1,10 @@
 import 'dart:io';
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 import 'music_config_service.dart';
+import '../constants/app_locales.dart';
 import 'tts_save_service.dart';
 
 class AudioMixerService {
@@ -23,12 +25,12 @@ class AudioMixerService {
     void Function(String status)? onProgress,
   }) async {
     if (!Platform.isAndroid && !Platform.isIOS) {
-      throw UnsupportedError('Ses birleştirme şu an yalnızca Android ve iOS cihazlarda desteklenmektedir.');
+      throw UnsupportedError('music.mixer_unsupported'.tr());
     }
 
     final sourceFile = File(sourceMusicPath);
     if (!await sourceFile.exists()) {
-      throw Exception('Kaynak müzik dosyası bulunamadı.');
+      throw Exception('music.mixer_source_missing'.tr());
     }
 
     final tempDir = await getTemporaryDirectory();
@@ -39,39 +41,39 @@ class AudioMixerService {
       final cueWavPaths = <String>[];
 
       if (alertType == AlertSoundType.tts) {
-        onProgress?.call('Konuşma uyarıları hazırlanıyor...');
+        onProgress?.call('music.mixer_preparing_tts'.tr());
         if (useSeparateTexts) {
           for (int i = 0; i < intervalSeconds.length; i++) {
             final rawText = (i < intervalTtsTexts.length && intervalTtsTexts[i].trim().isNotEmpty)
                 ? intervalTtsTexts[i].trim()
-                : (singleTtsText.trim().isNotEmpty ? singleTtsText.trim() : 'Diğer bölgeye geçin');
+                : (singleTtsText.trim().isNotEmpty ? singleTtsText.trim() : 'tts.switch_zone'.tr());
 
             final wavPath = '${tempDir.path}/_cue_${runId}_$i.wav';
             final synthesized = await TtsSaveService.synthesizeTtsToWav(
               text: rawText,
               outputWavPath: wavPath,
-              language: 'tr-TR',
+              language: AppLocales.activeTtsCode,
               pitch: 1.0,
               speechRate: 0.5,
             );
             if (synthesized == null) {
-              throw Exception('${i + 1}. bölge seslendirmesi oluşturulamadı.');
+              throw Exception('music.mixer_zone_tts_failed'.tr(args: ['${i + 1}']));
             }
             tempFilesToDelete.add(synthesized);
             cueWavPaths.add(synthesized);
           }
         } else {
-          final text = singleTtsText.trim().isNotEmpty ? singleTtsText.trim() : 'Diğer bölgeye geçin';
+          final text = singleTtsText.trim().isNotEmpty ? singleTtsText.trim() : 'tts.switch_zone'.tr();
           final wavPath = '${tempDir.path}/_cue_${runId}_single.wav';
           final synthesized = await TtsSaveService.synthesizeTtsToWav(
             text: text,
             outputWavPath: wavPath,
-            language: 'tr-TR',
+            language: AppLocales.activeTtsCode,
             pitch: 1.0,
             speechRate: 0.5,
           );
           if (synthesized == null) {
-            throw Exception('Seslendirme metni oluşturulamadı.');
+            throw Exception('music.mixer_single_tts_failed'.tr());
           }
           tempFilesToDelete.add(synthesized);
           for (int i = 0; i < intervalSeconds.length; i++) {
@@ -79,10 +81,10 @@ class AudioMixerService {
           }
         }
       } else {
-        onProgress?.call('Bip uyarıları hazırlanıyor...');
+        onProgress?.call('music.mixer_preparing_beep'.tr());
       }
 
-      onProgress?.call('Müzik ve 30 sn uyarıları birleştiriliyor...');
+      onProgress?.call('music.mixer_merging'.tr());
       final tempMixedWavPath = '${tempDir.path}/_mixed_$runId.wav';
       tempFilesToDelete.add(tempMixedWavPath);
 
@@ -97,16 +99,16 @@ class AudioMixerService {
       });
 
       if (mixedWav == null || !await File(mixedWav).exists()) {
-        throw Exception('Ses birleştirme dosyası oluşturulamadı.');
+        throw Exception('music.mixer_output_failed'.tr());
       }
 
-      onProgress?.call('MP3 dosyası oluşturuluyor...');
+      onProgress?.call('music.mixer_encoding_mp3'.tr());
       final tempMp3Path = '${tempDir.path}/_mixed_$runId.mp3';
       tempFilesToDelete.add(tempMp3Path);
 
       final encodedMp3 = await TtsSaveService.convertWavToMp3(mixedWav, tempMp3Path);
       if (encodedMp3 == null || !await File(encodedMp3).exists()) {
-        throw Exception('Birleştirilmiş ses MP3 formatına dönüştürülemedi.');
+        throw Exception('music.mixer_mp3_failed'.tr());
       }
 
       // Hedef konuma kopyala
@@ -120,7 +122,7 @@ class AudioMixerService {
       return outputMp3Path;
     } on PlatformException catch (e) {
       debugPrint('AudioMixerService PlatformException: ${e.code} - ${e.message}');
-      throw Exception(e.message ?? 'Ses birleştirme sırasında platform hatası oluştu.');
+      throw Exception(e.message ?? 'music.mixer_platform_error'.tr());
     } finally {
       for (final path in tempFilesToDelete) {
         try {

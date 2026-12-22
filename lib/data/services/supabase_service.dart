@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/constants/supabase_constants.dart';
@@ -68,7 +69,7 @@ class SupabaseService {
     final resolvedUrl = dbUrl.isNotEmpty ? dbUrl : SupabaseConstants.url;
     final resolvedKey = apiKey.isNotEmpty ? apiKey : SupabaseConstants.anonKey;
     if (resolvedUrl.isEmpty || resolvedKey.isEmpty) {
-      throw Exception('Supabase URL veya API anahtarı yapılandırılmamış.');
+      throw Exception('errors.supabase_not_configured'.tr());
     }
 
     if (!_supabaseInitialized) {
@@ -97,7 +98,10 @@ class SupabaseService {
 
   Future<bool> _isLocalMode() => DeviceConfigService.isLocalMode();
 
-  bool _isKvkkError(Object e) => e.toString().contains('KVKK');
+  bool _isKvkkError(Object e) {
+    final msg = e.toString();
+    return msg.contains('KVKK') || msg.contains('errors.kvkk_write_blocked'.tr());
+  }
 
   Future<String> getActiveDeviceId() => _getDeviceId();
 
@@ -132,7 +136,7 @@ class SupabaseService {
   Future<void> _checkKvkkConsent() async {
     final hasConsent = await DeviceConfigService.hasKvkkConsent();
     if (!hasConsent) {
-      throw Exception('KVKK onayı verilmedi. Veri kaydetme işlemleri engellenmiştir.');
+      throw Exception('errors.kvkk_write_blocked'.tr());
     }
   }
 
@@ -165,23 +169,21 @@ class SupabaseService {
     final cleanEmail = email.trim().toLowerCase();
 
     if (cleanId.isEmpty) {
-      throw Exception('Cihaz ID boş bırakılamaz.');
+      throw Exception('errors.device_id_empty'.tr());
     }
     if (cleanPass.length != 8) {
-      throw Exception('Cihaz parolası tam 8 haneli olmalıdır.');
+      throw Exception('errors.device_password_length'.tr());
     }
     if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(cleanEmail)) {
-      throw Exception('Lütfen geçerli bir e-posta adresi girin.');
+      throw Exception('cloud.invalid_email'.tr());
     }
 
     if (!forceRemote && await _isLocalMode()) {
       if (await DeviceConfigService.hasRegisteredDevice(cleanId)) {
-        throw Exception('Bu Cihaz ID zaten kayıtlı.');
+        throw Exception('errors.device_id_exists'.tr());
       }
       if (await DeviceConfigService.hasRegisteredEmail(cleanEmail)) {
-        throw Exception(
-          'Bu e-posta adresi ile zaten bir cihaz kayıtlı. Her e-posta adresi için yalnızca bir cihaz kaydedilebilir.',
-        );
+        throw Exception('errors.email_already_has_device'.tr());
       }
       await DeviceConfigService.saveRegisteredDevice(
         cleanId,
@@ -217,10 +219,10 @@ class SupabaseService {
     final cleanPass = password.trim();
 
     if (cleanId.isEmpty) {
-      throw Exception('Cihaz ID boş bırakılamaz.');
+      throw Exception('errors.device_id_empty'.tr());
     }
     if (cleanPass.length != 8) {
-      throw Exception('Cihaz parolası tam 8 haneli olmalıdır.');
+      throw Exception('errors.device_password_length'.tr());
     }
 
     try {
@@ -273,9 +275,7 @@ class SupabaseService {
       return RemoteDeviceAuthStatus.verified;
     } on PostgrestException catch (e) {
       if (e.code == '42P01' || e.code == 'PGRST205') {
-        throw Exception(
-          'Supabase veritabanında "cihazlar" tablosu bulunamadı. Lütfen supabase/cihazlar.sql dosyasını çalıştırın.',
-        );
+        throw Exception('errors.devices_table_missing'.tr());
       }
       rethrow;
     }
@@ -290,21 +290,19 @@ class SupabaseService {
     final cleanPass = password.trim();
 
     if (cleanId.isEmpty) {
-      throw Exception('Cihaz ID boş bırakılamaz.');
+      throw Exception('errors.device_id_empty'.tr());
     }
     if (cleanPass.length != 8) {
-      throw Exception('Cihaz parolası tam 8 haneli olmalıdır.');
+      throw Exception('errors.device_password_length'.tr());
     }
 
     if (await _isLocalMode()) {
       final savedPass = await DeviceConfigService.getDevicePassword(cleanId);
       if (savedPass == null) {
-        throw Exception(
-          'Bu Cihaz ID kayıtlı değil. Supabase buluta geçerken "Kayıt Ol" sekmesinden oluşturabilirsiniz.',
-        );
+        throw Exception('errors.device_id_not_registered'.tr());
       }
       if (savedPass != cleanPass) {
-        throw Exception('Cihaz parolası hatalı. Lütfen 8 haneli parolayı kontrol edin.');
+        throw Exception('errors.device_password_wrong'.tr());
       }
       return true;
     }
@@ -317,23 +315,19 @@ class SupabaseService {
           .maybeSingle();
 
       if (row == null) {
-        throw Exception(
-          'Bu Cihaz ID bulunamadı. Supabase buluta geçerken "Kayıt Ol" sekmesinden oluşturabilirsiniz.',
-        );
+        throw Exception('errors.device_id_not_found'.tr());
       }
 
       final remotePass = row['parola']?.toString().trim() ?? '';
       if (remotePass != cleanPass) {
-        throw Exception('Cihaz parolası hatalı. Lütfen 8 haneli parolayı kontrol edin.');
+        throw Exception('errors.device_password_wrong'.tr());
       }
 
       await DeviceConfigService.saveRegisteredDevice(cleanId, cleanPass);
       return true;
     } on PostgrestException catch (e) {
       if (e.code == '42P01' || e.code == 'PGRST205') {
-        throw Exception(
-          'Supabase veritabanında "cihazlar" tablosu bulunamadı. Lütfen supabase/cihazlar.sql dosyasını çalıştırın.',
-        );
+        throw Exception('errors.devices_table_missing'.tr());
       }
       rethrow;
     } catch (e) {
@@ -342,7 +336,7 @@ class SupabaseService {
         final cachedPass = await DeviceConfigService.getDevicePassword(cleanId);
         if (cachedPass != null) {
           if (cachedPass == cleanPass) return true;
-          throw Exception('Cihaz parolası hatalı. Lütfen 8 haneli parolayı kontrol edin.');
+          throw Exception('errors.device_password_wrong'.tr());
         }
       }
       rethrow;
@@ -361,10 +355,10 @@ class SupabaseService {
         deviceId.trim().isNotEmpty ? deviceId.trim() : DeviceConfigService.defaultDeviceId;
 
     if (cleanEmail.isEmpty || !cleanEmail.contains('@')) {
-      throw Exception('Geçerli bir e-posta adresi girin.');
+      throw Exception('cloud.invalid_email'.tr());
     }
     if (cleanPass.length < 8) {
-      throw Exception('Şifre en az 8 karakter olmalıdır.');
+      throw Exception('cloud.short_password'.tr());
     }
 
     await ensureInitialized();
@@ -377,16 +371,14 @@ class SupabaseService {
 
     final user = response.user;
     if (user == null) {
-      throw Exception('Hesap oluşturulamadı. Lütfen tekrar deneyin.');
+      throw Exception('errors.account_create_failed'.tr());
     }
 
     // Supabase güvenlik gereği zaten kayıtlı e-postalarda hata fırlatmaz,
     // bunun yerine `identities` listesini boş döndürür ve onay maili göndermez.
     final identities = user.identities;
     if (identities != null && identities.isEmpty) {
-      throw Exception(
-        'Bu e-posta adresi ($cleanEmail) zaten kayıtlı. Lütfen Giriş Yap bölümünden giriş yapın veya Parolamı Unuttum seçeneğini kullanın.',
-      );
+      throw Exception('errors.email_already_registered'.tr(args: [cleanEmail]));
     }
 
     debugPrint(
@@ -438,10 +430,10 @@ class SupabaseService {
     final cleanPass = password.trim();
 
     if (cleanEmail.isEmpty || !cleanEmail.contains('@')) {
-      throw Exception('Geçerli bir e-posta adresi girin.');
+      throw Exception('cloud.invalid_email'.tr());
     }
     if (cleanPass.length < 8) {
-      throw Exception('Şifre en az 8 karakter olmalıdır.');
+      throw Exception('cloud.short_password'.tr());
     }
 
     await ensureInitialized();
@@ -452,7 +444,7 @@ class SupabaseService {
 
     final user = response.user;
     if (user == null) {
-      throw Exception('Giriş yapılamadı. Bilgilerinizi kontrol edin.');
+      throw Exception('errors.login_failed'.tr());
     }
 
     String resolvedDevice = (deviceId ?? '').trim();
@@ -500,7 +492,7 @@ class SupabaseService {
     await ensureInitialized();
     final email = _client.auth.currentUser?.email?.trim().toLowerCase();
     if (email == null || email.isEmpty) {
-      throw Exception('Aktif bir bulut hesabı bulunamadı.');
+      throw Exception('errors.no_active_cloud_account'.tr());
     }
     await _client.auth.signInWithOtp(
       email: email,
@@ -514,11 +506,11 @@ class SupabaseService {
     await ensureInitialized();
     final email = _client.auth.currentUser?.email?.trim().toLowerCase();
     if (email == null || email.isEmpty) {
-      throw Exception('Silinecek aktif bir bulut hesabı bulunamadı.');
+      throw Exception('errors.no_active_cloud_account_to_delete'.tr());
     }
     final cleanCode = otpCode.trim();
     if (cleanCode.length < 6) {
-      throw Exception('Lütfen e-postanıza gelen doğrulama kodunu eksiksiz girin.');
+      throw Exception('errors.otp_code_incomplete'.tr());
     }
 
     try {
@@ -528,7 +520,7 @@ class SupabaseService {
         type: OtpType.email,
       );
     } on AuthException catch (e) {
-      throw Exception('Doğrulama kodu geçersiz veya süresi dolmuş: ${e.message}');
+      throw Exception('errors.otp_code_invalid'.tr(args: [e.message]));
     }
 
     await deleteAccount();
@@ -541,7 +533,7 @@ class SupabaseService {
     await ensureInitialized();
     final user = _client.auth.currentUser;
     if (user == null) {
-      throw Exception('Silinecek aktif bir bulut hesabı bulunamadı.');
+      throw Exception('errors.no_active_cloud_account_to_delete'.tr());
     }
 
     final currentId = _currentDeviceId;
@@ -639,12 +631,12 @@ class SupabaseService {
   }) async {
     final cleanEmail = email.trim().toLowerCase();
     if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(cleanEmail)) {
-      throw Exception('Lütfen geçerli bir e-posta adresi girin.');
+      throw Exception('cloud.invalid_email'.tr());
     }
     await sendPasswordResetEmail(cleanEmail);
     return (
       sentByEmail: true,
-      message: 'Şifre sıfırlama bağlantısı $cleanEmail adresine gönderildi.',
+      message: 'errors.password_reset_sent'.tr(args: [cleanEmail]),
       localPassword: null,
     );
   }
@@ -1669,7 +1661,7 @@ class SupabaseService {
     try {
       final uid = currentUserId;
       if (uid == null || uid.isEmpty) {
-        throw Exception('Avatar yüklemek için bulut oturumu gereklidir.');
+        throw Exception('errors.avatar_requires_session'.tr());
       }
       final fileExt = imageFile.path.split('.').last;
       final fileName = '${brushId}_${DateTime.now().millisecondsSinceEpoch}.$fileExt';
@@ -1986,7 +1978,7 @@ class SupabaseService {
     await _checkKvkkConsent();
     final deviceId = (targetDeviceId ?? await _getDeviceId()).trim();
     if (deviceId.isEmpty) {
-      throw Exception('Cihaz ID doğrulanamadığı için randevu silinemedi.');
+      throw Exception('errors.appointment_delete_no_device'.tr());
     }
     await _client
         .from('dis_randevulari')

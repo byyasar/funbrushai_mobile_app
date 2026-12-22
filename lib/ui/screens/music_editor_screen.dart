@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:easy_localization/easy_localization.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
@@ -30,7 +31,7 @@ class _MusicEditorScreenState extends State<MusicEditorScreen> {
   String? _currentMusicName;
   bool _isLoadingFile = false;
   bool _isSaving = false;
-  String _savingStatusText = 'Birleştiriliyor...';
+  String _savingStatusText = '';
 
   @override
   void initState() {
@@ -39,15 +40,20 @@ class _MusicEditorScreenState extends State<MusicEditorScreen> {
     _alertType = config.alertType;
     _currentMusicPath = config.musicPath;
     _currentMusicName = config.musicName;
-    _singleTtsController = TextEditingController(text: config.singleTtsText);
+    _singleTtsController = TextEditingController(
+      text: config.singleTtsText.trim().isNotEmpty
+          ? config.singleTtsText
+          : MusicConfigService.defaultSingleTtsText,
+    );
     _useSeparateTexts = config.useSeparateTexts;
     _musicVolume = config.musicVolume;
     _alertVolume = config.alertVolume;
 
     _intervalControllers = List.generate(4, (i) {
-      final text = (i < config.intervalTtsTexts.length)
+      final text = (i < config.intervalTtsTexts.length &&
+              config.intervalTtsTexts[i].trim().isNotEmpty)
           ? config.intervalTtsTexts[i]
-          : const MusicConfig().intervalTtsTexts[i];
+          : MusicConfigService.defaultIntervalTtsText(i);
       return TextEditingController(text: text);
     });
   }
@@ -91,7 +97,7 @@ class _MusicEditorScreenState extends State<MusicEditorScreen> {
                   children: [
                     const Icon(Icons.check_circle, color: Colors.white),
                     const SizedBox(width: 8),
-                    Expanded(child: Text('Müzik yüklendi: $fileName')),
+                    Expanded(child: Text('music.loaded'.tr(args: [fileName]))),
                   ],
                 ),
                 backgroundColor: AppColors.greenSuccess,
@@ -104,7 +110,7 @@ class _MusicEditorScreenState extends State<MusicEditorScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Dosya seçilirken hata oluştu: $e'),
+            content: Text('music.pick_error'.tr(args: ['$e'])),
             backgroundColor: AppColors.redMissed,
           ),
         );
@@ -120,8 +126,8 @@ class _MusicEditorScreenState extends State<MusicEditorScreen> {
     final hasMusic = _currentMusicPath != null && File(_currentMusicPath!).existsSync();
     if (!hasMusic) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Lütfen önce bir müzik dosyası seçin veya yükleyin.'),
+        SnackBar(
+          content: Text('music.select_first'.tr()),
           backgroundColor: AppColors.redMissed,
         ),
       );
@@ -129,9 +135,11 @@ class _MusicEditorScreenState extends State<MusicEditorScreen> {
     }
 
     const outputExt = 'mp3';
+    final defaultFileBase = 'music.default_file_base'.tr();
+    final saveSuffix = 'music.save_suffix'.tr();
     final defaultBaseName = (_currentMusicName != null && _currentMusicName!.isNotEmpty)
-        ? '${_currentMusicName!.replaceAll(RegExp(r'\.[a-zA-Z0-9]+$'), '')}_fircalama'
-        : 'fircalama_muzigi';
+        ? '${_currentMusicName!.replaceAll(RegExp(r'\.[a-zA-Z0-9]+$'), '')}_$saveSuffix'
+        : defaultFileBase;
 
     final nameController = TextEditingController(text: defaultBaseName);
     final nameFocusNode = FocusNode();
@@ -194,17 +202,17 @@ class _MusicEditorScreenState extends State<MusicEditorScreen> {
                               child: const Icon(Icons.save_as_rounded, color: AppColors.primary, size: 24),
                             ),
                             const SizedBox(width: 12),
-                            const Text(
-                              'Müziği Kaydet',
-                              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+                            Text(
+                              'music.save_sheet_title'.tr(),
+                              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
                             ),
                           ],
                         ),
                         const SizedBox(height: 12),
 
-                        const Text(
-                          'Kaydedilecek dosya ismini ve depolama yerini belirleyin:',
-                          style: TextStyle(fontSize: 13, color: Colors.grey),
+                        Text(
+                          'music.save_sheet_desc'.tr(),
+                          style: const TextStyle(fontSize: 13, color: Colors.grey),
                         ),
                         const SizedBox(height: 16),
 
@@ -220,8 +228,8 @@ class _MusicEditorScreenState extends State<MusicEditorScreen> {
                             nameFocusNode.requestFocus();
                           },
                           decoration: InputDecoration(
-                            labelText: 'Dosya İsmi',
-                            hintText: 'Örn: cocuk_fircalama_muzigi',
+                            labelText: 'music.file_name_label'.tr(),
+                            hintText: 'music.file_name_hint'.tr(),
                             suffixText: '.$outputExt',
                             prefixIcon: const Icon(Icons.drive_file_rename_outline),
                             border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
@@ -235,7 +243,7 @@ class _MusicEditorScreenState extends State<MusicEditorScreen> {
 
                         // Kayıt Yeri / Klasör Seçimi
                         Text(
-                          'Kayıt Konumu:',
+                          'music.save_location_label'.tr(),
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
@@ -258,7 +266,7 @@ class _MusicEditorScreenState extends State<MusicEditorScreen> {
                                 child: Text(
                                   selectedDirectory != null
                                       ? selectedDirectory!
-                                      : 'Uygulama Belgeleri (Varsayılan)',
+                                      : 'music.default_folder'.tr(),
                                   style: const TextStyle(fontSize: 12),
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
@@ -268,7 +276,7 @@ class _MusicEditorScreenState extends State<MusicEditorScreen> {
                                 onPressed: () async {
                                   nameFocusNode.unfocus();
                                   final pickedDir = await FilePicker.platform.getDirectoryPath(
-                                    dialogTitle: 'Müziğin Kaydedileceği Klasörü Seçin',
+                                    dialogTitle: 'music.pick_folder_title'.tr(),
                                   );
                                   if (pickedDir != null) {
                                     setSheetState(() {
@@ -276,7 +284,7 @@ class _MusicEditorScreenState extends State<MusicEditorScreen> {
                                     });
                                   }
                                 },
-                                child: const Text('Değiştir', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                                child: Text('music.change_folder'.tr(), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                               ),
                             ],
                           ),
@@ -293,7 +301,7 @@ class _MusicEditorScreenState extends State<MusicEditorScreen> {
                                   Navigator.pop(sheetCtx);
                                 },
                                 style: AppButtonStyles.outlined(sheetCtx),
-                                child: const Text('Vazgeç'),
+                                child: Text('common.cancel'.tr()),
                               ),
                             ),
                             const SizedBox(width: 12),
@@ -302,17 +310,18 @@ class _MusicEditorScreenState extends State<MusicEditorScreen> {
                               child: ElevatedButton.icon(
                                 style: AppButtonStyles.primary(sheetCtx),
                                 icon: const Icon(Icons.check, size: 18),
-                                label: const Text('Kaydet', style: TextStyle(fontWeight: FontWeight.bold)),
+                                label: Text('common.save'.tr(), style: const TextStyle(fontWeight: FontWeight.bold)),
                                 onPressed: () async {
                                   nameFocusNode.unfocus();
                                   final cleanName = nameController.text.trim().replaceAll(RegExp(r'[\\/:*?"<>|]'), '_');
-                                  final finalFileName = cleanName.isNotEmpty ? '$cleanName.$outputExt' : 'fircalama_muzigi.$outputExt';
+                                  final finalBaseName = cleanName.isNotEmpty ? cleanName : defaultFileBase;
+                                  final finalFileName = '$finalBaseName.$outputExt';
 
                                   Navigator.pop(sheetCtx);
                                   await _performSaveWithLocationAndName(
                                     targetDirectory: selectedDirectory,
                                     fileName: finalFileName,
-                                    baseName: cleanName.isNotEmpty ? cleanName : 'fircalama_muzigi',
+                                    baseName: finalBaseName,
                                   );
                                 },
                               ),
@@ -341,7 +350,7 @@ class _MusicEditorScreenState extends State<MusicEditorScreen> {
   }) async {
     setState(() {
       _isSaving = true;
-      _savingStatusText = 'Sesler hazırlanıyor...';
+      _savingStatusText = 'music.preparing_audio'.tr();
     });
     try {
       await _musicService.stopPreview();
@@ -363,7 +372,7 @@ class _MusicEditorScreenState extends State<MusicEditorScreen> {
         alertType: _alertType,
         singleTtsText: _singleTtsController.text.trim().isNotEmpty
             ? _singleTtsController.text.trim()
-            : 'Diğer bölgeye geçin',
+            : MusicConfigService.defaultSingleTtsText,
         intervalTtsTexts: _intervalControllers.map((c) => c.text.trim()).toList(),
         useSeparateTexts: _useSeparateTexts,
         musicVolume: _musicVolume,
@@ -401,7 +410,7 @@ class _MusicEditorScreenState extends State<MusicEditorScreen> {
         alertType: _alertType,
         singleTtsText: _singleTtsController.text.trim().isNotEmpty
             ? _singleTtsController.text.trim()
-            : 'Diğer bölgeye geçin',
+            : MusicConfigService.defaultSingleTtsText,
         intervalTtsTexts: _intervalControllers.map((c) => c.text.trim()).toList(),
         useSeparateTexts: _useSeparateTexts,
         musicVolume: _musicVolume,
@@ -412,8 +421,8 @@ class _MusicEditorScreenState extends State<MusicEditorScreen> {
 
       if (mounted) {
         final msg = usedFallbackDir
-            ? 'Sesler birleştirildi ve uygulama klasörüne "$fileName" adıyla kaydedildi (Paylaş ile dışa aktarabilirsiniz).'
-            : 'Sesler birleştirildi! "$fileName" başarıyla kaydedildi.';
+            ? 'music.saved_fallback_dir'.tr(args: [fileName])
+            : 'music.saved_success'.tr(args: [fileName]);
 
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -427,10 +436,10 @@ class _MusicEditorScreenState extends State<MusicEditorScreen> {
             backgroundColor: AppColors.greenSuccess,
             duration: const Duration(seconds: 6),
             action: SnackBarAction(
-              label: 'Paylaş',
+              label: 'common.share'.tr(),
               textColor: Colors.white,
               onPressed: () {
-                Share.shareXFiles([XFile(savedPath)], text: 'FunBrush Fırçalama Müziği: $fileName');
+                Share.shareXFiles([XFile(savedPath)], text: 'music.share_text'.tr(args: [fileName]));
               },
             ),
           ),
@@ -440,7 +449,7 @@ class _MusicEditorScreenState extends State<MusicEditorScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Kayıt sırasında hata oluştu: $e'),
+            content: Text('music.save_error'.tr(args: ['$e'])),
             backgroundColor: AppColors.redMissed,
           ),
         );
@@ -449,7 +458,7 @@ class _MusicEditorScreenState extends State<MusicEditorScreen> {
       if (mounted) {
         setState(() {
           _isSaving = false;
-          _savingStatusText = 'Birleştiriliyor...';
+          _savingStatusText = 'music.merging'.tr();
         });
       }
     }
@@ -464,7 +473,7 @@ class _MusicEditorScreenState extends State<MusicEditorScreen> {
         alertType: _alertType,
         singleTtsText: _singleTtsController.text.trim().isNotEmpty
             ? _singleTtsController.text.trim()
-            : 'Diğer bölgeye geçin',
+            : MusicConfigService.defaultSingleTtsText,
         intervalTtsTexts: _intervalControllers.map((c) => c.text.trim()).toList(),
         useSeparateTexts: _useSeparateTexts,
         musicVolume: _musicVolume,
@@ -475,12 +484,12 @@ class _MusicEditorScreenState extends State<MusicEditorScreen> {
 
       if (!silent && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Row(
               children: [
-                Icon(Icons.check_circle, color: Colors.white),
-                SizedBox(width: 8),
-                Text('Müzik ve 30 sn uyarı ayarları başarıyla kaydedildi!'),
+                const Icon(Icons.check_circle, color: Colors.white),
+                const SizedBox(width: 8),
+                Expanded(child: Text('music.config_saved'.tr())),
               ],
             ),
             backgroundColor: AppColors.greenSuccess,
@@ -491,7 +500,7 @@ class _MusicEditorScreenState extends State<MusicEditorScreen> {
       if (!silent && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Kayıt hatası: $e'),
+            content: Text('music.config_save_error'.tr(args: ['$e'])),
             backgroundColor: AppColors.redMissed,
           ),
         );
@@ -519,8 +528,8 @@ class _MusicEditorScreenState extends State<MusicEditorScreen> {
         top: false,
         child: Column(
           children: [
-            const AppBanner(
-              title: 'Müzik Düzenleme',
+            AppBanner(
+              title: 'music.title'.tr(),
               showBackButton: true,
             ),
             Expanded(
@@ -531,14 +540,14 @@ class _MusicEditorScreenState extends State<MusicEditorScreen> {
                   children: [
                     // Açıklama Başlığı
                     Text(
-                      'Fırçalama Müziği ve 30 Sn Uyarıları',
+                      'music.section_header_title'.tr(),
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
                             fontWeight: FontWeight.bold,
                           ),
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      '2 dakikalık standart diş fırçalama süresi 4 çeyreğe bölünür. Müziğiniz çalarken her 30 saniyede bir seçtiğiniz ses ile yönlendirilirsiniz.',
+                      'music.section_header_desc'.tr(),
                       style: TextStyle(
                         fontSize: 13,
                         color: isDark ? Colors.grey[400] : Colors.grey[600],
@@ -574,7 +583,9 @@ class _MusicEditorScreenState extends State<MusicEditorScreen> {
                             )
                           : const Icon(Icons.save_rounded, color: Colors.white),
                       label: Text(
-                        _isSaving ? _savingStatusText : 'Fırçalama Müziğini Kaydet',
+                        _isSaving
+                            ? (_savingStatusText.isNotEmpty ? _savingStatusText : 'music.merging'.tr())
+                            : 'music.save_button'.tr(),
                       ),
                       style: AppButtonStyles.primary(
                         context,
@@ -632,13 +643,13 @@ class _MusicEditorScreenState extends State<MusicEditorScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '1. Arka Plan Müziği',
+                      'music.card1_title'.tr(),
                       style: Theme.of(context).textTheme.titleSmall?.copyWith(
                             fontWeight: FontWeight.bold,
                           ),
                     ),
                     Text(
-                      hasMusic ? 'Müzik hazır ve yüklendi' : 'Telefonunuzdan müzik yükleyin',
+                      hasMusic ? 'music.card1_ready'.tr() : 'music.card1_empty'.tr(),
                       style: TextStyle(
                         fontSize: 12,
                         color: hasMusic ? AppColors.greenSuccess : (isDark ? Colors.grey[400] : Colors.grey[600]),
@@ -668,13 +679,13 @@ class _MusicEditorScreenState extends State<MusicEditorScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          _currentMusicName ?? 'Özel Müzik',
+                          _currentMusicName ?? 'music.custom_music'.tr(),
                           style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
                         Text(
-                          'Fırçalama müziği olarak etkin',
+                          'music.active_music_subtitle'.tr(),
                           style: TextStyle(fontSize: 11, color: isDark ? Colors.grey[400] : Colors.grey[600]),
                         ),
                       ],
@@ -682,7 +693,7 @@ class _MusicEditorScreenState extends State<MusicEditorScreen> {
                   ),
                   IconButton(
                     icon: const Icon(Icons.change_circle_outlined, color: AppColors.primary),
-                    tooltip: 'Farklı Müzik Seç',
+                    tooltip: 'music.change_music_tooltip'.tr(),
                     onPressed: _isLoadingFile ? null : _pickMusicFile,
                   ),
                 ],
@@ -698,7 +709,7 @@ class _MusicEditorScreenState extends State<MusicEditorScreen> {
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
                   : const Icon(Icons.upload_file_rounded),
-              label: Text(_isLoadingFile ? 'Yükleniyor...' : 'Cihazdan Müzik Seç (.mp3 / .m4a / .wav)'),
+              label: Text(_isLoadingFile ? 'common.loading'.tr() : 'music.pick_device_button'.tr()),
               style: AppButtonStyles.outlined(
                 context,
                 size: AppButtonSize.large,
@@ -746,13 +757,13 @@ class _MusicEditorScreenState extends State<MusicEditorScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '2. Her 30 Sn\'de Eklenecek Uyarı',
+                      'music.card2_title'.tr(),
                       style: Theme.of(context).textTheme.titleSmall?.copyWith(
                             fontWeight: FontWeight.bold,
                           ),
                     ),
                     Text(
-                      '30, 60, 90 ve 120. saniyelerde 4 defa çalar',
+                      'music.card2_subtitle'.tr(),
                       style: TextStyle(
                         fontSize: 12,
                         color: isDark ? Colors.grey[400] : Colors.grey[600],
@@ -770,8 +781,8 @@ class _MusicEditorScreenState extends State<MusicEditorScreen> {
             children: [
               Expanded(
                 child: _buildChoiceChip(
-                  title: '🔔 Bip / Melodi',
-                  subtitle: 'Kısa uyarı sesi',
+                  title: 'music.alert_beep_title'.tr(),
+                  subtitle: 'music.alert_beep_subtitle'.tr(),
                   isSelected: _alertType == AlertSoundType.beep,
                   onTap: () {
                     setState(() => _alertType = AlertSoundType.beep);
@@ -782,8 +793,8 @@ class _MusicEditorScreenState extends State<MusicEditorScreen> {
               const SizedBox(width: 10),
               Expanded(
                 child: _buildChoiceChip(
-                  title: '🗣️ Metin Seslendirme',
-                  subtitle: 'Konuşan rehber (TTS)',
+                  title: 'music.alert_tts_title'.tr(),
+                  subtitle: 'music.alert_tts_subtitle'.tr(),
                   isSelected: _alertType == AlertSoundType.tts,
                   onTap: () {
                     setState(() => _alertType = AlertSoundType.tts);
@@ -798,31 +809,42 @@ class _MusicEditorScreenState extends State<MusicEditorScreen> {
           // Eğer TTS seçildiyse metin giriş alanları
           if (_alertType == AlertSoundType.tts) ...[
             Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  'Aralık Mesajları:',
-                  style: TextStyle(
-                    fontWeight: FontWeight.w600,
-                    fontSize: 13,
-                    color: isDark ? Colors.grey[300] : Colors.grey[800],
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'music.interval_messages_label'.tr(),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 13,
+                          color: isDark ? Colors.grey[300] : Colors.grey[800],
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        'music.separate_texts_label'.tr(),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: isDark ? Colors.grey[400] : Colors.grey[600],
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                Row(
-                  children: [
-                    Text(
-                      '4 Bölgeye Ayrı Metin',
-                      style: TextStyle(fontSize: 11, color: isDark ? Colors.grey[400] : Colors.grey[600]),
-                    ),
-                    Switch.adaptive(
-                      value: _useSeparateTexts,
-                      activeColor: AppColors.primary,
-                      onChanged: (val) {
-                        setState(() => _useSeparateTexts = val);
-                        _saveCurrentConfig(silent: true);
-                      },
-                    ),
-                  ],
+                const SizedBox(width: 8),
+                Switch.adaptive(
+                  value: _useSeparateTexts,
+                  activeColor: AppColors.primary,
+                  onChanged: (val) {
+                    setState(() => _useSeparateTexts = val);
+                    _saveCurrentConfig(silent: true);
+                  },
                 ),
               ],
             ),
@@ -833,12 +855,12 @@ class _MusicEditorScreenState extends State<MusicEditorScreen> {
               TextFormField(
                 controller: _singleTtsController,
                 decoration: InputDecoration(
-                  labelText: 'Seslendirilecek Metin (Her 30 sn)',
-                  hintText: 'Örn: Diğer bölgeye geçin',
+                  labelText: 'music.single_tts_label'.tr(),
+                  hintText: 'music.single_tts_hint'.tr(),
                   prefixIcon: const Icon(Icons.record_voice_over),
                   suffixIcon: IconButton(
                     icon: const Icon(Icons.play_circle_fill, color: AppColors.primary),
-                    tooltip: 'Sesi Test Et',
+                    tooltip: 'music.test_voice_tooltip'.tr(),
                     onPressed: () => _musicService.testCue(0),
                   ),
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
@@ -853,7 +875,7 @@ class _MusicEditorScreenState extends State<MusicEditorScreen> {
                   child: TextFormField(
                     controller: _intervalControllers[i],
                     decoration: InputDecoration(
-                      labelText: '${(i + 1) * 30}. Saniye (${i + 1}. Çeyrek)',
+                      labelText: 'music.interval_field_label'.tr(args: ['${(i + 1) * 30}', '${i + 1}']),
                       prefixIcon: CircleAvatar(
                         radius: 12,
                         backgroundColor: AppColors.primary.withValues(alpha: 0.15),
@@ -861,7 +883,7 @@ class _MusicEditorScreenState extends State<MusicEditorScreen> {
                       ),
                       suffixIcon: IconButton(
                         icon: const Icon(Icons.volume_up, color: AppColors.primary, size: 20),
-                        tooltip: 'Test Et',
+                        tooltip: 'music.test_tooltip'.tr(),
                         onPressed: () => _musicService.testCue(i),
                       ),
                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
@@ -885,16 +907,16 @@ class _MusicEditorScreenState extends State<MusicEditorScreen> {
                 children: [
                   const Icon(Icons.check_circle_outline, color: Colors.amber, size: 20),
                   const SizedBox(width: 8),
-                  const Expanded(
+                  Expanded(
                     child: Text(
-                      '30, 60, 90 ve 120. saniyelerde net bip/çan uyarısı verilir.',
-                      style: TextStyle(fontSize: 12),
+                      'music.beep_info'.tr(),
+                      style: const TextStyle(fontSize: 12),
                     ),
                   ),
                   TextButton.icon(
                     onPressed: () => _musicService.testCue(0),
                     icon: const Icon(Icons.play_arrow, size: 18),
-                    label: const Text('Bip Dinle', style: TextStyle(fontSize: 12)),
+                    label: Text('music.listen_beep'.tr(), style: const TextStyle(fontSize: 12)),
                   ),
                 ],
               ),
@@ -940,13 +962,13 @@ class _MusicEditorScreenState extends State<MusicEditorScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '3. 2 Dakikalık Fırçalama Akışı',
+                      'music.card3_title'.tr(),
                       style: Theme.of(context).textTheme.titleSmall?.copyWith(
                             fontWeight: FontWeight.bold,
                           ),
                     ),
                     Text(
-                      'Her 30 saniyede bir tetiklenen 4 bölge',
+                      'music.card3_subtitle'.tr(),
                       style: TextStyle(
                         fontSize: 12,
                         color: isDark ? Colors.grey[400] : Colors.grey[600],
@@ -962,13 +984,13 @@ class _MusicEditorScreenState extends State<MusicEditorScreen> {
           // 4 Çeyrek Rozetleri
           Row(
             children: [
-              _buildQuarterBadge(1, '30s', '1. Çeyrek\n(Sağ Üst)', isDark),
+              _buildQuarterBadge(1, '30s', 'music.quarter_1'.tr(), isDark),
               const SizedBox(width: 6),
-              _buildQuarterBadge(2, '60s', '2. Çeyrek\n(Sol Üst)', isDark),
+              _buildQuarterBadge(2, '60s', 'music.quarter_2'.tr(), isDark),
               const SizedBox(width: 6),
-              _buildQuarterBadge(3, '90s', '3. Çeyrek\n(Sol Alt)', isDark),
+              _buildQuarterBadge(3, '90s', 'music.quarter_3'.tr(), isDark),
               const SizedBox(width: 6),
-              _buildQuarterBadge(4, '120s', '4. Çeyrek\n(Sağ Alt 🏁)', isDark),
+              _buildQuarterBadge(4, '120s', 'music.quarter_4'.tr(), isDark),
             ],
           ),
         ],
@@ -1013,13 +1035,13 @@ class _MusicEditorScreenState extends State<MusicEditorScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '4. Canlı Önizleme & Dinleme',
+                      'music.card4_title'.tr(),
                       style: Theme.of(context).textTheme.titleSmall?.copyWith(
                             fontWeight: FontWeight.bold,
                           ),
                     ),
                     Text(
-                      'Müzik çalarken 30 saniye aralıklarını dinleyin',
+                      'music.card4_subtitle'.tr(),
                       style: TextStyle(
                         fontSize: 12,
                         color: isDark ? Colors.grey[400] : Colors.grey[600],
@@ -1037,7 +1059,7 @@ class _MusicEditorScreenState extends State<MusicEditorScreen> {
               child: Padding(
                 padding: const EdgeInsets.all(16.0),
                 child: Text(
-                  'Önizleme yapabilmek için yukarıdan bir müzik dosyası seçin.',
+                  'music.preview_empty'.tr(),
                   style: TextStyle(fontSize: 13, color: Colors.grey[500]),
                   textAlign: TextAlign.center,
                 ),
@@ -1092,7 +1114,7 @@ class _MusicEditorScreenState extends State<MusicEditorScreen> {
                     IconButton(
                       iconSize: 32,
                       icon: const Icon(Icons.replay_10_rounded),
-                      tooltip: '10 Saniye Geri',
+                      tooltip: 'music.rewind_10_tooltip'.tr(),
                       onPressed: () {
                         final cur = _musicService.currentPosition;
                         final target = cur - const Duration(seconds: 10);
@@ -1122,7 +1144,7 @@ class _MusicEditorScreenState extends State<MusicEditorScreen> {
                     IconButton(
                       iconSize: 32,
                       icon: const Icon(Icons.forward_10_rounded),
-                      tooltip: '10 Saniye İleri',
+                      tooltip: 'music.forward_10_tooltip'.tr(),
                       onPressed: () {
                         final cur = _musicService.currentPosition;
                         _musicService.seekPreview(cur + const Duration(seconds: 10));
@@ -1138,13 +1160,13 @@ class _MusicEditorScreenState extends State<MusicEditorScreen> {
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                _buildQuickJumpButton('25s (1. Bip)', 25),
+                _buildQuickJumpButton('music.jump_25'.tr(), 25),
                 const SizedBox(width: 6),
-                _buildQuickJumpButton('55s (2. Bip)', 55),
+                _buildQuickJumpButton('music.jump_55'.tr(), 55),
                 const SizedBox(width: 6),
-                _buildQuickJumpButton('85s (3. Bip)', 85),
+                _buildQuickJumpButton('music.jump_85'.tr(), 85),
                 const SizedBox(width: 6),
-                _buildQuickJumpButton('115s (Son)', 115),
+                _buildQuickJumpButton('music.jump_115'.tr(), 115),
               ],
             ),
           ],

@@ -1,4 +1,5 @@
 import 'dart:math';
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../core/constants/app_colors.dart';
@@ -90,7 +91,7 @@ class _ParentGateDialogState extends State<ParentGateDialog> {
       if (parsed == _a * _b) {
         Navigator.of(context).pop(true);
       } else {
-        setState(() => _error = 'Yanlış cevap, lütfen tekrar deneyin.');
+        setState(() => _error = 'parent_gate.wrong_answer'.tr());
       }
       return;
     }
@@ -98,7 +99,7 @@ class _ParentGateDialogState extends State<ParentGateDialog> {
     if (value == widget.expectedPin) {
       Navigator.of(context).pop(true);
     } else {
-      setState(() => _error = 'Yanlış şifre, lütfen tekrar deneyin.');
+      setState(() => _error = 'parent_gate.wrong_pin'.tr());
     }
   }
 
@@ -124,7 +125,7 @@ class _ParentGateDialogState extends State<ParentGateDialog> {
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              _mathRecoveryMode ? 'Ebeveyn Doğrulaması' : 'Çocuk Kilidi',
+              _mathRecoveryMode ? 'parent_gate.title'.tr() : 'device.child_lock'.tr(),
               style: const TextStyle(fontSize: 17),
             ),
           ),
@@ -136,9 +137,8 @@ class _ParentGateDialogState extends State<ParentGateDialog> {
         children: [
           Text(
             _mathRecoveryMode
-                ? 'Şifrenizi unuttuysanız devam etmek için aşağıdaki işlemi çözün:'
-                : (widget.subtitle ??
-                    'Ayarlara erişmek için çocuk kilidi şifresini girin:'),
+                ? 'parent_gate.math_recovery_desc'.tr()
+                : (widget.subtitle ?? 'parent_gate.enter_pin_desc'.tr()),
             style: const TextStyle(fontSize: 13),
           ),
           if (_mathRecoveryMode) ...[
@@ -166,7 +166,9 @@ class _ParentGateDialogState extends State<ParentGateDialog> {
             autofocus: true,
             textAlign: TextAlign.center,
             decoration: InputDecoration(
-              hintText: _mathRecoveryMode ? 'Sonuç' : 'Şifre',
+              hintText: _mathRecoveryMode
+                  ? 'parent_gate.result_hint'.tr()
+                  : 'parent_gate.pin_hint'.tr(),
               errorText: _error,
               prefixIcon: Icon(
                 _mathRecoveryMode
@@ -207,7 +209,9 @@ class _ParentGateDialogState extends State<ParentGateDialog> {
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
                 child: Text(
-                  _mathRecoveryMode ? 'Şifre ile giriş yap' : 'Şifremi unuttum',
+                  _mathRecoveryMode
+                      ? 'parent_gate.login_with_pin'.tr()
+                      : 'parent_gate.forgot_pin'.tr(),
                   style: const TextStyle(fontSize: 12),
                 ),
               ),
@@ -218,11 +222,11 @@ class _ParentGateDialogState extends State<ParentGateDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(false),
-          child: const Text('Vazgeç'),
+          child: Text('common.cancel'.tr()),
         ),
         ElevatedButton(
           onPressed: _submit,
-          child: const Text('Doğrula'),
+          child: Text('parent_gate.verify'.tr()),
         ),
       ],
     );
@@ -258,11 +262,11 @@ class _ChildLockPinSetupDialogState extends State<_ChildLockPinSetupDialog> {
     final confirm = _confirmController.text.trim();
 
     if (pin.length < 4) {
-      setState(() => _error = 'Şifre en az 4 rakam olmalıdır.');
+      setState(() => _error = 'parent_gate.pin_min_length'.tr());
       return;
     }
     if (pin != confirm) {
-      setState(() => _error = 'Şifreler eşleşmiyor.');
+      setState(() => _error = 'parent_gate.pin_mismatch'.tr());
       return;
     }
     Navigator.of(context).pop(pin);
@@ -279,8 +283,8 @@ class _ChildLockPinSetupDialogState extends State<_ChildLockPinSetupDialog> {
           Expanded(
             child: Text(
               widget.isChange
-                  ? 'Çocuk Kilidi Şifresini Değiştir'
-                  : 'Çocuk Kilidi Şifresi Belirle',
+                  ? 'parent_gate.change_pin_title'.tr()
+                  : 'parent_gate.set_pin_title'.tr(),
               style: const TextStyle(fontSize: 16),
             ),
           ),
@@ -290,9 +294,9 @@ class _ChildLockPinSetupDialogState extends State<_ChildLockPinSetupDialog> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text(
-            'Ayarlara girerken sorulacak 4-8 haneli rakamsal bir şifre belirleyin:',
-            style: TextStyle(fontSize: 13),
+          Text(
+            'parent_gate.setup_pin_desc'.tr(),
+            style: const TextStyle(fontSize: 13),
           ),
           const SizedBox(height: 12),
           TextField(
@@ -305,8 +309,8 @@ class _ChildLockPinSetupDialogState extends State<_ChildLockPinSetupDialog> {
             obscureText: _obscurePin,
             autofocus: true,
             decoration: InputDecoration(
-              labelText: 'Yeni Şifre',
-              hintText: 'Örn. 1234',
+              labelText: 'parent_gate.new_pin_label'.tr(),
+              hintText: 'parent_gate.new_pin_hint'.tr(),
               prefixIcon: const Icon(Icons.lock_outline_rounded, size: 20),
               suffixIcon: IconButton(
                 icon: Icon(
@@ -332,7 +336,7 @@ class _ChildLockPinSetupDialogState extends State<_ChildLockPinSetupDialog> {
             ],
             obscureText: _obscureConfirm,
             decoration: InputDecoration(
-              labelText: 'Şifre Tekrar',
+              labelText: 'parent_gate.confirm_pin_label'.tr(),
               errorText: _error,
               prefixIcon: const Icon(Icons.lock_reset_rounded, size: 20),
               suffixIcon: IconButton(
@@ -356,11 +360,11 @@ class _ChildLockPinSetupDialogState extends State<_ChildLockPinSetupDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(null),
-          child: const Text('İptal'),
+          child: Text('common.cancel'.tr()),
         ),
         ElevatedButton(
           onPressed: _save,
-          child: const Text('Kaydet'),
+          child: Text('common.save'.tr()),
         ),
       ],
     );

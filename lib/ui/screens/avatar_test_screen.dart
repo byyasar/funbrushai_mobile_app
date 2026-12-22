@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
@@ -41,7 +42,7 @@ class _AvatarTestScreenState extends State<AvatarTestScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error loading brushes: $e')),
+          SnackBar(content: Text('avatar.test_load_error'.tr(args: [e.toString()]))),
         );
       }
     } finally {
@@ -67,9 +68,9 @@ class _AvatarTestScreenState extends State<AvatarTestScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Kamera erişim hatası: ${e.message ?? e.code}'),
+            content: Text('avatar.test_camera_error'.tr(args: [e.message ?? e.code])),
             action: SnackBarAction(
-              label: 'Ayarlar',
+              label: 'common.settings'.tr(),
               onPressed: () => openAppSettings(),
             ),
           ),
@@ -78,7 +79,7 @@ class _AvatarTestScreenState extends State<AvatarTestScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error picking image: $e')),
+          SnackBar(content: Text('avatar.test_pick_error'.tr(args: [e.toString()]))),
         );
       }
     }
@@ -102,7 +103,7 @@ class _AvatarTestScreenState extends State<AvatarTestScreen> {
         
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Resim başarıyla yüklendi!')),
+            SnackBar(content: Text('avatar.test_upload_success'.tr())),
           );
           _loadToothbrushes(); // Reload to show new avatar
           setState(() {
@@ -113,7 +114,7 @@ class _AvatarTestScreenState extends State<AvatarTestScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Bir hata oluştu: $e')),
+          SnackBar(content: Text('avatar.test_generic_error'.tr(args: [e.toString()]))),
         );
       }
     } finally {
@@ -124,7 +125,7 @@ class _AvatarTestScreenState extends State<AvatarTestScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Avatar Upload Test')),
+      appBar: AppBar(title: Text('avatar.test_title'.tr())),
       body: _isLoading && _toothbrushes.isEmpty
           ? const Center(child: CircularProgressIndicator())
           : Padding(
@@ -135,7 +136,7 @@ class _AvatarTestScreenState extends State<AvatarTestScreen> {
                   DropdownButton<Toothbrush>(
                     value: _selectedBrush,
                     isExpanded: true,
-                    hint: const Text('Select Toothbrush'),
+                    hint: Text('avatar.test_select_brush'.tr()),
                     items: _toothbrushes.map((brush) {
                       return DropdownMenuItem(
                         value: brush,
@@ -156,7 +157,7 @@ class _AvatarTestScreenState extends State<AvatarTestScreen> {
                         padding: const EdgeInsets.all(16.0),
                         child: Column(
                           children: [
-                            const Text('Current Avatar:', style: TextStyle(fontWeight: FontWeight.bold)),
+                            Text('avatar.test_current_avatar'.tr(), style: const TextStyle(fontWeight: FontWeight.bold)),
                             const SizedBox(height: 10),
                             if (_selectedBrush!.avatar != null)
                               Image.network(
@@ -165,7 +166,7 @@ class _AvatarTestScreenState extends State<AvatarTestScreen> {
                                 errorBuilder: (_, __, ___) => const Icon(Icons.error),
                               )
                             else
-                              const Text('No avatar set'),
+                              Text('avatar.test_no_avatar'.tr()),
                           ],
                         ),
                       ),
@@ -174,7 +175,7 @@ class _AvatarTestScreenState extends State<AvatarTestScreen> {
                     ElevatedButton.icon(
                       onPressed: _pickImage,
                       icon: const Icon(Icons.camera_alt),
-                      label: const Text('Take Photo'),
+                      label: Text('avatar.test_take_photo'.tr()),
                     ),
                     const SizedBox(height: 20),
                     if (_imageFile != null) ...[
@@ -184,7 +185,7 @@ class _AvatarTestScreenState extends State<AvatarTestScreen> {
                         onPressed: _isLoading ? null : _uploadAvatar,
                         child: _isLoading 
                             ? const CircularProgressIndicator() 
-                            : const Text('Upload & Save'),
+                            : Text('avatar.test_upload_save'.tr()),
                       ),
                     ],
                   ],

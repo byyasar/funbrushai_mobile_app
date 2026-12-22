@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/kvkk_constants.dart';
@@ -98,11 +99,11 @@ class _CloudAuthDialogState extends State<CloudAuthDialog> {
     final pass = _passwordController.text.trim();
 
     if (!_isValidEmail(email)) {
-      setState(() => _errorMessage = 'Lütfen geçerli bir e-posta adresi girin.');
+      setState(() => _errorMessage = 'cloud.invalid_email'.tr());
       return;
     }
     if (pass.length < 8) {
-      setState(() => _errorMessage = 'Şifre en az 8 karakter olmalıdır.');
+      setState(() => _errorMessage = 'cloud.short_password'.tr());
       return;
     }
 
@@ -130,8 +131,7 @@ class _CloudAuthDialogState extends State<CloudAuthDialog> {
       setState(() {
         if (isUnconfirmed) {
           _pendingConfirmationEmail = email;
-          _errorMessage =
-              'E-posta adresiniz henüz onaylanmamış. Gelen kutunuzu kontrol edin veya onay e-postasını yeniden gönderin.';
+          _errorMessage = 'cloud.email_not_confirmed'.tr();
         } else {
           _errorMessage = CloudConnectionErrorHelper.analyze(e).toInlineMessage();
         }
@@ -149,15 +149,15 @@ class _CloudAuthDialogState extends State<CloudAuthDialog> {
     final pass = _passwordController.text.trim();
 
     if (id.isEmpty) {
-      setState(() => _errorMessage = 'Lütfen Cihaz Adı / ID girin.');
+      setState(() => _errorMessage = 'cloud.device_id_required'.tr());
       return;
     }
     if (!_isValidEmail(email)) {
-      setState(() => _errorMessage = 'Lütfen geçerli bir e-posta adresi girin.');
+      setState(() => _errorMessage = 'cloud.invalid_email'.tr());
       return;
     }
     if (pass.length < 8) {
-      setState(() => _errorMessage = 'Şifre en az 8 karakter olmalıdır.');
+      setState(() => _errorMessage = 'cloud.short_password'.tr());
       return;
     }
 
@@ -179,8 +179,7 @@ class _CloudAuthDialogState extends State<CloudAuthDialog> {
           _isRegisterTab = false;
           _pendingConfirmationEmail = email;
           _errorMessage = null;
-          _infoMessage =
-              'Kayıt oluşturuldu. "$email" adresine gönderilen doğrulama bağlantısına tıkladıktan sonra giriş yapabilirsiniz.';
+          _infoMessage = 'cloud.register_confirm_sent'.tr(args: [email]);
         });
         return;
       }
@@ -204,7 +203,7 @@ class _CloudAuthDialogState extends State<CloudAuthDialog> {
         (_pendingConfirmationEmail ?? _emailController.text).trim();
     if (!_isValidEmail(targetEmail)) {
       setState(() {
-        _errorMessage = 'Lütfen geçerli bir e-posta adresi girin.';
+        _errorMessage = 'cloud.invalid_email'.tr();
       });
       return;
     }
@@ -218,8 +217,7 @@ class _CloudAuthDialogState extends State<CloudAuthDialog> {
       if (!mounted) return;
       setState(() {
         _pendingConfirmationEmail = targetEmail;
-        _infoMessage =
-            'Onay e-postası "$targetEmail" adresine yeniden gönderildi. Gelen kutunuzu (ve spam klasörünü) kontrol edin.';
+        _infoMessage = 'cloud.confirmation_resent'.tr(args: [targetEmail]);
       });
     } catch (e) {
       if (!mounted) return;
@@ -244,21 +242,21 @@ class _CloudAuthDialogState extends State<CloudAuthDialog> {
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setModalState) => AlertDialog(
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-          title: const Text('Parolamı Unuttum'),
+          title: Text('cloud.forgot_password'.tr()),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Text(
-                  'Kayıtlı e-posta adresinizi girin; güvenli şifre sıfırlama bağlantısı e-postanıza gönderilsin.',
-                  style: TextStyle(fontSize: 12.5, height: 1.4),
+                Text(
+                  'cloud.forgot_password_desc'.tr(),
+                  style: const TextStyle(fontSize: 12.5, height: 1.4),
                 ),
                 const SizedBox(height: 12),
                 TextField(
                   controller: deviceIdCtrl,
                   decoration: InputDecoration(
-                    labelText: 'Cihaz ID',
+                    labelText: 'device.device_id'.tr(),
                     prefixIcon: const Icon(Icons.tag),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
@@ -270,7 +268,7 @@ class _CloudAuthDialogState extends State<CloudAuthDialog> {
                   controller: emailCtrl,
                   keyboardType: TextInputType.emailAddress,
                   decoration: InputDecoration(
-                    labelText: 'Kayıtlı E-posta',
+                    labelText: 'cloud.registered_email'.tr(),
                     prefixIcon: const Icon(Icons.email_outlined),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
@@ -293,7 +291,7 @@ class _CloudAuthDialogState extends State<CloudAuthDialog> {
           actions: [
             TextButton(
               onPressed: isSending ? null : () => Navigator.of(ctx).pop(),
-              child: const Text('Kapat'),
+              child: Text('common.close'.tr()),
             ),
             ElevatedButton(
               onPressed: isSending
@@ -331,7 +329,7 @@ class _CloudAuthDialogState extends State<CloudAuthDialog> {
                         color: Colors.white,
                       ),
                     )
-                  : const Text('Gönder'),
+                  : Text('cloud.send'.tr()),
             ),
           ],
         ),
@@ -378,17 +376,17 @@ class _CloudAuthDialogState extends State<CloudAuthDialog> {
             ),
           ),
           const SizedBox(width: 12),
-          const Expanded(
+          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Bulut Moduna Geçiş',
-                  style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.bold),
+                  'cloud.switch_to_cloud_title'.tr(),
+                  style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.bold),
                 ),
                 Text(
-                  'Cihaz ID ve 8 haneli parola gerekli',
-                  style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.normal),
+                  'cloud.switch_to_cloud_subtitle'.tr(),
+                  style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.normal),
                 ),
               ],
             ),
@@ -411,14 +409,14 @@ class _CloudAuthDialogState extends State<CloudAuthDialog> {
                 children: [
                   Expanded(
                     child: _TabPill(
-                      label: 'Giriş Yap',
+                      label: 'cloud.login'.tr(),
                       selected: !_isRegisterTab,
                       onTap: () => _switchTab(false),
                     ),
                   ),
                   Expanded(
                     child: _TabPill(
-                      label: 'Kayıt Ol',
+                      label: 'cloud.register'.tr(),
                       selected: _isRegisterTab,
                       onTap: () => _switchTab(true),
                     ),
@@ -434,7 +432,7 @@ class _CloudAuthDialogState extends State<CloudAuthDialog> {
               keyboardType: TextInputType.emailAddress,
               textInputAction: TextInputAction.next,
               decoration: InputDecoration(
-                labelText: 'E-posta Adresi',
+                labelText: 'cloud.email_label'.tr(),
                 hintText: 'ornek@mail.com',
                 prefixIcon: const Icon(Icons.email_outlined),
                 border: OutlineInputBorder(
@@ -449,8 +447,10 @@ class _CloudAuthDialogState extends State<CloudAuthDialog> {
               enabled: !_isSubmitting,
               textInputAction: TextInputAction.next,
               decoration: InputDecoration(
-                labelText: _isRegisterTab ? 'Cihaz Adı / ID' : 'Cihaz Adı / ID (Opsiyonel)',
-                hintText: 'Örn: Cihaz1',
+                labelText: _isRegisterTab
+                    ? 'cloud.device_id_label'.tr()
+                    : 'cloud.device_id_optional_label'.tr(),
+                hintText: 'cloud.device_id_hint'.tr(),
                 prefixIcon: const Icon(Icons.tag),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
@@ -470,7 +470,7 @@ class _CloudAuthDialogState extends State<CloudAuthDialog> {
                 }
               },
               decoration: InputDecoration(
-                labelText: 'Şifre (En az 8 karakter)',
+                labelText: 'cloud.password_min_label'.tr(),
                 prefixIcon: const Icon(Icons.lock_outline_rounded),
                 suffixIcon: IconButton(
                   icon: Icon(
@@ -495,7 +495,7 @@ class _CloudAuthDialogState extends State<CloudAuthDialog> {
                 child: TextButton(
                   onPressed: _isSubmitting ? null : _showForgotPasswordDialog,
                   style: AppButtonStyles.text(context, compact: true),
-                  child: const Text('Parolamı Unuttum'),
+                  child: Text('cloud.forgot_password'.tr()),
                 ),
               ),
 
@@ -523,7 +523,9 @@ class _CloudAuthDialogState extends State<CloudAuthDialog> {
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            '"${_deviceIdController.text.trim()}" bulutta kayıtlı değil.',
+                            'cloud.device_not_registered'.tr(
+                              args: [_deviceIdController.text.trim()],
+                            ),
                             style: const TextStyle(
                               fontSize: 12.5,
                               fontWeight: FontWeight.bold,
@@ -534,13 +536,13 @@ class _CloudAuthDialogState extends State<CloudAuthDialog> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Bulut moduna geçmek için bu Cihaz ID ile kayıt olabilirsiniz. Kayıt olmazsanız Yerel modda devam edersiniz.',
+                      'cloud.device_not_registered_desc'.tr(),
                       style: TextStyle(fontSize: 11.5, color: mutedColor, height: 1.35),
                     ),
                     if (_activeHost.isNotEmpty) ...[
                       const SizedBox(height: 5),
                       Text(
-                        'Bağlı sunucu: $_activeHost — Farklı bir Supabase sunucusu kullanıyorsanız önce Gelişmiş Bağlantı Ayarları\'ndan "Kaydet ve Bağlan" butonuna basın.',
+                        'cloud.connected_host_hint'.tr(args: [_activeHost]),
                         style: TextStyle(
                           fontSize: 10.5,
                           color: mutedColor,
@@ -553,7 +555,7 @@ class _CloudAuthDialogState extends State<CloudAuthDialog> {
                     ElevatedButton.icon(
                       onPressed: () => _switchTab(true),
                       icon: const Icon(Icons.person_add_alt_1_rounded, size: 16),
-                      label: const Text('Bu Cihaz ID ile Kayıt Ol'),
+                      label: Text('cloud.register_with_device_id'.tr()),
                       style: AppButtonStyles.warning(
                         context,
                         size: AppButtonSize.compact,
@@ -572,17 +574,17 @@ class _CloudAuthDialogState extends State<CloudAuthDialog> {
                   showDialog<void>(
                     context: context,
                     builder: (ctx) => AlertDialog(
-                      title: const Text(KvkkConstants.title),
-                      content: const SingleChildScrollView(
+                      title: Text(KvkkConstants.title),
+                      content: SingleChildScrollView(
                         child: SelectableText(
                           KvkkConstants.fullText,
-                          style: TextStyle(fontSize: 12.5, height: 1.45),
+                          style: const TextStyle(fontSize: 12.5, height: 1.45),
                         ),
                       ),
                       actions: [
                         TextButton(
                           onPressed: () => Navigator.of(ctx).pop(),
-                          child: const Text('Kapat'),
+                          child: Text('common.close'.tr()),
                         ),
                       ],
                     ),
@@ -600,8 +602,8 @@ class _CloudAuthDialogState extends State<CloudAuthDialog> {
                       const SizedBox(width: 6),
                       Expanded(
                         child: Text(
-                          'KVKK Aydınlatma Metni ve Gizlilik Politikasını görüntüle',
-                          style: TextStyle(
+                          'cloud.view_kvkk_link'.tr(),
+                          style: const TextStyle(
                             fontSize: 11.5,
                             color: AppColors.primary,
                             decoration: TextDecoration.underline,
@@ -695,8 +697,8 @@ class _CloudAuthDialogState extends State<CloudAuthDialog> {
                     : const Icon(Icons.refresh_rounded, size: 17),
                 label: Text(
                   _isResendingConfirmation
-                      ? 'Gönderiliyor...'
-                      : 'Onay E-postasını Yeniden Gönder',
+                      ? 'account.sending'.tr()
+                      : 'cloud.resend_confirmation'.tr(),
                 ),
                 style: AppButtonStyles.outlined(
                   context,
@@ -710,7 +712,7 @@ class _CloudAuthDialogState extends State<CloudAuthDialog> {
       actions: [
         TextButton(
           onPressed: _isSubmitting ? null : () => Navigator.of(context).pop(null),
-          child: const Text('Yerel Modda Kal'),
+          child: Text('cloud.stay_local'.tr()),
         ),
         ElevatedButton.icon(
           onPressed: _isSubmitting
@@ -731,7 +733,7 @@ class _CloudAuthDialogState extends State<CloudAuthDialog> {
                       : Icons.login_rounded,
                   size: 18,
                 ),
-          label: Text(_isRegisterTab ? 'Kayıt Ol' : 'Giriş Yap'),
+          label: Text(_isRegisterTab ? 'cloud.register'.tr() : 'cloud.login'.tr()),
           style: AppButtonStyles.primary(context),
         ),
       ],

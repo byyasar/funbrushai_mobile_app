@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/utils/avatar_image_helper.dart';
@@ -152,7 +153,7 @@ class ToothbrushLifespanCard extends StatelessWidget {
             ],
             const SizedBox(height: 4),
             Text(
-              'Kullanım Süresi',
+              'toothbrush.usage_duration'.tr(),
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
                     color: Theme.of(context).brightness == Brightness.dark
                         ? AppColors.secondaryTextDark
@@ -166,8 +167,10 @@ class ToothbrushLifespanCard extends StatelessWidget {
             ),
             Text(
               remainingDays > 0
-                  ? '${daysUsed < 0 ? 0 : daysUsed} / $totalDays gün'
-                  : '${remainingDays.abs()} g geçti',
+                  ? 'toothbrush.days_ratio'.tr(
+                      args: ['${daysUsed < 0 ? 0 : daysUsed}', '$totalDays'],
+                    )
+                  : 'toothbrush.days_overdue'.tr(args: ['${remainingDays.abs()}']),
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
                     color: remainingDays > 0
                         ? (Theme.of(context).brightness == Brightness.dark

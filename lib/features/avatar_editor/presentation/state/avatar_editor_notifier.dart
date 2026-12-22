@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/constants/avatar_palettes.dart';
 import '../../domain/entities/avatar_category.dart';
@@ -291,7 +292,7 @@ class AvatarEditorNotifier extends ChangeNotifier {
     } catch (e) {
       _state = _state.copyWith(
         isSaving: false,
-        errorMessage: 'Avatar kaydedilirken hata oluştu: $e',
+        errorMessage: 'avatar.save_error'.tr(args: [e.toString()]),
       );
       notifyListeners();
       return null;

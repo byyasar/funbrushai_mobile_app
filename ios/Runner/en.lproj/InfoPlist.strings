@@ -1,0 +1,8 @@
+"NSCameraUsageDescription" = "Camera access is required to take photos for your profile and avatar.";
+"NSMicrophoneUsageDescription" = "Microphone access is required to record audio and use voice guidance features.";
+"NSPhotoLibraryUsageDescription" = "Photo library access is required to choose a profile or avatar photo.";
+"NSPhotoLibraryAddUsageDescription" = "Photo library add access is required to save profile images to your gallery.";
+"NSCalendarsUsageDescription" = "Calendar access is required to add, update, and delete dental appointments.";
+"NSCalendarsWriteOnlyAccessUsageDescription" = "Calendar access is required to add dental appointment reminders.";
+"NSCalendarsFullAccessUsageDescription" = "Full calendar access is required to add, update, and delete dental appointments.";
+"NSLocationWhenInUseUsageDescription" = "Location access while in use may be required to support nearby device and service features.";

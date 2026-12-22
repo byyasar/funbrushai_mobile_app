@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/services/device_config_service.dart';
@@ -54,8 +55,8 @@ class _BackgroundExecutionSettingsCardState
       SnackBar(
         content: Text(
           value
-              ? 'Arka planda çalışma açıldı. Seans ve müzik arka planda devam edecek.'
-              : 'Arka planda çalışma kapatıldı. Uygulama arka plana alındığında seans ve müzik duraklatılacak.',
+              ? 'device.bg_run_enabled_msg'.tr()
+              : 'device.bg_run_disabled_msg'.tr(),
         ),
         duration: const Duration(seconds: 2),
       ),
@@ -109,9 +110,9 @@ class _BackgroundExecutionSettingsCardState
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Arka Planda Çalışma',
-                  style: TextStyle(
+                Text(
+                  'device.background_run'.tr(),
+                  style: const TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.bold,
                   ),
@@ -119,8 +120,8 @@ class _BackgroundExecutionSettingsCardState
                 const SizedBox(height: 2),
                 Text(
                   _enabled
-                      ? 'Açık — ekran kapandığında veya başka uygulamaya geçildiğinde seans ve müzik devam eder'
-                      : 'Kapalı — uygulama arka plana alındığında seans ve müzik duraklatılır',
+                      ? 'device.bg_run_on_desc'.tr()
+                      : 'device.bg_run_off_desc'.tr(),
                   style: TextStyle(
                     fontSize: 12,
                     color: isDark

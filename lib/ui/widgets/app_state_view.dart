@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/theme/app_button_styles.dart';
@@ -26,18 +27,18 @@ class AppStateView extends StatelessWidget {
 
   factory AppStateView.error({
     Key? key,
-    String title = 'Veriler yüklenemedi',
-    String? message = 'Bağlantınızı kontrol edip tekrar deneyebilirsiniz.',
-    String actionLabel = 'Tekrar Dene',
+    String? title,
+    String? message,
+    String? actionLabel,
     VoidCallback? onRetry,
     bool compact = false,
   }) {
     return AppStateView(
       key: key,
       icon: Icons.cloud_off_rounded,
-      title: title,
-      message: message,
-      actionLabel: onRetry != null ? actionLabel : null,
+      title: title ?? 'common.data_load_failed'.tr(),
+      message: message ?? 'common.check_connection_retry'.tr(),
+      actionLabel: onRetry != null ? (actionLabel ?? 'common.retry'.tr()) : null,
       actionIcon: Icons.refresh_rounded,
       onAction: onRetry,
       isError: true,

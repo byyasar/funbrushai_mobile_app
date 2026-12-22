@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -43,12 +44,10 @@ class _AccountDeletionSettingsCardState
       await context.read<SyncService>().setStorageMode(StorageMode.local);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Bulut hesabınız, cihaz kayıtlarınız ve tüm bulut verileriniz kalıcı olarak silindi. Yerel moda geçildi.',
-          ),
+        SnackBar(
+          content: Text('account.delete_success'.tr()),
           backgroundColor: AppColors.greenSuccess,
-          duration: Duration(seconds: 4),
+          duration: const Duration(seconds: 4),
         ),
       );
       widget.onAccountDeleted?.call();
@@ -101,9 +100,9 @@ class _AccountDeletionSettingsCardState
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'Hesabı Sil',
-                      style: TextStyle(
+                    Text(
+                      'account.delete_title'.tr(),
+                      style: const TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.bold,
                       ),
@@ -111,8 +110,8 @@ class _AccountDeletionSettingsCardState
                     const SizedBox(height: 2),
                     Text(
                       hasCloudAccount
-                          ? 'Aktif bulut hesabı ($userEmail) ve bağlı cihaz/bulut verilerini e-posta kodu ile onaylayarak kalıcı olarak silin'
-                          : 'Bulut hesabıyla giriş yaptığınızda hesabınızı e-posta doğrulama kodu ile kalıcı olarak silebilirsiniz',
+                          ? 'account.delete_active_desc'.tr(args: [userEmail])
+                          : 'account.delete_inactive_desc'.tr(),
                       style: TextStyle(
                         fontSize: 12,
                         color: isDark
@@ -131,7 +130,7 @@ class _AccountDeletionSettingsCardState
             child: ElevatedButton.icon(
               onPressed: hasCloudAccount ? _openOtpDeletionDialog : null,
               icon: const Icon(Icons.delete_forever_rounded, size: 18),
-              label: const Text('Hesabı Kalıcı Olarak Sil'),
+              label: Text('account.delete_button'.tr()),
               style: AppButtonStyles.destructive(context),
             ),
           ),
@@ -180,8 +179,7 @@ class _AccountDeletionOtpDialogState extends State<_AccountDeletionOtpDialog> {
       if (!mounted) return;
       setState(() {
         _codeSent = true;
-        _infoMessage =
-            'Doğrulama kodu "${widget.email}" adresine gönderildi. Gelen kutunuzu (ve gereksiz/spam klasörünü) kontrol edin.';
+        _infoMessage = 'account.code_sent'.tr(args: [widget.email]);
       });
     } catch (e) {
       if (!mounted) return;
@@ -199,7 +197,7 @@ class _AccountDeletionOtpDialogState extends State<_AccountDeletionOtpDialog> {
     final code = _codeController.text.trim();
     if (code.length < 6) {
       setState(() {
-        _errorMessage = 'Lütfen e-postanıza gelen doğrulama kodunu girin.';
+        _errorMessage = 'account.enter_otp_error'.tr();
       });
       return;
     }
@@ -229,11 +227,11 @@ class _AccountDeletionOtpDialogState extends State<_AccountDeletionOtpDialog> {
     final busy = _isSending || _isVerifying;
 
     return AlertDialog(
-      title: const Row(
+      title: Row(
         children: [
-          Icon(Icons.delete_forever_rounded, color: AppColors.redMissed),
-          SizedBox(width: 8),
-          Expanded(child: Text('Hesabı Kalıcı Olarak Sil')),
+          const Icon(Icons.delete_forever_rounded, color: AppColors.redMissed),
+          const SizedBox(width: 8),
+          Expanded(child: Text('account.delete_button'.tr())),
         ],
       ),
       content: SingleChildScrollView(
@@ -242,7 +240,7 @@ class _AccountDeletionOtpDialogState extends State<_AccountDeletionOtpDialog> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              '"${widget.email}" bulut hesabınız, kayıtlı cihazınız ve buluttaki tüm fırçalama kayıtları, profiller, avatarlar ve randevular kalıcı olarak silinecek.\n\nBu işlem geri alınamaz. Güvenlik için e-posta adresinize gönderilecek doğrulama koduyla onay vermeniz gerekir.',
+              'account.delete_confirm_body'.tr(args: [widget.email]),
               style: const TextStyle(fontSize: 13, height: 1.4),
             ),
             if (_infoMessage != null) ...[
@@ -278,10 +276,10 @@ class _AccountDeletionOtpDialogState extends State<_AccountDeletionOtpDialog> {
                   fontWeight: FontWeight.bold,
                   letterSpacing: 4,
                 ),
-                decoration: const InputDecoration(
-                  labelText: 'E-posta Doğrulama Kodu',
+                decoration: InputDecoration(
+                  labelText: 'account.otp_label'.tr(),
                   hintText: '123456',
-                  border: OutlineInputBorder(),
+                  border: const OutlineInputBorder(),
                 ),
               ),
               const SizedBox(height: 6),
@@ -289,7 +287,7 @@ class _AccountDeletionOtpDialogState extends State<_AccountDeletionOtpDialog> {
                 alignment: Alignment.centerRight,
                 child: TextButton(
                   onPressed: busy ? null : _sendCode,
-                  child: const Text('Kodu Tekrar Gönder'),
+                  child: Text('account.resend_code'.tr()),
                 ),
               ),
             ],
@@ -310,7 +308,7 @@ class _AccountDeletionOtpDialogState extends State<_AccountDeletionOtpDialog> {
       actions: [
         TextButton(
           onPressed: busy ? null : () => Navigator.of(context).pop(false),
-          child: const Text('Vazgeç'),
+          child: Text('common.cancel'.tr()),
         ),
         if (!_codeSent)
           ElevatedButton.icon(
@@ -325,7 +323,9 @@ class _AccountDeletionOtpDialogState extends State<_AccountDeletionOtpDialog> {
                     ),
                   )
                 : const Icon(Icons.mark_email_unread_rounded, size: 17),
-            label: Text(_isSending ? 'Gönderiliyor...' : 'Doğrulama Kodu Gönder'),
+            label: Text(
+              _isSending ? 'account.sending'.tr() : 'account.send_code'.tr(),
+            ),
             style: AppButtonStyles.primary(context),
           )
         else
@@ -341,7 +341,11 @@ class _AccountDeletionOtpDialogState extends State<_AccountDeletionOtpDialog> {
                     ),
                   )
                 : const Icon(Icons.delete_forever_rounded, size: 17),
-            label: Text(_isVerifying ? 'Siliniyor...' : 'Onayla ve Sil'),
+            label: Text(
+              _isVerifying
+                  ? 'account.deleting'.tr()
+                  : 'account.confirm_and_delete'.tr(),
+            ),
             style: AppButtonStyles.destructive(context),
           ),
       ],

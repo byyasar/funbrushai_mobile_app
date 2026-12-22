@@ -1,6 +1,6 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/theme/app_button_styles.dart';
@@ -102,7 +102,9 @@ class _FriendHistoryScreenState extends State<FriendHistoryScreen> {
         newData[i] = {
           'morning': {'status': defaultStatus, 'time': '-'},
           'evening': {'status': defaultStatus, 'time': '-'},
-          'notes': isPastDay ? 'Kayıt bulunamadı.' : 'Henüz kayıt yok.',
+          'notes': isPastDay
+              ? 'history.no_record_found'.tr()
+              : 'history.no_record_yet'.tr(),
           'hasJournal': false,
         };
       }
@@ -133,7 +135,7 @@ class _FriendHistoryScreenState extends State<FriendHistoryScreen> {
           };
         }
         if (!sessions.isEmpty) {
-          newData[day]!['notes'] = 'Fırçalama kaydı alındı.';
+          newData[day]!['notes'] = 'history.record_taken'.tr();
           newData[day]!['hasJournal'] = true;
         }
       }
@@ -151,7 +153,7 @@ class _FriendHistoryScreenState extends State<FriendHistoryScreen> {
       if (mounted) {
         setState(() {
           _isLoading = false;
-          _errorMessage = 'Aylık fırçalama verileri yüklenemedi.';
+          _errorMessage = 'history.monthly_load_error'.tr();
         });
       }
     }
@@ -172,14 +174,14 @@ class _FriendHistoryScreenState extends State<FriendHistoryScreen> {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20),
           ),
-          title: const Row(
+          title: Row(
             children: [
-              Text('🎉', style: TextStyle(fontSize: 24)),
-              SizedBox(width: 8),
+              const Text('🎉', style: TextStyle(fontSize: 24)),
+              const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'Yeni Aksesuar Kazandın!',
-                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+                  'history.new_accessory_title'.tr(),
+                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
                 ),
               ),
             ],
@@ -188,9 +190,9 @@ class _FriendHistoryScreenState extends State<FriendHistoryScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Text(
-                'Harika fırçalama düzenin sayesinde maskotun için yeni eşyalar açıldı:',
-                style: TextStyle(fontSize: 13),
+              Text(
+                'history.new_accessory_subtitle'.tr(),
+                style: const TextStyle(fontSize: 13),
               ),
               const SizedBox(height: 12),
               ...items.map(
@@ -235,7 +237,7 @@ class _FriendHistoryScreenState extends State<FriendHistoryScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(),
-              child: const Text('Harika!'),
+              child: Text('history.awesome'.tr()),
             ),
             ElevatedButton.icon(
               onPressed: () {
@@ -251,7 +253,7 @@ class _FriendHistoryScreenState extends State<FriendHistoryScreen> {
               },
               style: AppButtonStyles.primary(dialogContext),
               icon: const Icon(Icons.checkroom_rounded, size: 18),
-              label: const Text('Gardıroba Git'),
+              label: Text('history.go_to_wardrobe'.tr()),
             ),
           ],
         );
@@ -283,7 +285,7 @@ class _FriendHistoryScreenState extends State<FriendHistoryScreen> {
             : widget.user.avatarUrl;
     final effectiveStartDate =
         _brushDetails?.renewalDate ?? _brushDetails?.startDate;
-    final monthLabel = DateFormat('MMMM yyyy', 'tr').format(_currentMonth);
+    final monthLabel = DateFormat('MMMM yyyy', context.locale.toString()).format(_currentMonth);
     final fileName = BrushingReportPdfService.buildSafeFileName(
       'aylik_fircalama_raporu',
       effectiveName,
@@ -301,7 +303,7 @@ class _FriendHistoryScreenState extends State<FriendHistoryScreen> {
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => PdfPreviewScreen(
-          title: 'Aylık Fırçalama Raporu',
+          title: 'pdf.monthly_report_title'.tr(),
           subtitle: '$effectiveName • $monthLabel',
           fileName: fileName,
           plainTextSummary: plainTextSummary,
@@ -329,8 +331,8 @@ class _FriendHistoryScreenState extends State<FriendHistoryScreen> {
         top: false,
         child: Column(
           children: [
-            const AppBanner(
-              title: 'Aylık Görünüm',
+            AppBanner(
+              title: 'history.monthly_view_title'.tr(),
               showBackButton: true,
             ),
             _buildHeader(),
@@ -504,9 +506,9 @@ class _FriendHistoryScreenState extends State<FriendHistoryScreen> {
                         ),
                       ),
                       const SizedBox(width: 8),
-                      const Text(
-                        'Fırçalamayı\nBaşlat',
-                        style: TextStyle(
+                      Text(
+                        'history.start_brushing_multiline'.tr(),
+                        style: const TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w800,
                           color: Colors.white,
@@ -645,7 +647,7 @@ class _FriendHistoryScreenState extends State<FriendHistoryScreen> {
       children: [
         Expanded(
           child: Text(
-            DateFormat('MMMM yyyy', 'tr').format(_currentMonth),
+            DateFormat('MMMM yyyy', context.locale.toString()).format(_currentMonth),
             style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontSize: 18),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -657,17 +659,17 @@ class _FriendHistoryScreenState extends State<FriendHistoryScreen> {
             IconButton(
               onPressed: () => _changeMonth(-1),
               icon: const Icon(Icons.chevron_left_rounded, color: AppColors.primary),
-              tooltip: 'Önceki Ay',
+              tooltip: 'history.prev_month'.tr(),
             ),
             IconButton(
               onPressed: () => _changeMonth(1),
               icon: const Icon(Icons.chevron_right_rounded, color: AppColors.primary),
-              tooltip: 'Sonraki Ay',
+              tooltip: 'history.next_month'.tr(),
             ),
             IconButton(
               onPressed: _isLoading ? null : _openMonthlyReportPreview,
               icon: const Icon(Icons.picture_as_pdf_rounded, color: AppColors.primary),
-              tooltip: 'Aylık Rapor',
+              tooltip: 'history.monthly_report_tooltip'.tr(),
             ),
           ],
         ),
@@ -676,7 +678,15 @@ class _FriendHistoryScreenState extends State<FriendHistoryScreen> {
   }
 
   Widget _buildWeekDaysHeader() {
-    final days = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
+    final days = [
+      'history.weekday_mon'.tr(),
+      'history.weekday_tue'.tr(),
+      'history.weekday_wed'.tr(),
+      'history.weekday_thu'.tr(),
+      'history.weekday_fri'.tr(),
+      'history.weekday_sat'.tr(),
+      'history.weekday_sun'.tr(),
+    ];
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: days.map((day) => Expanded(

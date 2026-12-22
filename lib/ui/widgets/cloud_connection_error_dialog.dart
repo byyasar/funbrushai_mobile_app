@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/utils/cloud_connection_error_helper.dart';
@@ -90,9 +91,9 @@ class CloudConnectionErrorDialog extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'Neden bağlanılamadı?',
-                      style: TextStyle(
+                    Text(
+                      'cloud.why_failed'.tr(),
+                      style: const TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.bold,
                         color: AppColors.redMissed,
@@ -120,17 +121,17 @@ class CloudConnectionErrorDialog extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Row(
+                    Row(
                       children: [
-                        Icon(
+                        const Icon(
                           Icons.lightbulb_outline_rounded,
                           size: 16,
                           color: AppColors.primary,
                         ),
-                        SizedBox(width: 6),
+                        const SizedBox(width: 6),
                         Text(
-                          'Ne yapmalısınız?',
-                          style: TextStyle(
+                          'cloud.what_to_do'.tr(),
+                          style: const TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.bold,
                             color: AppColors.primary,
@@ -183,7 +184,7 @@ class CloudConnectionErrorDialog extends StatelessWidget {
                 onPressed: () =>
                     Navigator.of(context).pop(CloudErrorAction.retry),
                 icon: const Icon(Icons.refresh_rounded, size: 18),
-                label: const Text('Tekrar Dene'),
+                label: Text('common.retry'.tr()),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.primary,
                   foregroundColor: Colors.white,
@@ -202,9 +203,9 @@ class CloudConnectionErrorDialog extends StatelessWidget {
                         onPressed: () => Navigator.of(context)
                             .pop(CloudErrorAction.openSettings),
                         icon: const Icon(Icons.settings_outlined, size: 16),
-                        label: const Text(
-                          'Ayarlar',
-                          style: TextStyle(fontSize: 12.5),
+                        label: Text(
+                          'common.settings'.tr(),
+                          style: const TextStyle(fontSize: 12.5),
                         ),
                         style: OutlinedButton.styleFrom(
                           padding: const EdgeInsets.symmetric(vertical: 10),
@@ -221,9 +222,9 @@ class CloudConnectionErrorDialog extends StatelessWidget {
                       onPressed: () =>
                           Navigator.of(context).pop(CloudErrorAction.useLocal),
                       icon: const Icon(Icons.phone_android_rounded, size: 16),
-                      label: const Text(
-                        'Çevrimdışı Devam',
-                        style: TextStyle(fontSize: 12.5),
+                      label: Text(
+                        'cloud.continue_offline'.tr(),
+                        style: const TextStyle(fontSize: 12.5),
                       ),
                       style: TextButton.styleFrom(
                         padding: const EdgeInsets.symmetric(vertical: 10),

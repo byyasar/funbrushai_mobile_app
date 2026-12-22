@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -77,8 +78,8 @@ class _AvatarEditorScreenState extends State<AvatarEditorScreen> {
     final brush = _selectedBrush;
     if (brush == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Kaydetmek için önce bir kullanıcı seçin.'),
+        SnackBar(
+          content: Text('avatar.select_user_first'.tr()),
           backgroundColor: AppColors.redMissed,
         ),
       );
@@ -102,7 +103,7 @@ class _AvatarEditorScreenState extends State<AvatarEditorScreen> {
               const Icon(Icons.check_circle, color: Colors.white),
               const SizedBox(width: 8),
               Expanded(
-                child: Text('${brush.userName} için avatar kaydedildi!'),
+                child: Text('avatar.saved_for_user'.tr(args: [brush.userName])),
               ),
             ],
           ),
@@ -141,7 +142,7 @@ class _AvatarEditorScreenState extends State<AvatarEditorScreen> {
                 child: Column(
                   children: [
                     EditorTopBar(
-                      title: 'Avatar Oluştur',
+                      title: 'avatar.create_title'.tr(),
                       subtitle: _selectedBrush != null
                           ? '${_selectedBrush!.userName} (${_selectedBrush!.fircaId})'
                           : null,

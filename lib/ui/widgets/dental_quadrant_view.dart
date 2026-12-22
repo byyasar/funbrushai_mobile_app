@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:flutter/material.dart';
 import '../../core/constants/app_colors.dart';
 
@@ -12,7 +13,7 @@ class DentalQuadrantView extends StatefulWidget {
   final int activeQuarterIndex;
   final bool isRunning;
   final bool isCompleted;
-  final List<String> quarterLabels;
+  final List<String>? quarterLabels;
 
   const DentalQuadrantView({
     super.key,
@@ -21,12 +22,7 @@ class DentalQuadrantView extends StatefulWidget {
     required this.activeQuarterIndex,
     required this.isRunning,
     required this.isCompleted,
-    this.quarterLabels = const [
-      'Üst Sağ',
-      'Üst Sol',
-      'Alt Sol',
-      'Alt Sağ',
-    ],
+    this.quarterLabels,
   });
 
   @override
@@ -84,9 +80,16 @@ class _DentalQuadrantViewState extends State<DentalQuadrantView>
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final quarterSize = widget.targetSeconds ~/ 4;
+    final labels = widget.quarterLabels ??
+        [
+          'brushing.quarter_upper_right'.tr(),
+          'brushing.quarter_upper_left'.tr(),
+          'brushing.quarter_lower_left'.tr(),
+          'brushing.quarter_lower_right'.tr(),
+        ];
     final activeLabel = widget.activeQuarterIndex >= 0 &&
-            widget.activeQuarterIndex < widget.quarterLabels.length
-        ? widget.quarterLabels[widget.activeQuarterIndex]
+            widget.activeQuarterIndex < labels.length
+        ? labels[widget.activeQuarterIndex]
         : '';
 
     final completedFlags = List<bool>.generate(
@@ -103,11 +106,11 @@ class _DentalQuadrantViewState extends State<DentalQuadrantView>
                 : AppColors.secondaryTextLight));
 
     final badgeText = widget.isCompleted
-        ? 'Tüm Bölgeler Tamam!'
+        ? 'brushing.all_quarters_done'.tr()
         : (widget.isRunning
-            ? '$activeLabel • ${_quarterRemainingSeconds}s'
+            ? '$activeLabel • $_quarterRemainingSeconds ${'common.seconds'.tr()}'
             : (widget.elapsedSeconds > 0
-                ? '$activeLabel • ${_quarterRemainingSeconds}s'
+                ? '$activeLabel • $_quarterRemainingSeconds ${'common.seconds'.tr()}'
                 : '1. $activeLabel'));
 
     return Column(

@@ -1,0 +1,8 @@
+"NSCameraUsageDescription" = "L'accès à l'appareil photo est requis pour prendre des photos de profil et d'avatar.";
+"NSMicrophoneUsageDescription" = "L'accès au microphone est requis pour enregistrer de l'audio et le guidage vocal.";
+"NSPhotoLibraryUsageDescription" = "L'accès à la photothèque est requis pour choisir une photo de profil ou d'avatar.";
+"NSPhotoLibraryAddUsageDescription" = "L'autorisation d'ajout est requise pour enregistrer les images de profil dans votre galerie.";
+"NSCalendarsUsageDescription" = "L'accès au calendrier est requis pour ajouter, modifier et supprimer les rendez-vous dentaires.";
+"NSCalendarsWriteOnlyAccessUsageDescription" = "L'accès au calendrier est requis pour créer des rappels de rendez-vous dentaires.";
+"NSCalendarsFullAccessUsageDescription" = "L'accès complet au calendrier est requis pour gérer vos rendez-vous dentaires.";
+"NSLocationWhenInUseUsageDescription" = "L'accès à la localisation en cours d'utilisation peut être requis pour les appareils à proximité.";

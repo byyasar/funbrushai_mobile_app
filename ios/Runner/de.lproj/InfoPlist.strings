@@ -1,0 +1,8 @@
+"NSCameraUsageDescription" = "Kamerazugriff wird benötigt, um Fotos für Ihr Profil und Ihren Avatar aufzunehmen.";
+"NSMicrophoneUsageDescription" = "Mikrofonzugriff wird für Sprachaufnahmen und Sprachführung benötigt.";
+"NSPhotoLibraryUsageDescription" = "Zugriff auf die Fotomediathek wird benötigt, um ein Profil- oder Avatarbild auszuwählen.";
+"NSPhotoLibraryAddUsageDescription" = "Zugriff zum Hinzufügen von Fotos wird benötigt, um Profilbilder zu speichern.";
+"NSCalendarsUsageDescription" = "Kalenderzugriff wird benötigt, um Zahnarzttermine hinzuzufügen, zu ändern und zu löschen.";
+"NSCalendarsWriteOnlyAccessUsageDescription" = "Kalenderzugriff wird benötigt, um Zahnarzttermin-Erinnerungen hinzuzufügen.";
+"NSCalendarsFullAccessUsageDescription" = "Voller Kalenderzugriff wird benötigt, um Zahnarzttermine zu verwalten.";
+"NSLocationWhenInUseUsageDescription" = "Standortzugriff während der Nutzung kann für nahegelegene Gerätefunktionen erforderlich sein.";

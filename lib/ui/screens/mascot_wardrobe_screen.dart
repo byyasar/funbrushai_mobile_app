@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -79,8 +80,8 @@ class _MascotWardrobeScreenState extends State<MascotWardrobeScreen>
           children: [
             AppBanner(
               title: widget.userName != null && widget.userName!.isNotEmpty
-                  ? '${mascot.customName} (${widget.userName})'
-                  : '${mascot.customName} Odası',
+                  ? '${mascot.displayName} (${widget.userName})'
+                  : 'mascot.room_title'.tr(args: [mascot.displayName]),
               showBackButton: true,
             ),
             Expanded(
@@ -153,7 +154,7 @@ class _MascotWardrobeScreenState extends State<MascotWardrobeScreen>
                                 fontSize: 12.5,
                                 fontWeight: FontWeight.w600,
                               ),
-                              tabs: const [
+                              tabs: [
                                 Tab(
                                   height: 44,
                                   child: FittedBox(
@@ -163,12 +164,12 @@ class _MascotWardrobeScreenState extends State<MascotWardrobeScreen>
                                       mainAxisAlignment:
                                           MainAxisAlignment.center,
                                       children: [
-                                        Icon(
+                                        const Icon(
                                           Icons.auto_awesome_rounded,
                                           size: 15,
                                         ),
-                                        SizedBox(width: 4),
-                                        Text('Şapkalar'),
+                                        const SizedBox(width: 4),
+                                        Text('mascot.tab_hats'.tr()),
                                       ],
                                     ),
                                   ),
@@ -182,12 +183,12 @@ class _MascotWardrobeScreenState extends State<MascotWardrobeScreen>
                                       mainAxisAlignment:
                                           MainAxisAlignment.center,
                                       children: [
-                                        Icon(
+                                        const Icon(
                                           Icons.checkroom_rounded,
                                           size: 15,
                                         ),
-                                        SizedBox(width: 4),
-                                        Text('Kostümler'),
+                                        const SizedBox(width: 4),
+                                        Text('mascot.tab_costumes'.tr()),
                                       ],
                                     ),
                                   ),
@@ -201,12 +202,12 @@ class _MascotWardrobeScreenState extends State<MascotWardrobeScreen>
                                       mainAxisAlignment:
                                           MainAxisAlignment.center,
                                       children: [
-                                        Icon(
+                                        const Icon(
                                           Icons.auto_fix_high_rounded,
                                           size: 15,
                                         ),
-                                        SizedBox(width: 4),
-                                        Text('Aletler'),
+                                        const SizedBox(width: 4),
+                                        Text('mascot.tab_tools'.tr()),
                                       ],
                                     ),
                                   ),
@@ -324,7 +325,7 @@ class _MascotWardrobeScreenState extends State<MascotWardrobeScreen>
                     ),
                     const SizedBox(width: 4),
                     Text(
-                      'Seviye ${mascot.level}',
+                      'mascot.level_label'.tr(args: [mascot.level.toString()]),
                       style: const TextStyle(
                         fontWeight: FontWeight.w800,
                         fontSize: 12,
@@ -348,7 +349,8 @@ class _MascotWardrobeScreenState extends State<MascotWardrobeScreen>
                     const Text('🔥', style: TextStyle(fontSize: 12)),
                     const SizedBox(width: 4),
                     Text(
-                      '${mascot.streakDays} Gün Seri',
+                      'mascot.streak_days'
+                          .tr(args: [mascot.streakDays.toString()]),
                       style: TextStyle(
                         fontWeight: FontWeight.w800,
                         fontSize: 12,
@@ -412,7 +414,7 @@ class _MascotWardrobeScreenState extends State<MascotWardrobeScreen>
                   const SizedBox(width: 6),
                   Flexible(
                     child: Text(
-                      'Önizleme: ${_previewItem!.name}',
+                      'mascot.preview_label'.tr(args: [_previewItem!.name]),
                       style: TextStyle(
                         fontSize: 11.5,
                         fontWeight: FontWeight.w800,
@@ -445,7 +447,7 @@ class _MascotWardrobeScreenState extends State<MascotWardrobeScreen>
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'Seviye İlerlemesi',
+                'mascot.level_progress'.tr(),
                 style: TextStyle(
                   fontSize: 11.5,
                   fontWeight: FontWeight.w700,
@@ -481,7 +483,7 @@ class _MascotWardrobeScreenState extends State<MascotWardrobeScreen>
             children: [
               Expanded(
                 child: _buildWardrobeStatBar(
-                  label: 'Mutluluk',
+                  label: 'mascot.happiness'.tr(),
                   icon: '💖',
                   value: mascot.happiness / 100.0,
                   color: const Color(0xFFEC4899),
@@ -491,7 +493,7 @@ class _MascotWardrobeScreenState extends State<MascotWardrobeScreen>
               const SizedBox(width: 14),
               Expanded(
                 child: _buildWardrobeStatBar(
-                  label: 'Temizlik',
+                  label: 'mascot.hygiene'.tr(),
                   icon: '🧼',
                   value: mascot.hygiene / 100.0,
                   color: AppColors.primaryLight,
@@ -655,18 +657,18 @@ class _MascotWardrobeScreenState extends State<MascotWardrobeScreen>
                               ),
                               borderRadius: BorderRadius.circular(10),
                             ),
-                            child: const Row(
+                            child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(
+                                const Icon(
                                   Icons.check_rounded,
                                   color: Colors.white,
                                   size: 12,
                                 ),
-                                SizedBox(width: 2),
+                                const SizedBox(width: 2),
                                 Text(
-                                  'Takılı',
-                                  style: TextStyle(
+                                  'mascot.equipped_badge'.tr(),
+                                  style: const TextStyle(
                                     color: Colors.white,
                                     fontSize: 10,
                                     fontWeight: FontWeight.w800,
@@ -791,12 +793,12 @@ class _MascotWardrobeScreenState extends State<MascotWardrobeScreen>
                               },
                         child: Text(
                           isEquipped
-                              ? 'Kuşanıldı ✓'
+                              ? 'mascot.equipped_check'.tr()
                               : (isUnlocked
-                                  ? 'Kuşan'
+                                  ? 'mascot.equip'.tr()
                                   : (isPreviewing
-                                      ? 'Önizleniyor'
-                                      : 'Önizle')),
+                                      ? 'mascot.previewing'.tr()
+                                      : 'common.preview'.tr())),
                         ),
                       ),
                     ),
@@ -828,7 +830,13 @@ class _MascotWardrobeScreenState extends State<MascotWardrobeScreen>
     final parts = <String>[];
     if (item.requiredStreak > 0) {
       parts.add(
-        '${item.requiredStreak} Gün Seri ($bestStreak/${item.requiredStreak})',
+        'mascot.req_streak'.tr(
+          args: [
+            item.requiredStreak.toString(),
+            bestStreak.toString(),
+            item.requiredStreak.toString(),
+          ],
+        ),
       );
     }
     if (item.requiredXp > 0) {

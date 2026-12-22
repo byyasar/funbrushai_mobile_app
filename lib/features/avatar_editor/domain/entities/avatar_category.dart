@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
 enum AvatarCategory {
@@ -15,21 +16,21 @@ extension AvatarCategoryX on AvatarCategory {
   String get label {
     switch (this) {
       case AvatarCategory.face:
-        return 'Yüz';
+        return 'avatar.categories.face'.tr();
       case AvatarCategory.hair:
-        return 'Saç';
+        return 'avatar.categories.hair'.tr();
       case AvatarCategory.eyes:
-        return 'Göz';
+        return 'avatar.categories.eyes'.tr();
       case AvatarCategory.mouth:
-        return 'İfade';
+        return 'avatar.categories.mouth'.tr();
       case AvatarCategory.clothing:
-        return 'Kıyafet';
+        return 'avatar.categories.clothing'.tr();
       case AvatarCategory.jersey:
-        return 'Forma';
+        return 'avatar.categories.jersey'.tr();
       case AvatarCategory.accessory:
-        return 'Aksesuar';
+        return 'avatar.categories.accessory'.tr();
       case AvatarCategory.background:
-        return 'Arka Plan';
+        return 'avatar.categories.background'.tr();
     }
   }
 

@@ -1,0 +1,8 @@
+"NSCameraUsageDescription" = "需要相机权限以拍摄个人资料和头像照片。";
+"NSMicrophoneUsageDescription" = "需要麦克风权限以录制音频并使用语音引导功能。";
+"NSPhotoLibraryUsageDescription" = "需要相册权限以选择个人资料或头像照片。";
+"NSPhotoLibraryAddUsageDescription" = "需要相册写入权限以将头像保存到您的图库。";
+"NSCalendarsUsageDescription" = "需要日历权限以添加、更新和删除牙科预约。";
+"NSCalendarsWriteOnlyAccessUsageDescription" = "需要日历权限以添加牙科预约提醒。";
+"NSCalendarsFullAccessUsageDescription" = "需要完全日历权限以管理您的牙科预约。";
+"NSLocationWhenInUseUsageDescription" = "在使用期间可能需要位置权限以支持附近设备和服务功能。";

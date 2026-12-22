@@ -1,0 +1,8 @@
+"NSCameraUsageDescription" = "Kullanıcı profili ve avatar oluşturmak için fotoğraf çekebilmeniz amacıyla kameraya erişim izni gereklidir.";
+"NSMicrophoneUsageDescription" = "Bu uygulama ses kaydetmek ve sesli komutlar için mikrofon erişimine ihtiyaç duyar.";
+"NSPhotoLibraryUsageDescription" = "Avatar ve profil fotoğrafı seçebilmeniz için fotoğraf galerinize erişim izni gereklidir.";
+"NSPhotoLibraryAddUsageDescription" = "Profil fotoğraflarını galerinize kaydedebilmeniz için erişim izni gereklidir.";
+"NSCalendarsUsageDescription" = "Diş randevularınızı cihaz takviminize eklemek, güncellemek ve silmek için takvim erişimi gereklidir.";
+"NSCalendarsWriteOnlyAccessUsageDescription" = "Diş randevularınızı cihaz takviminize eklemek ve hatırlatıcı oluşturmak için takvim erişimi gereklidir.";
+"NSCalendarsFullAccessUsageDescription" = "Diş randevularınızı cihaz takviminizde eklemek, güncellemek ve silmek için tam takvim erişimi gereklidir.";
+"NSLocationWhenInUseUsageDescription" = "Yakındaki cihaz ve servis özelliklerini desteklemek amacıyla yalnızca uygulama kullanımdayken konum bilgisine erişim izni gerekebilir.";

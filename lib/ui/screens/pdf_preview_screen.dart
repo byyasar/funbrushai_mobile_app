@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
@@ -102,7 +103,7 @@ class _PdfPreviewScreenState extends State<PdfPreviewScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('PDF paylaşılırken hata oluştu: $e'),
+            content: Text('pdf.share_error'.tr(args: ['$e'])),
             backgroundColor: AppColors.redMissed,
           ),
         );
@@ -125,7 +126,7 @@ class _PdfPreviewScreenState extends State<PdfPreviewScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Yazdırma başlatılamadı: $e'),
+            content: Text('pdf.print_error'.tr(args: ['$e'])),
             backgroundColor: AppColors.redMissed,
           ),
         );
@@ -150,7 +151,7 @@ class _PdfPreviewScreenState extends State<PdfPreviewScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Metin paylaşılırken hata oluştu: $e'),
+            content: Text('pdf.share_text_error'.tr(args: ['$e'])),
             backgroundColor: AppColors.redMissed,
           ),
         );
@@ -208,13 +209,13 @@ class _PdfPreviewScreenState extends State<PdfPreviewScreen> {
                               ? AppColors.backgroundDark
                               : const Color(0xFFE2E8F0),
                         ),
-                        loadingWidget: const Center(
+                        loadingWidget: Center(
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              CircularProgressIndicator(),
-                              SizedBox(height: 12),
-                              Text('Önizleme hazırlanıyor...'),
+                              const CircularProgressIndicator(),
+                              const SizedBox(height: 12),
+                              Text('pdf.loading_preview'.tr()),
                             ],
                           ),
                         ),
@@ -249,7 +250,7 @@ class _PdfPreviewScreenState extends State<PdfPreviewScreen> {
                               onPressed:
                                   _currentScale > _minScale ? _zoomOut : null,
                               icon: const Icon(Icons.zoom_out_rounded, size: 20),
-                              tooltip: 'Uzaklaştır',
+                              tooltip: 'pdf.zoom_out'.tr(),
                               visualDensity: VisualDensity.compact,
                             ),
                             InkWell(
@@ -278,7 +279,7 @@ class _PdfPreviewScreenState extends State<PdfPreviewScreen> {
                               onPressed:
                                   _currentScale < _maxScale ? _zoomIn : null,
                               icon: const Icon(Icons.zoom_in_rounded, size: 20),
-                              tooltip: 'Yakınlaştır',
+                              tooltip: 'pdf.zoom_in'.tr(),
                               visualDensity: VisualDensity.compact,
                             ),
                           ],
@@ -331,7 +332,7 @@ class _PdfPreviewScreenState extends State<PdfPreviewScreen> {
                                   ),
                                 )
                               : const Icon(Icons.share_rounded, size: 19),
-                          label: const Text('PDF Paylaş'),
+                          label: Text('pdf.share_pdf'.tr()),
                         ),
                       ),
                       const SizedBox(width: 10),
@@ -345,7 +346,7 @@ class _PdfPreviewScreenState extends State<PdfPreviewScreen> {
                             size: AppButtonSize.large,
                           ),
                           icon: const Icon(Icons.print_rounded, size: 19),
-                          label: const Text('Yazdır'),
+                          label: Text('pdf.print'.tr()),
                         ),
                       ),
                     ],
@@ -364,7 +365,7 @@ class _PdfPreviewScreenState extends State<PdfPreviewScreen> {
                           compact: true,
                         ),
                         icon: const Icon(Icons.text_snippet_outlined, size: 18),
-                        label: const Text('Saatli Metin Özeti Olarak Paylaş'),
+                        label: Text('pdf.share_text_summary'.tr()),
                       ),
                     ),
                   ],

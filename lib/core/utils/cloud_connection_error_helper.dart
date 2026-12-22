@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'package:easy_localization/easy_localization.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// Bulut (Supabase) bağlantı hatalarını kullanıcı dostu Türkçe neden + çözüm adımlarına çevirir.
@@ -27,27 +28,25 @@ class CloudConnectionIssue {
 
 class CloudConnectionErrorHelper {
   static CloudConnectionIssue noInternet() {
-    return const CloudConnectionIssue(
-      title: 'İnternet Bağlantısı Bulunamadı',
-      reason:
-          'Çoklu cihaz (Supabase Bulut) moduna bağlanmak için aktif bir internet bağlantısı gerekiyor ancak cihaz şu an ağa erişemiyor.',
+    return CloudConnectionIssue(
+      title: 'errors.cloud_no_internet_title'.tr(),
+      reason: 'errors.cloud_no_internet_reason'.tr(),
       steps: [
-        'Wi-Fi veya mobil veri bağlantınızın açık olduğundan emin olun.',
-        'Uçak modu veya bağlantıyı engelleyen bir VPN açıksa kapatın.',
-        'Bağlantı sağlandıktan sonra "Tekrar Dene" butonuna basın.',
+        'errors.cloud_no_internet_step_1'.tr(),
+        'errors.cloud_no_internet_step_2'.tr(),
+        'errors.cloud_no_internet_step_3'.tr(),
       ],
       canOpenSettings: false,
     );
   }
 
   static CloudConnectionIssue kvkkRequired() {
-    return const CloudConnectionIssue(
-      title: 'KVKK Onayı Gerekli',
-      reason:
-          'Çoklu cihaz (bulut) modunda verileriniz Supabase sunucusuna aktarıldığı için KVKK veri işleme onayı zorunludur.',
+    return CloudConnectionIssue(
+      title: 'errors.cloud_kvkk_title'.tr(),
+      reason: 'errors.cloud_kvkk_reason'.tr(),
       steps: [
-        'Bulut modunu kullanmak için "Tekrar Dene" ile KVKK onayını verin.',
-        'Verilerin yalnızca bu telefonda kalmasını isterseniz "Çevrimdışı Devam Et" seçeneğini seçin.',
+        'errors.cloud_kvkk_step_1'.tr(),
+        'errors.cloud_kvkk_step_2'.tr(),
       ],
       canOpenSettings: false,
     );
@@ -58,7 +57,9 @@ class CloudConnectionErrorHelper {
     final lower = raw.toLowerCase();
 
     // 1. KVKK hatası
-    if (lower.contains('kvkk')) {
+    if (lower.contains('kvkk') ||
+        lower.contains('errors.kvkk_write_blocked'.tr().toLowerCase()) ||
+        lower.contains('sync.kvkk_required'.tr().toLowerCase())) {
       return kvkkRequired();
     }
 
@@ -70,15 +71,15 @@ class CloudConnectionErrorHelper {
         lower.contains('connection refused') ||
         lower.contains('connection reset') ||
         lower.contains('no address associated') ||
-        lower.contains('internet bağlantısı')) {
+        lower.contains('internet bağlantısı') ||
+        lower.contains('errors.no_internet'.tr().toLowerCase())) {
       return CloudConnectionIssue(
-        title: 'Sunucuya Bağlanılamadı',
-        reason:
-            'İnternet bağlantısı kurulamadı veya Supabase sunucusuna erişilemiyor.',
-        steps: const [
-          'Wi-Fi veya mobil verinizin aktif olduğundan emin olun.',
-          'Varsa VPN, özel DNS veya güvenlik duvarını geçici olarak kapatın.',
-          'Özel bir Supabase adresi kullanıyorsanız Bağlantı Ayarları\'ndan URL\'yi kontrol edin.',
+        title: 'errors.cloud_server_unreachable_title'.tr(),
+        reason: 'errors.cloud_server_unreachable_reason'.tr(),
+        steps: [
+          'errors.cloud_server_unreachable_step_1'.tr(),
+          'errors.cloud_server_unreachable_step_2'.tr(),
+          'errors.cloud_server_unreachable_step_3'.tr(),
         ],
         canOpenSettings: true,
         technicalDetail: raw,
@@ -90,13 +91,12 @@ class CloudConnectionErrorHelper {
         lower.contains('timeout') ||
         lower.contains('timed out')) {
       return CloudConnectionIssue(
-        title: 'Bağlantı Zaman Aşımına Uğradı',
-        reason:
-            'Supabase bulut sunucusu beklenen sürede yanıt vermedi.',
-        steps: const [
-          'İnternet bağlantınızın kararlı olduğunu kontrol edin.',
-          'Birkaç saniye bekleyip "Tekrar Dene" butonuna basın.',
-          'Sorun sürerse şimdilik "Çevrimdışı Devam Et" ile devam edip daha sonra buluta geçebilirsiniz.',
+        title: 'errors.cloud_timeout_title'.tr(),
+        reason: 'errors.cloud_timeout_reason'.tr(),
+        steps: [
+          'errors.cloud_timeout_step_1'.tr(),
+          'errors.cloud_timeout_step_2'.tr(),
+          'errors.cloud_timeout_step_3'.tr(),
         ],
         canOpenSettings: true,
         technicalDetail: raw,
@@ -106,12 +106,11 @@ class CloudConnectionErrorHelper {
     // 4. SSL / Sertifika hatası
     if (error is HandshakeException || lower.contains('handshake')) {
       return CloudConnectionIssue(
-        title: 'Güvenli Bağlantı (SSL) Hatası',
-        reason:
-            'Sunucu ile güvenli bağlantı kurulamadı.',
-        steps: const [
-          'Cihazınızın tarih ve saat ayarlarının otomatik/doğru olduğunu kontrol edin.',
-          'Farklı bir ağ (Wi-Fi / mobil veri) üzerinden tekrar deneyin.',
+        title: 'errors.cloud_ssl_title'.tr(),
+        reason: 'errors.cloud_ssl_reason'.tr(),
+        steps: [
+          'errors.cloud_ssl_step_1'.tr(),
+          'errors.cloud_ssl_step_2'.tr(),
         ],
         canOpenSettings: true,
         technicalDetail: raw,
@@ -120,6 +119,7 @@ class CloudConnectionErrorHelper {
 
     // 5. Eksik / hatalı Supabase URL veya API anahtarı
     if (lower.contains('yapılandırılmamış') ||
+        lower.contains('errors.supabase_not_configured'.tr().toLowerCase()) ||
         lower.contains('invalid api key') ||
         lower.contains('apikey') ||
         lower.contains('jwt') ||
@@ -129,13 +129,12 @@ class CloudConnectionErrorHelper {
         lower.contains('forbidden') ||
         lower.contains('invalid url')) {
       return CloudConnectionIssue(
-        title: 'Supabase Yapılandırma / Yetki Hatası',
-        reason:
-            'Supabase bağlantı adresi (URL) veya API anahtarı eksik ya da geçersiz görünüyor.',
-        steps: const [
-          '"Bağlantı Ayarları" ekranını açıp Gelişmiş Bağlantı Ayarları bölümüne gidin.',
-          'Supabase URL (https://....supabase.co) ve API anahtarını kontrol edin.',
-          'Ayarları kaydettikten sonra tekrar deneyin.',
+        title: 'errors.cloud_config_title'.tr(),
+        reason: 'errors.cloud_config_reason'.tr(),
+        steps: [
+          'errors.cloud_config_step_1'.tr(),
+          'errors.cloud_config_step_2'.tr(),
+          'errors.cloud_config_step_3'.tr(),
         ],
         canOpenSettings: true,
         technicalDetail: raw,
@@ -147,14 +146,14 @@ class CloudConnectionErrorHelper {
             (error.code == '42P01' || error.code == 'PGRST205') ||
         lower.contains('42p01') ||
         lower.contains('pgrst205') ||
-        lower.contains('tablosu bulunamadı')) {
+        lower.contains('tablosu bulunamadı') ||
+        lower.contains('errors.devices_table_missing'.tr().toLowerCase())) {
       return CloudConnectionIssue(
-        title: 'Veritabanı Tabloları Hazır Değil',
-        reason:
-            'Supabase projenizde gerekli tablolar (cihazlar / dis_fircalari) henüz oluşturulmamış.',
-        steps: const [
-          'Supabase SQL Editor üzerinde proje içindeki supabase/cihazlar.sql dosyasını çalıştırın.',
-          'Tablolar oluşturulduktan sonra "Tekrar Dene" butonuna basın.',
+        title: 'errors.cloud_tables_missing_title'.tr(),
+        reason: 'errors.cloud_tables_missing_reason'.tr(),
+        steps: [
+          'errors.cloud_tables_missing_step_1'.tr(),
+          'errors.cloud_tables_missing_step_2'.tr(),
         ],
         canOpenSettings: true,
         technicalDetail: raw,
@@ -167,12 +166,11 @@ class CloudConnectionErrorHelper {
         lower.contains('503') ||
         lower.contains('504')) {
       return CloudConnectionIssue(
-        title: 'Bulut Sunucusu Geçici Olarak Erişilemiyor',
-        reason:
-            'Supabase sunucusu şu an geçici bir sorun yaşıyor.',
-        steps: const [
-          'Birkaç dakika sonra tekrar deneyin.',
-          'Beklemeden kullanmak için "Çevrimdışı Devam Et" seçebilirsiniz; daha sonra verilerinizi buluta aktarabilirsiniz.',
+        title: 'errors.cloud_server_5xx_title'.tr(),
+        reason: 'errors.cloud_server_5xx_reason'.tr(),
+        steps: [
+          'errors.cloud_server_5xx_step_1'.tr(),
+          'errors.cloud_server_5xx_step_2'.tr(),
         ],
         canOpenSettings: false,
         technicalDetail: raw,
@@ -191,12 +189,12 @@ class CloudConnectionErrorHelper {
         lower.contains('kullanıcı bulunamadı') ||
         lower.contains('e-posta onaylanmamış')) {
       return CloudConnectionIssue(
-        title: 'Giriş Bilgileri Hatalı',
-        reason: 'Girdiğiniz e-posta adresi veya şifre yanlış.',
-        steps: const [
-          'E-posta adresinizi ve şifrenizi tekrar kontrol edin.',
-          'Şifrenizi unuttuysanız "Parolamı Unuttum" seçeneğini kullanın.',
-          'Hesabınız henüz onaylanmadıysa e-postanızdaki doğrulama bağlantısına tıklayın.',
+        title: 'errors.cloud_invalid_credentials_title'.tr(),
+        reason: 'errors.cloud_invalid_credentials_reason'.tr(),
+        steps: [
+          'errors.cloud_invalid_credentials_step_1'.tr(),
+          'errors.cloud_invalid_credentials_step_2'.tr(),
+          'errors.cloud_invalid_credentials_step_3'.tr(),
         ],
         canOpenSettings: false,
         technicalDetail: raw,
@@ -205,13 +203,11 @@ class CloudConnectionErrorHelper {
 
     // 9. Diğer bilinen uygulama hataları
     return CloudConnectionIssue(
-      title: 'Bulut Bağlantı Sorunu',
-      reason: raw.isNotEmpty
-          ? raw
-          : 'Bulut sunucusuna bağlanırken beklenmeyen bir sorun oluştu.',
-      steps: const [
-        'İnternet bağlantınızı ve Supabase ayarlarınızı kontrol edin.',
-        '"Tekrar Dene" ile yeniden bağlanabilir veya "Çevrimdışı Devam Et" ile yerel modda başlayabilirsiniz.',
+      title: 'errors.cloud_generic_title'.tr(),
+      reason: raw.isNotEmpty ? raw : 'errors.cloud_generic_reason'.tr(),
+      steps: [
+        'errors.cloud_generic_step_1'.tr(),
+        'errors.cloud_generic_step_2'.tr(),
       ],
       canOpenSettings: true,
       technicalDetail: raw,

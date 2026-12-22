@@ -7,6 +7,15 @@
 	<key>CFBundleLocalizations</key>
 	<array>
 		<string>tr</string>
+		<string>en</string>
+		<string>ja</string>
+		<string>de</string>
+		<string>fr</string>
+		<string>es</string>
+		<string>ko</string>
+		<string>zh-Hans</string>
+		<string>zh-Hant</string>
+		<string>pt-BR</string>
 	</array>
 	<key>CFBundleDisplayName</key>
 	<string>FunBrushBoxApp</string>

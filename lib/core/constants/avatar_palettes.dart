@@ -94,47 +94,47 @@ class AvatarPalettes {
   static const List<({String name, Color primary, Color secondary})>
       jerseyPresets = [
     (
-      name: 'Sarı - Lacivert',
+      name: 'avatar.jersey_presets.yellow_navy',
       primary: Color(0xFFFACC15),
       secondary: Color(0xFF1E3A8A),
     ),
     (
-      name: 'Sarı - Kırmızı',
+      name: 'avatar.jersey_presets.yellow_red',
       primary: Color(0xFFFACC15),
       secondary: Color(0xFFDC2626),
     ),
     (
-      name: 'Siyah - Beyaz',
+      name: 'avatar.jersey_presets.black_white',
       primary: Color(0xFF111827),
       secondary: Color(0xFFF8FAFC),
     ),
     (
-      name: 'Bordo - Mavi',
+      name: 'avatar.jersey_presets.claret_blue',
       primary: Color(0xFF881337),
       secondary: Color(0xFF0EA5E9),
     ),
     (
-      name: 'Kırmızı - Beyaz',
+      name: 'avatar.jersey_presets.red_white',
       primary: Color(0xFFDC2626),
       secondary: Color(0xFFF8FAFC),
     ),
     (
-      name: 'Yeşil - Beyaz',
+      name: 'avatar.jersey_presets.green_white',
       primary: Color(0xFF16A34A),
       secondary: Color(0xFFF8FAFC),
     ),
     (
-      name: 'Mavi - Beyaz',
+      name: 'avatar.jersey_presets.blue_white',
       primary: Color(0xFF2563EB),
       secondary: Color(0xFFF8FAFC),
     ),
     (
-      name: 'Turuncu - Siyah',
+      name: 'avatar.jersey_presets.orange_black',
       primary: Color(0xFFF97316),
       secondary: Color(0xFF111827),
     ),
     (
-      name: 'Mor - Beyaz',
+      name: 'avatar.jersey_presets.purple_white',
       primary: Color(0xFF7C3AED),
       secondary: Color(0xFFF8FAFC),
     ),

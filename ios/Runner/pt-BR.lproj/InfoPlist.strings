@@ -1,0 +1,8 @@
+"NSCameraUsageDescription" = "É necessário acesso à câmera para tirar fotos do seu perfil e avatar.";
+"NSMicrophoneUsageDescription" = "É necessário acesso ao microfone para gravar áudio e usar a orientação por voz.";
+"NSPhotoLibraryUsageDescription" = "É necessário acesso à biblioteca de fotos para escolher uma foto de perfil ou avatar.";
+"NSPhotoLibraryAddUsageDescription" = "É necessária permissão para salvar imagens de perfil na sua galeria.";
+"NSCalendarsUsageDescription" = "É necessário acesso ao calendário para adicionar, atualizar e excluir consultas odontológicas.";
+"NSCalendarsWriteOnlyAccessUsageDescription" = "É necessário acesso ao calendário para adicionar lembretes de consultas odontológicas.";
+"NSCalendarsFullAccessUsageDescription" = "É necessário acesso completo ao calendário para gerenciar suas consultas odontológicas.";
+"NSLocationWhenInUseUsageDescription" = "O acesso à localização durante o uso pode ser necessário para recursos de dispositivos próximos.";

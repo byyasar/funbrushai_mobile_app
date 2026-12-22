@@ -1,5 +1,5 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/theme/app_button_styles.dart';
@@ -137,34 +137,32 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(22),
           ),
-          title: const Row(
+          title: Row(
             children: [
-              Icon(Icons.wifi_off_rounded, color: AppColors.amberAccent),
-              SizedBox(width: 10),
+              const Icon(Icons.wifi_off_rounded, color: AppColors.amberAccent),
+              const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  'İnternet Bağlantısı Kapalı',
-                  style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.bold),
+                  'home.offline_internet_title'.tr(),
+                  style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.bold),
                 ),
               ),
             ],
           ),
-          content: const Text(
-            'Uygulama şu an Supabase (İnternet) modunda çalışıyor ancak cihazda aktif internet bağlantısı yok.\n\n'
-            '• Bulut senkronizasyonu için Wi-Fi veya mobil verinizi açıp "Tekrar Dene"ye basın.\n'
-            '• İnternetsiz devam etmek için "Yerel Moda Geç" seçeneğini kullanabilirsiniz.',
-            style: TextStyle(fontSize: 13, height: 1.45),
+          content: Text(
+            'home.offline_internet_body'.tr(),
+            style: const TextStyle(fontSize: 13, height: 1.45),
           ),
           actions: [
             TextButton.icon(
               onPressed: () => Navigator.of(ctx).pop('local'),
               icon: const Icon(Icons.phone_android_rounded, size: 17),
-              label: const Text('Yerel Moda Geç'),
+              label: Text('home.switch_local'.tr()),
             ),
             ElevatedButton.icon(
               onPressed: () => Navigator.of(ctx).pop('retry'),
               icon: const Icon(Icons.refresh_rounded, size: 17),
-              label: const Text('Tekrar Dene'),
+              label: Text('common.retry'.tr()),
               style: AppButtonStyles.primary(ctx),
             ),
           ],
@@ -176,10 +174,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         await SyncService().setStorageMode(StorageMode.local);
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'Çevrimdışı (Yerel) moda geçildi. İnternet olmadan güvenle devam edebilirsiniz.',
-            ),
+          SnackBar(
+            content: Text('home.switched_local_detail'.tr()),
             backgroundColor: AppColors.greenSuccess,
           ),
         );
@@ -192,18 +188,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           await _loadToothbrushes();
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('İnternet bağlantısı sağlandı, veriler güncellendi.'),
+              SnackBar(
+                content: Text('home.internet_restored'.tr()),
                 backgroundColor: AppColors.greenSuccess,
               ),
             );
           }
         } else {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text(
-                'İnternet hâlâ kapalı. İnterneti açabilir veya üstteki çubuktan Yerel moda geçebilirsiniz.',
-              ),
+            SnackBar(
+              content: Text('home.internet_still_off'.tr()),
               backgroundColor: AppColors.amberAccent,
             ),
           );
@@ -241,21 +235,21 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       showDialog<void>(
         context: context,
         barrierDismissible: false,
-        builder: (_) => const PopScope(
+        builder: (_) => PopScope(
           canPop: false,
           child: AlertDialog(
             content: Row(
               children: [
-                SizedBox(
+                const SizedBox(
                   width: 22,
                   height: 22,
                   child: CircularProgressIndicator(strokeWidth: 2.4),
                 ),
-                SizedBox(width: 14),
+                const SizedBox(width: 14),
                 Expanded(
                   child: Text(
-                    'Bulut sunucusuna bağlanılıyor...',
-                    style: TextStyle(fontSize: 13.5),
+                    'home.connecting_cloud'.tr(),
+                    style: const TextStyle(fontSize: 13.5),
                   ),
                 ),
               ],
@@ -313,10 +307,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         await SyncService().setStorageMode(StorageMode.local);
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'Bulut girişi/kaydı yapılmadığı için Çevrimdışı (Yerel) modda başlatıldı.',
-            ),
+          SnackBar(
+            content: Text('home.cloud_auth_skipped_local'.tr()),
           ),
         );
         return;
@@ -438,20 +430,20 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         if (!mounted) return;
         setState(() {
           _isLoading = false;
-          _loadError = 'Kullanıcı ve fırça bilgileri yüklenemedi.';
+          _loadError = 'home.load_failed'.tr();
         });
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
               isLocal
-                  ? 'Yerel veriler yüklenirken bir sorun oluştu.'
-                  : 'Supabase bağlantısı kurulamadı. Çevrimdışı moda geçebilirsiniz.',
+                  ? 'home.local_load_error'.tr()
+                  : 'home.cloud_load_error'.tr(),
             ),
             backgroundColor: AppColors.redMissed,
             action: isLocal
                 ? null
                 : SnackBarAction(
-                    label: 'Çevrimdışı Geç',
+                    label: 'home.go_offline'.tr(),
                     textColor: Colors.white,
                     onPressed: () async {
                       await SyncService().setStorageMode(StorageMode.local);
@@ -509,7 +501,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                         )
                       else if (_loadError != null && _toothbrushes.isEmpty)
                         AppStateView.error(
-                          title: 'Bağlantı Kurulamadı',
+                          title: 'home.connection_failed'.tr(),
                           message: _loadError,
                           onRetry: _loadToothbrushes,
                           compact: true,
@@ -521,9 +513,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                             if (activeBrushes.isEmpty) {
                               return AppStateView.empty(
                                 icon: Icons.people_outline_rounded,
-                                title: 'Aktif kullanıcı bulunamadı',
-                                message: 'Cihaz ayarlarından kullanıcı ekleyebilir veya mevcut kullanıcıları aktif edebilirsiniz.',
-                                actionLabel: 'Cihaz Ayarları',
+                                title: 'home.no_active_users'.tr(),
+                                message: 'home.no_active_users_desc'.tr(),
+                                actionLabel: 'drawer.device_settings'.tr(),
                                 actionIcon: Icons.settings_input_composite_rounded,
                                 compact: true,
                                 onAction: () async {
@@ -543,8 +535,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                               children: [
                                 _buildSectionHeaderCard(
                                   context,
-                                  title: 'Kullanıcılar',
-                                  subtitle: 'Fırça durumları ve kullanım süreleri',
+                                  title: 'home.users_title'.tr(),
+                                  subtitle: 'home.users_subtitle'.tr(),
                                   icon: Icons.people_alt_rounded,
                                   color: const Color(0xFF2563EB),
                                   count: activeBrushes.length,
@@ -563,10 +555,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                         constraints: const BoxConstraints(minHeight: 74),
                         child: _buildNavigationCard(
                           context,
-                          title: 'Diş Randevularım',
+                          title: 'home.appointments'.tr(),
                           subtitle: _nextAppointment != null
-                              ? '${_nextAppointment!.memberName} • ${DateFormat('d MMM', 'tr').format(_nextAppointment!.dateTime)} (${_nextAppointment!.countdownLabel})'
-                              : 'Randevu, hatırlatıcı ve kontrol takibi',
+                              ? '${_nextAppointment!.memberName} • ${DateFormat('d MMM', context.locale.toString()).format(_nextAppointment!.dateTime)} (${_nextAppointment!.countdownLabel})'
+                              : 'home.appointments_subtitle'.tr(),
                           icon: Icons.event_note_rounded,
                           color: const Color(0xFF0D9488),
                           onTap: () {
@@ -585,8 +577,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                         constraints: const BoxConstraints(minHeight: 74),
                         child: _buildNavigationCard(
                           context,
-                          title: 'Sorumluluk Duvarı',
-                          subtitle: 'Son 7 günlük fırçalama takibi',
+                          title: 'home.social_wall'.tr(),
+                          subtitle: 'home.social_wall_subtitle'.tr(),
                           icon: Icons.fact_check_rounded,
                           color: const Color(0xFF7C3AED),
                           onTap: () {
@@ -603,8 +595,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                         constraints: const BoxConstraints(minHeight: 74),
                         child: _buildNavigationCard(
                           context,
-                          title: 'Aile Skor Tablosu',
-                          subtitle: 'Haftanın Hijyen Lideri 👑',
+                          title: 'home.family_leaderboard'.tr(),
+                          subtitle: 'home.leaderboard_subtitle'.tr(),
                           icon: Icons.emoji_events_rounded,
                           color: const Color(0xFFD97706),
                           onTap: () {
@@ -648,10 +640,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             size: 18,
           ),
           const SizedBox(width: 8),
-          const Expanded(
+          Expanded(
             child: Text(
-              'İnternet kapalı (Bulut Modu)',
-              style: TextStyle(
+              'home.offline_internet_banner'.tr(),
+              style: const TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w700,
               ),
@@ -673,9 +665,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               minimumSize: Size.zero,
               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
             ),
-            child: const Text(
-              'Tekrar Dene',
-              style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold),
+            child: Text(
+              'common.retry'.tr(),
+              style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold),
             ),
           ),
           const SizedBox(width: 4),
@@ -686,8 +678,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               await _loadToothbrushes();
               if (!context.mounted) return;
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Çevrimdışı (Yerel) moda geçildi.'),
+                SnackBar(
+                  content: Text('home.switched_local'.tr()),
                   backgroundColor: AppColors.greenSuccess,
                 ),
               );
@@ -702,9 +694,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 borderRadius: BorderRadius.circular(10),
               ),
             ),
-            child: const Text(
-              'Yerel Mod',
-              style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
+            child: Text(
+              'home.local_mode_short'.tr(),
+              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
             ),
           ),
         ],
@@ -929,7 +921,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 ),
               ),
               child: Text(
-                '$count Kullanıcı',
+                'home.users_count'.tr(args: ['$count']),
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.bold,

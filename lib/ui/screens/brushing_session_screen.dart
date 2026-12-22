@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
 import 'package:audioplayers/audioplayers.dart';
+import 'package:easy_localization/easy_localization.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -79,12 +80,12 @@ class _BrushingSessionScreenState extends State<BrushingSessionScreen>
     return (_elapsedSeconds ~/ 30).clamp(0, 3);
   }
 
-  static const List<String> _quarterLabels = [
-    'Üst Sağ',
-    'Üst Sol',
-    'Alt Sol',
-    'Alt Sağ',
-  ];
+  static List<String> get _quarterLabels => [
+        'brushing.quarter_upper_right'.tr(),
+        'brushing.quarter_upper_left'.tr(),
+        'brushing.quarter_lower_left'.tr(),
+        'brushing.quarter_lower_right'.tr(),
+      ];
 
   @override
   void initState() {
@@ -486,7 +487,7 @@ class _BrushingSessionScreenState extends State<BrushingSessionScreen>
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
-                content: Text('${widget.user.name} için müzik seçildi: $fileName'),
+                content: Text('brushing.music_selected'.tr(args: [widget.user.name, fileName])),
                 backgroundColor: AppColors.greenSuccess,
                 duration: const Duration(seconds: 2),
               ),
@@ -498,7 +499,7 @@ class _BrushingSessionScreenState extends State<BrushingSessionScreen>
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Müzik seçilirken hata oluştu: $e'),
+            content: Text('brushing.music_pick_error'.tr(args: ['$e'])),
             backgroundColor: AppColors.redMissed,
           ),
         );
@@ -726,7 +727,7 @@ class _BrushingSessionScreenState extends State<BrushingSessionScreen>
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    '${widget.user.name} için 2 dakikalık fırçalama kaydedildi!',
+                    'brushing.saved_for_user'.tr(args: [widget.user.name]),
                   ),
                 ),
               ],
@@ -740,7 +741,7 @@ class _BrushingSessionScreenState extends State<BrushingSessionScreen>
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Fırçalama kaydedilemedi: $e'),
+            content: Text('brushing.save_error'.tr(args: ['$e'])),
             backgroundColor: AppColors.redMissed,
           ),
         );
@@ -757,21 +758,21 @@ class _BrushingSessionScreenState extends State<BrushingSessionScreen>
     final shouldLeave = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Seansdan Çıkılsın mı?'),
+        title: Text('brushing.leave_dialog_title'.tr()),
         content: Text(
           _isCompleted
-              ? '2 dakikalık fırçalamanızı henüz kaydetmediniz. Çıkarsanız bu seans kaydedilmeyecek.'
-              : 'Devam eden fırçalama seansı iptal edilecek. Çıkmak istediğinize emin misiniz?',
+              ? 'brushing.leave_dialog_completed'.tr()
+              : 'brushing.leave_dialog_active'.tr(),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Kal'),
+            child: Text('brushing.leave_stay'.tr()),
           ),
           ElevatedButton(
             onPressed: () => Navigator.of(ctx).pop(true),
             style: AppButtonStyles.destructive(ctx),
-            child: const Text('Çık'),
+            child: Text('brushing.leave_confirm'.tr()),
           ),
         ],
       ),
@@ -820,7 +821,7 @@ class _BrushingSessionScreenState extends State<BrushingSessionScreen>
               child: Column(
                 children: [
                   AppBanner(
-                    title: 'Fırçalama Seansı',
+                    title: 'brushing.title'.tr(),
                     subtitle: widget.user.name,
                     showBackButton: true,
                   ),
@@ -916,10 +917,10 @@ class _BrushingSessionScreenState extends State<BrushingSessionScreen>
                     ),
                     Text(
                       _isCompleted
-                          ? '2 dakikalık fırçalama tamamlandı!'
+                          ? 'brushing.completed_2min'.tr()
                           : (_isRunning
-                              ? 'Aktif Bölge: ${_quarterLabels[_activeQuarterIndex]}'
-                              : 'Hedef süre: 2 dakika (4 × 30 sn)'),
+                              ? 'brushing.active_quarter'.tr(args: [_quarterLabels[_activeQuarterIndex]])
+                              : 'brushing.target_duration'.tr()),
                       style: TextStyle(
                         fontSize: 12,
                         color: _isCompleted ? AppColors.greenSuccess : mutedColor,
@@ -1021,8 +1022,8 @@ class _BrushingSessionScreenState extends State<BrushingSessionScreen>
                         ),
                         Text(
                           _isCompleted
-                              ? 'Tebrikler!'
-                              : 'Geçen: ${_formatSeconds(_elapsedSeconds)}',
+                              ? 'brushing.congrats'.tr()
+                              : 'brushing.elapsed_value'.tr(args: [_formatSeconds(_elapsedSeconds)]),
                           style: TextStyle(
                             fontSize: 10.5,
                             color: _isCompleted
@@ -1084,7 +1085,7 @@ class _BrushingSessionScreenState extends State<BrushingSessionScreen>
                   child: Column(
                     children: [
                       Text(
-                        '${i + 1}. Bölge',
+                        'brushing.quarter_number'.tr(args: ['${i + 1}']),
                         style: TextStyle(
                           fontSize: 10.5,
                           fontWeight: FontWeight.bold,
@@ -1130,10 +1131,12 @@ class _BrushingSessionScreenState extends State<BrushingSessionScreen>
                   ),
                   label: Text(
                     _isCompleted
-                        ? 'Tamamlandı'
+                        ? 'common.done'.tr()
                         : (_isRunning
-                            ? 'Duraklat'
-                            : (_elapsedSeconds > 0 ? 'Devam Et' : 'Başlat')),
+                            ? 'brushing.pause'.tr()
+                            : (_elapsedSeconds > 0
+                                ? 'brushing.resume'.tr()
+                                : 'brushing.start'.tr())),
                     style: const TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.bold,
@@ -1167,7 +1170,7 @@ class _BrushingSessionScreenState extends State<BrushingSessionScreen>
               OutlinedButton.icon(
                 onPressed: _elapsedSeconds == 0 ? null : _resetSession,
                 icon: const Icon(Icons.replay_rounded, size: 19),
-                label: const Text('Sıfırla'),
+                label: Text('brushing.reset'.tr()),
                 style: AppButtonStyles.outlined(
                   context,
                   size: AppButtonSize.large,
@@ -1216,17 +1219,17 @@ class _BrushingSessionScreenState extends State<BrushingSessionScreen>
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
-                            'Sesli yönlendirmeler',
-                            style: TextStyle(
+                          Text(
+                            'brushing.voice_guidance_title'.tr(),
+                            style: const TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
                           Text(
                             _voiceGuidanceEnabled
-                                ? 'Her 30 saniyede bölge geçiş uyarısı verilir'
-                                : 'Kapalı — sadece görsel takip yapılır',
+                                ? 'brushing.voice_guidance_on'.tr()
+                                : 'brushing.voice_guidance_off'.tr(),
                             style: TextStyle(
                               fontSize: 11,
                               color: mutedColor,
@@ -1282,17 +1285,17 @@ class _BrushingSessionScreenState extends State<BrushingSessionScreen>
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
-                            '30 sn kısa bip sesi',
-                            style: TextStyle(
+                          Text(
+                            'brushing.short_beep_title'.tr(),
+                            style: const TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
                           Text(
                             _shortBeepEnabled
-                                ? 'Her 30 sn\'de bir kez (bölge geçişinde) tek bip çalar'
-                                : 'Kapalı — bölge geçişinde bip yok',
+                                ? 'brushing.short_beep_on'.tr()
+                                : 'brushing.short_beep_off'.tr(),
                             style: TextStyle(
                               fontSize: 11,
                               color: mutedColor,
@@ -1349,17 +1352,17 @@ class _BrushingSessionScreenState extends State<BrushingSessionScreen>
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
-                              'Kum saati tik sesi (kum tanesi düştükçe)',
-                              style: TextStyle(
+                            Text(
+                              'brushing.hourglass_tick_title'.tr(),
+                              style: const TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
                             Text(
                               _hourglassTickEnabled
-                                  ? 'Kum tanesi düştükçe tik sesi çalar'
-                                  : 'Kapalı — kum saatinde ses yok',
+                                  ? 'brushing.hourglass_tick_on'.tr()
+                                  : 'brushing.hourglass_tick_off'.tr(),
                               style: TextStyle(
                                 fontSize: 11,
                                 color: mutedColor,
@@ -1431,17 +1434,17 @@ class _BrushingSessionScreenState extends State<BrushingSessionScreen>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'Fırçalama Müziği',
-                      style: TextStyle(
+                    Text(
+                      'brushing.music_title'.tr(),
+                      style: const TextStyle(
                         fontWeight: FontWeight.bold,
                         fontSize: 14,
                       ),
                     ),
                     Text(
                       _hasValidMusic
-                          ? (_musicName ?? 'Seçili Müzik')
-                          : '${widget.user.name} için henüz müzik seçilmedi',
+                          ? (_musicName ?? 'brushing.selected_music'.tr())
+                          : 'brushing.no_music_for_user'.tr(args: [widget.user.name]),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
@@ -1465,7 +1468,9 @@ class _BrushingSessionScreenState extends State<BrushingSessionScreen>
                       )
                     : const Icon(Icons.library_music_rounded, size: 16),
                 label: Text(
-                  _hasValidMusic ? 'Değiştir' : 'Müzik Seç',
+                  _hasValidMusic
+                      ? 'brushing.change_music'.tr()
+                      : 'brushing.select_music'.tr(),
                   style: const TextStyle(fontSize: 12),
                 ),
                 style: AppButtonStyles.outlined(
@@ -1566,7 +1571,9 @@ class _BrushingSessionScreenState extends State<BrushingSessionScreen>
                   ),
                   IconButton(
                     onPressed: _toggleMute,
-                    tooltip: _isMuted ? 'Sesi Aç' : 'Sessize Al',
+                    tooltip: _isMuted
+                        ? 'brushing.unmute'.tr()
+                        : 'brushing.mute'.tr(),
                     icon: Icon(
                       _isMuted
                           ? Icons.volume_off_rounded
@@ -1603,7 +1610,7 @@ class _BrushingSessionScreenState extends State<BrushingSessionScreen>
                   ),
                   const SizedBox(width: 6),
                   Text(
-                    'Ses',
+                    'brushing.volume_label'.tr(),
                     style: TextStyle(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w600,
@@ -1653,7 +1660,7 @@ class _BrushingSessionScreenState extends State<BrushingSessionScreen>
           ] else ...[
             const SizedBox(height: 8),
             Text(
-              'Kişiye özel müzik seçebilirsiniz. Seçtiğiniz müzik sonraki fırçalamalarda bu kişi için otomatik gelir.',
+              'brushing.music_hint'.tr(),
               style: TextStyle(fontSize: 11.5, color: mutedColor),
             ),
           ],
@@ -1699,17 +1706,17 @@ class _BrushingSessionScreenState extends State<BrushingSessionScreen>
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
-                            'Süre bittiğinde müzik devam etsin',
-                            style: TextStyle(
+                          Text(
+                            'brushing.continue_music_title'.tr(),
+                            style: const TextStyle(
                               fontSize: 12.5,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
                           Text(
                             _continueMusicAfterFinish
-                                ? '2 dakika dolsa da müzik çalmaya devam eder'
-                                : '2 dakika dolunca müzik otomatik durur',
+                                ? 'brushing.continue_music_on'.tr()
+                                : 'brushing.continue_music_off'.tr(),
                             style: TextStyle(
                               fontSize: 11,
                               color: mutedColor,
@@ -1765,17 +1772,17 @@ class _BrushingSessionScreenState extends State<BrushingSessionScreen>
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
-                            'Aynı müzik kaldığı yerden devam etsin',
-                            style: TextStyle(
+                          Text(
+                            'brushing.resume_music_title'.tr(),
+                            style: const TextStyle(
                               fontSize: 12.5,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
                           Text(
                             _resumeSameMusicFromLastPos
-                                ? 'Sonraki seansta aynı şarkı kaldığı saniyeden başlar'
-                                : 'Her fırçalama seansında şarkı baştan başlar',
+                                ? 'brushing.resume_music_on'.tr()
+                                : 'brushing.resume_music_off'.tr(),
                             style: TextStyle(
                               fontSize: 11,
                               color: mutedColor,
@@ -1833,8 +1840,8 @@ class _BrushingSessionScreenState extends State<BrushingSessionScreen>
                           ),
                           Text(
                             _isCompleted
-                                ? '2 dakikalık fırçalama tamamlandı!'
-                                : 'Aktif Bölge: ${_quarterLabels[_activeQuarterIndex]}',
+                                ? 'brushing.completed_2min'.tr()
+                                : 'brushing.active_quarter'.tr(args: [_quarterLabels[_activeQuarterIndex]]),
                             style: TextStyle(
                               color: _isCompleted
                                   ? AppColors.greenSuccess
@@ -1854,18 +1861,18 @@ class _BrushingSessionScreenState extends State<BrushingSessionScreen>
                           color: Colors.white.withValues(alpha: 0.10),
                           borderRadius: BorderRadius.circular(12),
                         ),
-                        child: const Row(
+                        child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(
+                            const Icon(
                               Icons.close_fullscreen_rounded,
                               color: Colors.white70,
                               size: 15,
                             ),
-                            SizedBox(width: 5),
+                            const SizedBox(width: 5),
                             Text(
-                              'Küçült',
-                              style: TextStyle(
+                              'brushing.minimize'.tr(),
+                              style: const TextStyle(
                                 color: Colors.white70,
                                 fontSize: 11.5,
                                 fontWeight: FontWeight.w600,
@@ -1901,7 +1908,7 @@ class _BrushingSessionScreenState extends State<BrushingSessionScreen>
                 Padding(
                   padding: const EdgeInsets.only(bottom: 14),
                   child: Text(
-                    'Küçültmek için ekrana dokunun',
+                    'brushing.tap_to_minimize'.tr(),
                     style: TextStyle(
                       color: Colors.white.withValues(alpha: 0.55),
                       fontSize: 12,
@@ -1949,10 +1956,10 @@ class _BrushingSessionScreenState extends State<BrushingSessionScreen>
                 ),
           label: Text(
             _isSaving
-                ? 'Kaydediliyor...'
+                ? 'brushing.saving'.tr()
                 : (_isCompleted
-                    ? 'Fırçalamayı Kaydet'
-                    : 'Fırçalamayı Kaydet (${_formatSeconds(_remainingSeconds)} kaldı)'),
+                    ? 'brushing.save_brushing'.tr()
+                    : 'brushing.save_brushing_remaining'.tr(args: [_formatSeconds(_remainingSeconds)])),
             style: const TextStyle(
               fontSize: 15,
               fontWeight: FontWeight.bold,

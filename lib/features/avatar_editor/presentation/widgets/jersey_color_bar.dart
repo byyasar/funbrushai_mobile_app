@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../../../core/constants/app_colors.dart';
@@ -48,7 +49,7 @@ class _JerseyColorBarState extends State<JerseyColorBar> {
             padding: const EdgeInsets.symmetric(horizontal: 16),
             children: [
               _buildSlotPill(
-                label: '1. Renk',
+                label: 'avatar.jersey_color_1'.tr(),
                 color: widget.primaryColor,
                 selected: !_editingSecondary,
                 isDark: isDark,
@@ -61,7 +62,7 @@ class _JerseyColorBarState extends State<JerseyColorBar> {
               _buildSwapButton(isDark),
               const SizedBox(width: 6),
               _buildSlotPill(
-                label: '2. Renk',
+                label: 'avatar.jersey_color_2'.tr(),
                 color: widget.secondaryColor,
                 selected: _editingSecondary,
                 isDark: isDark,
@@ -87,7 +88,7 @@ class _JerseyColorBarState extends State<JerseyColorBar> {
                 return Padding(
                   padding: const EdgeInsets.only(right: 8),
                   child: Tooltip(
-                    message: preset.name,
+                    message: preset.name.tr(),
                     child: GestureDetector(
                       onTap: () {
                         HapticFeedback.selectionClick();
@@ -269,7 +270,7 @@ class _JerseyColorBarState extends State<JerseyColorBar> {
 
   Widget _buildSwapButton(bool isDark) {
     return Tooltip(
-      message: 'Renkleri Değiştir',
+      message: 'avatar.swap_colors'.tr(),
       child: GestureDetector(
         onTap: () {
           HapticFeedback.lightImpact();

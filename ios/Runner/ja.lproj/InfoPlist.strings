@@ -1,0 +1,8 @@
+"NSCameraUsageDescription" = "プロフィールとアバター用の写真を撮影するためにカメラへのアクセスが必要です。";
+"NSMicrophoneUsageDescription" = "音声録音および音声ガイド機能のためにマイクへのアクセスが必要です。";
+"NSPhotoLibraryUsageDescription" = "プロフィールやアバター写真を選択するために写真ライブラリへのアクセスが必要です。";
+"NSPhotoLibraryAddUsageDescription" = "プロフィール画像を保存するために写真ライブラリへの追加権限が必要です。";
+"NSCalendarsUsageDescription" = "歯科予約の追加・更新・削除のためにカレンダーへのアクセスが必要です。";
+"NSCalendarsWriteOnlyAccessUsageDescription" = "歯科予約のリマインダーを追加するためにカレンダーへのアクセスが必要です。";
+"NSCalendarsFullAccessUsageDescription" = "歯科予約の追加・更新・削除のためにカレンダーのフルアクセスが必要です。";
+"NSLocationWhenInUseUsageDescription" = "近くのデバイスやサービス機能をサポートするために使用中の位置情報が必要な場合があります。";

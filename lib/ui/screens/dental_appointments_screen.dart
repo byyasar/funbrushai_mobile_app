@@ -1,6 +1,6 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:intl/intl.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/theme/app_button_styles.dart';
 import '../../core/services/dental_appointment_service.dart';
@@ -22,10 +22,12 @@ class DentalAppointmentsScreen extends StatefulWidget {
 }
 
 class _DentalAppointmentsScreenState extends State<DentalAppointmentsScreen> {
+  static const String _allMembersKey = '__all__';
+
   List<DentalAppointment> _appointments = [];
   List<Toothbrush> _brushes = [];
   bool _isLoading = true;
-  String _selectedMember = 'Tümü';
+  String _selectedMember = _allMembersKey;
   bool _showUpcoming = true;
 
   @override
@@ -66,14 +68,14 @@ class _DentalAppointmentsScreenState extends State<DentalAppointmentsScreen> {
     for (final a in _appointments) {
       if (a.memberName.trim().isNotEmpty) names.add(a.memberName.trim());
     }
-    return ['Tümü', ...names];
+    return [_allMembersKey, ...names];
   }
 
   List<DentalAppointment> get _filteredAppointments {
     return _appointments.where((a) {
       final matchTab = _showUpcoming ? a.isUpcoming : a.isPast;
       final matchMember =
-          _selectedMember == 'Tümü' || a.memberName == _selectedMember;
+          _selectedMember == _allMembersKey || a.memberName == _selectedMember;
       return matchTab && matchMember;
     }).toList();
   }
@@ -84,7 +86,7 @@ class _DentalAppointmentsScreenState extends State<DentalAppointmentsScreen> {
         builder: (_) => DentalAppointmentFormScreen(
           familyBrushes: _brushes,
           initialMemberName:
-              _selectedMember != 'Tümü' ? _selectedMember : null,
+              _selectedMember != _allMembersKey ? _selectedMember : null,
         ),
       ),
     );
@@ -127,8 +129,8 @@ class _DentalAppointmentsScreenState extends State<DentalAppointmentsScreen> {
         child: Column(
           children: [
             AppBanner(
-              title: 'Diş Randevularım',
-              subtitle: DateFormat('MMMM yyyy', 'tr').format(DateTime.now()),
+              title: 'home.appointments'.tr(),
+              subtitle: DateFormat('MMMM yyyy', context.locale.toString()).format(DateTime.now()),
               showBackButton: true,
             ),
             Expanded(
@@ -204,7 +206,7 @@ class _DentalAppointmentsScreenState extends State<DentalAppointmentsScreen> {
                             ),
                             child: Center(
                               child: Text(
-                                name,
+                                name == _allMembersKey ? 'common.all'.tr() : name,
                                 style: TextStyle(
                                   fontSize: 12,
                                   fontWeight: selected
@@ -245,14 +247,16 @@ class _DentalAppointmentsScreenState extends State<DentalAppointmentsScreen> {
                       children: [
                         Expanded(
                           child: _buildSegmentButton(
-                            label: 'Yaklaşan ($upcomingCount)',
+                            label: 'appointments.tab_upcoming'
+                                .tr(args: [upcomingCount.toString()]),
                             active: _showUpcoming,
                             onTap: () => setState(() => _showUpcoming = true),
                           ),
                         ),
                         Expanded(
                           child: _buildSegmentButton(
-                            label: 'Geçmiş ($pastCount)',
+                            label: 'appointments.tab_past'
+                                .tr(args: [pastCount.toString()]),
                             active: !_showUpcoming,
                             onTap: () => setState(() => _showUpcoming = false),
                           ),
@@ -275,8 +279,8 @@ class _DentalAppointmentsScreenState extends State<DentalAppointmentsScreen> {
                       padding: const EdgeInsets.only(left: 4, bottom: 8),
                       child: Text(
                         _showUpcoming
-                            ? 'Diğer Yaklaşan Randevular'
-                            : 'Tamamlanan / Geçmiş Randevular',
+                            ? 'appointments.other_upcoming'.tr()
+                            : 'appointments.past_completed'.tr(),
                         style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.bold,
@@ -351,7 +355,7 @@ class _DentalAppointmentsScreenState extends State<DentalAppointmentsScreen> {
               day.month == now.month &&
               day.day == now.day;
           final hasApt = hasAppointmentOn(day);
-          final dayShort = DateFormat('E', 'tr').format(day);
+          final dayShort = DateFormat('E', context.locale.toString()).format(day);
 
           return Expanded(
             child: Container(
@@ -483,9 +487,9 @@ class _DentalAppointmentsScreenState extends State<DentalAppointmentsScreen> {
                         ),
                       ),
                       const SizedBox(width: 8),
-                      const Text(
-                        'Randevu Ekle',
-                        style: TextStyle(
+                      Text(
+                        'appointments.add_button'.tr(),
+                        style: const TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w800,
                           color: Colors.white,
@@ -624,7 +628,7 @@ class _DentalAppointmentsScreenState extends State<DentalAppointmentsScreen> {
             ),
             const SizedBox(height: 14),
             Text(
-              '${apt.typeEmoji} ${apt.appointmentType}',
+              '${apt.typeEmoji} ${apt.localizedType}',
               style: const TextStyle(
                 color: Colors.white,
                 fontSize: 19,
@@ -651,7 +655,7 @@ class _DentalAppointmentsScreenState extends State<DentalAppointmentsScreen> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    '📅 ${DateFormat('d MMM yyyy • HH:mm', 'tr').format(apt.dateTime)}',
+                    '📅 ${DateFormat('d MMM yyyy • HH:mm', context.locale.toString()).format(apt.dateTime)}',
                     style: const TextStyle(
                       color: Colors.white,
                       fontWeight: FontWeight.w600,
@@ -665,9 +669,9 @@ class _DentalAppointmentsScreenState extends State<DentalAppointmentsScreen> {
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(10),
                     ),
-                    child: const Text(
-                      'Detay ›',
-                      style: TextStyle(
+                    child: Text(
+                      'appointments.detail_link'.tr(),
+                      style: const TextStyle(
                         color: AppColors.primary,
                         fontWeight: FontWeight.bold,
                         fontSize: 12,
@@ -737,7 +741,7 @@ class _DentalAppointmentsScreenState extends State<DentalAppointmentsScreen> {
                     children: [
                       Expanded(
                         child: Text(
-                          apt.appointmentType,
+                          apt.localizedType,
                           style: const TextStyle(
                             fontWeight: FontWeight.bold,
                             fontSize: 14,
@@ -773,7 +777,7 @@ class _DentalAppointmentsScreenState extends State<DentalAppointmentsScreen> {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    '📅 ${DateFormat('d MMM yyyy • HH:mm', 'tr').format(apt.dateTime)}',
+                    '📅 ${DateFormat('d MMM yyyy • HH:mm', context.locale.toString()).format(apt.dateTime)}',
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
@@ -817,16 +821,16 @@ class _DentalAppointmentsScreenState extends State<DentalAppointmentsScreen> {
           const SizedBox(height: 12),
           Text(
             _showUpcoming
-                ? 'Henüz Yaklaşan Randevu Yok'
-                : 'Geçmiş Randevu Bulunamadı',
+                ? 'appointments.no_upcoming'.tr()
+                : 'appointments.no_past'.tr(),
             style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 6),
           Text(
             _showUpcoming
-                ? 'Ailenizin 6 aylık rutin diş kontrollerini ve randevularını buradan kolayca takip edebilirsiniz.'
-                : 'Tamamlanan diş randevularınız burada arşivlenir.',
+                ? 'appointments.empty_upcoming_desc'.tr()
+                : 'appointments.past_desc'.tr(),
             style: TextStyle(fontSize: 13, color: mutedColor, height: 1.4),
             textAlign: TextAlign.center,
           ),
@@ -839,7 +843,7 @@ class _DentalAppointmentsScreenState extends State<DentalAppointmentsScreen> {
                 size: AppButtonSize.large,
               ),
               icon: const Icon(Icons.add_rounded),
-              label: const Text('İlk Randevuyu Ekle'),
+              label: Text('appointments.add_first'.tr()),
             ),
           ],
         ],

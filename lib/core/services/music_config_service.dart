@@ -1,11 +1,13 @@
 import 'dart:async';
 import 'dart:io';
 import 'package:audioplayers/audioplayers.dart';
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../constants/app_locales.dart';
 import '../utils/beep_wav_generator.dart';
 import 'device_config_service.dart';
 
@@ -41,13 +43,8 @@ class MusicConfig {
     this.musicPath,
     this.musicName,
     this.alertType = AlertSoundType.tts,
-    this.singleTtsText = 'Diğer bölgeye geçin',
-    this.intervalTtsTexts = const [
-      '1. Bölge bitti, diğer tarafa geçin',
-      '2. Bölge bitti, alt dişlere geçin',
-      '3. Bölge bitti, son tarafa geçin',
-      'Harika! Fırçalama tamamlandı',
-    ],
+    this.singleTtsText = '',
+    this.intervalTtsTexts = const ['', '', '', ''],
     this.useSeparateTexts = false,
     this.musicVolume = 0.8,
     this.alertVolume = 1.0,
@@ -101,6 +98,23 @@ class MusicConfigService {
   static const String _keyUserMusicLastPathPrefix = 'brushing_user_music_last_path_';
   static const String _keyShortBeepEnabled = 'brushing_short_beep_enabled';
   static const String _keyHourglassTickEnabled = 'brushing_hourglass_tick_enabled';
+
+  static String get defaultSingleTtsText => 'tts.switch_zone'.tr();
+
+  static String defaultIntervalTtsText(int index) {
+    switch (index) {
+      case 0:
+        return 'tts.interval_1'.tr();
+      case 1:
+        return 'tts.interval_2'.tr();
+      case 2:
+        return 'tts.interval_3'.tr();
+      case 3:
+        return 'tts.finish_short'.tr();
+      default:
+        return 'tts.switch_zone'.tr();
+    }
+  }
 
   static final MusicConfigService _instance = MusicConfigService._internal();
   factory MusicConfigService() => _instance;
@@ -263,7 +277,7 @@ class MusicConfigService {
   Future<void> _initTts() async {
     try {
       await _configureIosTtsAudioCategory();
-      await _flutterTts.setLanguage('tr-TR');
+      await _flutterTts.setLanguage(AppLocales.activeTtsCode);
       await _flutterTts.setSpeechRate(0.5);
       await _flutterTts.setVolume(1.0);
       await _flutterTts.setPitch(1.0);
@@ -303,7 +317,7 @@ class MusicConfigService {
       final musicPath = prefs.getString(_keyMusicPath);
       final musicName = prefs.getString(_keyMusicName);
       final alertTypeStr = prefs.getString(_keyAlertType) ?? 'tts';
-      final singleTts = prefs.getString(_keySingleTts) ?? 'Diğer bölgeye geçin';
+      final singleTts = prefs.getString(_keySingleTts) ?? '';
       final useSeparate = prefs.getBool(_keyUseSeparate) ?? false;
       final musicVol = prefs.getDouble(_keyMusicVol) ?? 0.8;
       final alertVol = prefs.getDouble(_keyAlertVol) ?? 1.0;
@@ -313,11 +327,7 @@ class MusicConfigService {
       final intervalTexts = <String>[];
       for (int i = 0; i < 4; i++) {
         final text = prefs.getString('$_keyIntervalTtsPrefix$i');
-        if (text != null && text.isNotEmpty) {
-          intervalTexts.add(text);
-        } else {
-          intervalTexts.add(const MusicConfig().intervalTtsTexts[i]);
-        }
+        intervalTexts.add((text != null && text.isNotEmpty) ? text : '');
       }
 
       _config = MusicConfig(
@@ -809,15 +819,25 @@ class MusicConfigService {
         textToSpeak = (_config.intervalTtsTexts.length > 3 &&
                 _config.intervalTtsTexts[3].trim().isNotEmpty)
             ? _config.intervalTtsTexts[3]
-            : 'Harika! Fırçalama tamamlandı';
+            : defaultIntervalTtsText(3);
       } else {
-        textToSpeak = _config.useSeparateTexts
-            ? (_config.intervalTtsTexts.length > intervalIndex
-                ? _config.intervalTtsTexts[intervalIndex]
-                : _config.singleTtsText)
-            : _config.singleTtsText;
+        if (_config.useSeparateTexts) {
+          final raw = (_config.intervalTtsTexts.length > intervalIndex)
+              ? _config.intervalTtsTexts[intervalIndex].trim()
+              : '';
+          textToSpeak = raw.isNotEmpty
+              ? raw
+              : (_config.singleTtsText.trim().isNotEmpty
+                  ? _config.singleTtsText.trim()
+                  : defaultIntervalTtsText(intervalIndex));
+        } else {
+          textToSpeak = _config.singleTtsText.trim().isNotEmpty
+              ? _config.singleTtsText.trim()
+              : defaultSingleTtsText;
+        }
       }
 
+      await _flutterTts.setLanguage(AppLocales.activeTtsCode);
       await _flutterTts.setVolume(_config.alertVolume);
       await _flutterTts.speak(textToSpeak);
       // Not: completion handler'da _restoreMusicVolume çağrılır

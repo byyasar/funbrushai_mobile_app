@@ -1,23 +1,25 @@
 import 'dart:async';
+import 'package:app_links/app_links.dart';
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
-import 'package:provider/provider.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
-import 'core/providers/theme_provider.dart';
-import 'core/providers/mascot_provider.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:provider/provider.dart';
+import 'core/constants/app_locales.dart';
+import 'core/providers/mascot_provider.dart';
+import 'core/providers/theme_provider.dart';
 import 'core/services/device_config_service.dart';
 import 'core/services/music_config_service.dart';
 import 'core/services/sync_service.dart';
 import 'core/theme/app_theme.dart';
 import 'data/services/supabase_service.dart';
 import 'ui/screens/home_screen.dart';
-import 'package:app_links/app_links.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await EasyLocalization.ensureInitialized();
   GoogleFonts.config.allowRuntimeFetching = false;
 
   // Ekran yönünü sadece dikey (portrait) olarak kilitle
@@ -31,10 +33,12 @@ Future<void> main() async {
     debugPrint('dotenv load error: $e');
   }
 
-  try {
-    await initializeDateFormatting('tr', null);
-  } catch (e) {
-    debugPrint('initializeDateFormatting error: $e');
+  for (final opt in AppLocales.options) {
+    try {
+      await initializeDateFormatting(opt.intlCode, null);
+    } catch (e) {
+      debugPrint('initializeDateFormatting(${opt.intlCode}) error: $e');
+    }
   }
 
   // Sadece Supabase modu seçiliyse açılışta Supabase'i başlat.
@@ -70,13 +74,20 @@ Future<void> main() async {
   }
 
   runApp(
-    MultiProvider(
-      providers: [
-        ChangeNotifierProvider(create: (_) => ThemeProvider()),
-        ChangeNotifierProvider(create: (_) => MascotProvider()),
-        ChangeNotifierProvider.value(value: syncService),
-      ],
-      child: const FunBrushAiApp(),
+    EasyLocalization(
+      supportedLocales: AppLocales.supportedLocales,
+      path: AppLocales.translationsPath,
+      fallbackLocale: AppLocales.fallbackLocale,
+      useOnlyLangCode: false,
+      saveLocale: true,
+      child: MultiProvider(
+        providers: [
+          ChangeNotifierProvider(create: (_) => ThemeProvider()),
+          ChangeNotifierProvider(create: (_) => MascotProvider()),
+          ChangeNotifierProvider.value(value: syncService),
+        ],
+        child: const FunBrushAiApp(),
+      ),
     ),
   );
 }
@@ -151,6 +162,8 @@ class _FunBrushAiAppState extends State<FunBrushAiApp>
 
   @override
   Widget build(BuildContext context) {
+    AppLocales.setActiveLocale(context.locale);
+
     return MaterialApp(
       title: 'FunBrush AI',
       debugShowCheckedModeBanner: false,
@@ -158,14 +171,9 @@ class _FunBrushAiAppState extends State<FunBrushAiApp>
       darkTheme: AppTheme.darkTheme,
       themeMode: Provider.of<ThemeProvider>(context).themeMode,
       home: const HomeScreen(),
-      localizationsDelegates: const [
-        GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-      ],
-      supportedLocales: const [
-        Locale('tr', 'TR'),
-      ],
+      localizationsDelegates: context.localizationDelegates,
+      supportedLocales: context.supportedLocales,
+      locale: context.locale,
     );
   }
 }

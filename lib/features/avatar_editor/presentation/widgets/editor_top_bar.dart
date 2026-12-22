@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../../../core/constants/app_colors.dart';
@@ -110,7 +111,7 @@ class EditorTopBar extends StatelessWidget {
                       children: [
                         _topIconButton(
                           icon: Icons.close_rounded,
-                          tooltip: 'Kapat',
+                          tooltip: 'common.close'.tr(),
                           onPressed: isSaving
                               ? null
                               : () {
@@ -175,7 +176,7 @@ class EditorTopBar extends StatelessWidget {
                           children: [
                             _actionChip(
                               icon: Icons.undo_rounded,
-                              label: 'Geri',
+                              label: 'avatar.undo'.tr(),
                               onTap: canUndo && !isSaving
                                   ? () {
                                       HapticFeedback.selectionClick();
@@ -186,7 +187,7 @@ class EditorTopBar extends StatelessWidget {
                             const SizedBox(width: 6),
                             _actionChip(
                               icon: Icons.redo_rounded,
-                              label: 'İleri',
+                              label: 'avatar.redo'.tr(),
                               onTap: canRedo && !isSaving
                                   ? () {
                                       HapticFeedback.selectionClick();
@@ -200,7 +201,7 @@ class EditorTopBar extends StatelessWidget {
                           children: [
                             _actionChip(
                               icon: Icons.auto_awesome_rounded,
-                              label: 'Rastgele',
+                              label: 'avatar.randomize'.tr(),
                               highlighted: true,
                               onTap: isSaving
                                   ? null
@@ -212,7 +213,7 @@ class EditorTopBar extends StatelessWidget {
                             const SizedBox(width: 6),
                             _actionChip(
                               icon: Icons.restart_alt_rounded,
-                              label: 'Sıfırla',
+                              label: 'avatar.reset'.tr(),
                               onTap: isSaving
                                   ? null
                                   : () {
@@ -279,7 +280,7 @@ class EditorTopBar extends StatelessWidget {
                   ),
                 const SizedBox(width: 6),
                 Text(
-                  isSaving ? 'Kaydediliyor' : 'Kaydet',
+                  isSaving ? 'brushing.saving'.tr() : 'common.save'.tr(),
                   style: const TextStyle(
                     color: AppColors.primary,
                     fontWeight: FontWeight.w800,

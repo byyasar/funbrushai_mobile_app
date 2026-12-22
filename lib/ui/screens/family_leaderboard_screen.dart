@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/utils/avatar_image_helper.dart';
@@ -46,7 +47,7 @@ class _FamilyLeaderboardScreenState extends State<FamilyLeaderboardScreen> {
       if (mounted) {
         setState(() {
           _isLoading = false;
-          _errorMessage = 'Skor tablosu yüklenemedi.';
+          _errorMessage = 'leaderboard.load_error'.tr();
         });
       }
     }
@@ -66,8 +67,8 @@ class _FamilyLeaderboardScreenState extends State<FamilyLeaderboardScreen> {
         top: false,
         child: Column(
           children: [
-            const AppBanner(
-              title: 'Aile Skor Tablosu',
+            AppBanner(
+              title: 'leaderboard.title'.tr(),
               showBackButton: true,
             ),
             Expanded(
@@ -81,10 +82,9 @@ class _FamilyLeaderboardScreenState extends State<FamilyLeaderboardScreen> {
                       : _leaderboard.isEmpty
                           ? AppStateView.empty(
                               icon: Icons.emoji_events_outlined,
-                              title: 'Henüz fırçalama kaydı bulunamadı',
-                              message:
-                                  'Aile üyeleri dişlerini fırçaladıkça haftalık sıralama burada oluşur.',
-                              actionLabel: 'Yenile',
+                              title: 'leaderboard.empty_title'.tr(),
+                              message: 'leaderboard.empty_message'.tr(),
+                              actionLabel: 'home.refresh'.tr(),
                               onAction: _loadLeaderboard,
                             )
                           : RefreshIndicator(
@@ -113,7 +113,7 @@ class _FamilyLeaderboardScreenState extends State<FamilyLeaderboardScreen> {
                                     const Icon(Icons.leaderboard, color: AppColors.primary, size: 20),
                                     const SizedBox(width: 8),
                                     Text(
-                                      'Tüm Aile Sıralaması',
+                                      'leaderboard.all_ranking'.tr(),
                                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
                                             fontWeight: FontWeight.bold,
                                           ),
@@ -206,8 +206,8 @@ class _FamilyLeaderboardScreenState extends State<FamilyLeaderboardScreen> {
                   children: [
                     Text(
                       isGoalReached
-                          ? 'Haftalık Aile Hedefi Tamamlandı!'
-                          : 'Haftalık Aile Hedefi',
+                          ? 'leaderboard.weekly_goal_done'.tr()
+                          : 'leaderboard.weekly_goal'.tr(),
                       style: Theme.of(context).textTheme.titleSmall?.copyWith(
                             fontWeight: FontWeight.bold,
                             color: isGoalReached
@@ -217,8 +217,8 @@ class _FamilyLeaderboardScreenState extends State<FamilyLeaderboardScreen> {
                     ),
                     Text(
                       isGoalReached
-                          ? 'Harika takım çalışması! Tüm aile hedefe ulaştı.'
-                          : 'Ailece haftada $goalTarget fırçalamaya ulaşalım',
+                          ? 'leaderboard.goal_done_subtitle'.tr()
+                          : 'leaderboard.goal_target_subtitle'.tr(args: ['$goalTarget']),
                       style: TextStyle(fontSize: 11.5, color: mutedColor),
                     ),
                   ],
@@ -296,7 +296,7 @@ class _FamilyLeaderboardScreenState extends State<FamilyLeaderboardScreen> {
             const Text('👑', style: TextStyle(fontSize: 28)),
             const SizedBox(height: 8),
             Text(
-              'Bu Haftanın Yarışı Henüz Başlamadı',
+              'leaderboard.race_not_started'.tr(),
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.bold,
@@ -304,7 +304,7 @@ class _FamilyLeaderboardScreenState extends State<FamilyLeaderboardScreen> {
             ),
             const SizedBox(height: 4),
             Text(
-              'İlk diş fırçalamasını yapan aile üyesi haftanın hijyen lideri olur!',
+              'leaderboard.race_not_started_subtitle'.tr(),
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 12.5,
@@ -411,8 +411,8 @@ class _FamilyLeaderboardScreenState extends State<FamilyLeaderboardScreen> {
               Flexible(
                 child: Text(
                   leaderCount > 1
-                      ? 'HAFTANIN HİJYEN LİDERLERİ'
-                      : 'HAFTANIN HİJYEN LİDERİ',
+                      ? 'leaderboard.leaders_banner'.tr()
+                      : 'leaderboard.leader_banner'.tr(),
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 14,
@@ -548,7 +548,7 @@ class _FamilyLeaderboardScreenState extends State<FamilyLeaderboardScreen> {
           ),
           // Puan
           Text(
-            '${item.weeklyScore} Puan',
+            'leaderboard.points'.tr(args: ['${item.weeklyScore}']),
             style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 6),
@@ -707,7 +707,7 @@ class _FamilyLeaderboardScreenState extends State<FamilyLeaderboardScreen> {
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: Text(
-                            'Lider',
+                            'leaderboard.leader_badge'.tr(),
                             style: TextStyle(
                               fontSize: 10,
                               fontWeight: FontWeight.bold,
@@ -722,7 +722,7 @@ class _FamilyLeaderboardScreenState extends State<FamilyLeaderboardScreen> {
                   Row(
                     children: [
                       Text(
-                        '🪥 ${score.weeklyBrushingCount} Fırçalama',
+                        '🪥 ${'leaderboard.brushing_count'.tr(args: ['${score.weeklyBrushingCount}'])}',
                         style: TextStyle(
                           fontSize: 11,
                           color: Theme.of(context).textTheme.bodySmall?.color,
@@ -730,7 +730,7 @@ class _FamilyLeaderboardScreenState extends State<FamilyLeaderboardScreen> {
                       ),
                       const SizedBox(width: 8),
                       Text(
-                        '🔥 ${score.streakDays} Gün Aktif',
+                        '🔥 ${'leaderboard.active_streak'.tr(args: ['${score.streakDays}'])}',
                         style: TextStyle(
                           fontSize: 11,
                           color: Theme.of(context).textTheme.bodySmall?.color,
@@ -752,7 +752,7 @@ class _FamilyLeaderboardScreenState extends State<FamilyLeaderboardScreen> {
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Text(
-                '${score.weeklyScore} P',
+                'leaderboard.points_short'.tr(args: ['${score.weeklyScore}']),
                 style: TextStyle(
                   fontWeight: FontWeight.w900,
                   fontSize: 13,
@@ -779,7 +779,7 @@ class _FamilyLeaderboardScreenState extends State<FamilyLeaderboardScreen> {
           const SizedBox(width: 10),
           Expanded(
             child: Text(
-              'Puanlama: Günde en fazla 2 fırçalama puanlanır. Her fırçalama +15 Puan, günde 2 kez fırçalama +10 Bonus Puan kazandırır.',
+              'leaderboard.scoring_info'.tr(),
               style: TextStyle(
                 fontSize: 11,
                 color: Theme.of(context).textTheme.bodyMedium?.color,

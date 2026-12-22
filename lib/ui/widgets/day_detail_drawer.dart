@@ -1,5 +1,5 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import '../../core/constants/app_colors.dart';
 
 class DayDetailDrawer extends StatelessWidget {
@@ -20,8 +20,8 @@ class DayDetailDrawer extends StatelessWidget {
     final morning = data['morning'] ?? {};
     final evening = data['evening'] ?? {};
     final titleText = date != null
-        ? DateFormat('d MMMM yyyy, EEEE', 'tr').format(date!)
-        : 'Gün $day';
+        ? DateFormat('d MMMM yyyy, EEEE', context.locale.toString()).format(date!)
+        : 'day_detail.day_title'.tr(args: ['$day']);
 
     return Container(
       padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
@@ -69,7 +69,7 @@ class DayDetailDrawer extends StatelessWidget {
                 ),
                 IconButton(
                   icon: const Icon(Icons.close_rounded),
-                  tooltip: 'Kapat',
+                  tooltip: 'common.close'.tr(),
                   onPressed: () => Navigator.pop(context),
                 ),
               ],
@@ -80,13 +80,13 @@ class DayDetailDrawer extends StatelessWidget {
               children: [
                 _buildSessionInfo(
                   context,
-                  'Sabah',
+                  'home.morning'.tr(),
                   Icons.wb_sunny_rounded,
                   morning,
                 ),
                 _buildSessionInfo(
                   context,
-                  'Akşam',
+                  'home.evening'.tr(),
                   Icons.nightlight_round,
                   evening,
                 ),
@@ -96,7 +96,7 @@ class DayDetailDrawer extends StatelessWidget {
             Align(
               alignment: Alignment.centerLeft,
               child: Text(
-                'Notlar:',
+                'day_detail.notes_label'.tr(),
                 style: Theme.of(context)
                     .textTheme
                     .titleMedium
@@ -107,7 +107,7 @@ class DayDetailDrawer extends StatelessWidget {
             Align(
               alignment: Alignment.centerLeft,
               child: Text(
-                data['notes'] ?? 'Bu gün için not yok.',
+                data['notes'] ?? 'day_detail.no_notes'.tr(),
                 style: Theme.of(context).textTheme.bodyMedium,
               ),
             ),
@@ -159,7 +159,7 @@ class DayDetailDrawer extends StatelessWidget {
               ?.copyWith(fontWeight: FontWeight.bold),
         ),
         Text(
-          'Fırçalama Zamanı',
+          'day_detail.brushing_time'.tr(),
           style: Theme.of(context).textTheme.labelSmall,
         ),
       ],

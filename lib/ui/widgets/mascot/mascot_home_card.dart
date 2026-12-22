@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -31,28 +32,28 @@ class MascotHomeCard extends StatelessWidget {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Text(
           userName != null && userName!.isNotEmpty
-              ? '$userName İçin Diş Dostuna İsim Ver'
-              : 'Diş Dostuna İsim Ver',
+              ? 'mascot.name_dialog_title_user'.tr(args: [userName!])
+              : 'mascot.name_dialog_title'.tr(),
         ),
         content: TextField(
           controller: controller,
-          decoration: const InputDecoration(
-            labelText: 'Karakter İsmi',
-            hintText: 'Örn: Pırıl, Köpük, Şimşek...',
+          decoration: InputDecoration(
+            labelText: 'mascot.name_label'.tr(),
+            hintText: 'mascot.name_hint'.tr(),
           ),
           maxLength: 15,
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('İptal'),
+            child: Text('common.cancel'.tr()),
           ),
           ElevatedButton(
             onPressed: () {
               provider.setCustomName(controller.text, brushId: brushId);
               Navigator.pop(ctx);
             },
-            child: const Text('Kaydet'),
+            child: Text('common.save'.tr()),
           ),
         ],
       ),
@@ -120,7 +121,7 @@ class MascotHomeCard extends StatelessWidget {
                   children: [
                     Flexible(
                       child: Text(
-                        mascot.customName,
+                        mascot.displayName,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
@@ -181,7 +182,7 @@ class MascotHomeCard extends StatelessWidget {
                     ),
                     const SizedBox(width: 3),
                     Text(
-                      'Sv. ${mascot.level}',
+                      'mascot.level_short'.tr(args: [mascot.level.toString()]),
                       style: const TextStyle(
                         fontWeight: FontWeight.w800,
                         fontSize: 12,
@@ -224,7 +225,7 @@ class MascotHomeCard extends StatelessWidget {
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
                           content: Text(
-                            '${mascot.customName}: "${mascot.moodMessage}"',
+                            '${mascot.displayName}: "${mascot.moodMessage}"',
                           ),
                           duration: const Duration(seconds: 2),
                         ),
@@ -269,7 +270,7 @@ class MascotHomeCard extends StatelessWidget {
                     const SizedBox(height: 9),
                     _buildStatBar(
                       context,
-                      label: 'Mutluluk',
+                      label: 'mascot.happiness'.tr(),
                       icon: '💖',
                       value: mascot.happiness / 100.0,
                       color: const Color(0xFFEC4899),
@@ -277,7 +278,7 @@ class MascotHomeCard extends StatelessWidget {
                     const SizedBox(height: 7),
                     _buildStatBar(
                       context,
-                      label: 'Temizlik',
+                      label: 'mascot.hygiene'.tr(),
                       icon: '🧼',
                       value: mascot.hygiene / 100.0,
                       color: AppColors.primaryLight,
@@ -289,7 +290,8 @@ class MascotHomeCard extends StatelessWidget {
                       children: [
                         _buildMiniChip(
                           emoji: '🔥',
-                          label: '${mascot.streakDays} Gün Seri',
+                          label: 'mascot.streak_days'
+                              .tr(args: [mascot.streakDays.toString()]),
                           color: const Color(0xFFF97316),
                           isDark: isDark,
                         ),
@@ -374,28 +376,31 @@ class MascotHomeCard extends StatelessWidget {
                           ),
                         );
                       },
-                      child: const Padding(
-                        padding: EdgeInsets.symmetric(vertical: 12, horizontal: 14),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          vertical: 12,
+                          horizontal: 14,
+                        ),
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Icon(
+                            const Icon(
                               Icons.checkroom_rounded,
                               size: 19,
                               color: Colors.white,
                             ),
-                            SizedBox(width: 8),
+                            const SizedBox(width: 8),
                             Text(
-                              'Gardırop & Aksesuarlar',
-                              style: TextStyle(
+                              'mascot.wardrobe_button'.tr(),
+                              style: const TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w800,
                                 color: Colors.white,
                                 letterSpacing: 0.15,
                               ),
                             ),
-                            SizedBox(width: 6),
-                            Icon(
+                            const SizedBox(width: 6),
+                            const Icon(
                               Icons.arrow_forward_ios_rounded,
                               size: 13,
                               color: Colors.white,

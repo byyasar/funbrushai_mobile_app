@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'dart:ui' as ui;
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -77,7 +78,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Fırçalar yüklenirken hata oluştu: $e')),
+          SnackBar(content: Text('settings.load_error'.tr(args: [e.toString()]))),
         );
       }
     } finally {
@@ -116,8 +117,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
         SnackBar(
           content: Text(
             roleLabel.isNotEmpty
-                ? 'Profil rolü "$roleLabel" olarak güncellendi'
-                : 'Profil rolü kaldırıldı',
+                ? 'settings.role_updated'.tr(args: [roleLabel])
+                : 'settings.role_removed'.tr(),
           ),
           duration: const Duration(seconds: 2),
         ),
@@ -156,8 +157,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
         SnackBar(
           content: Text(
             style == BrushingTimerStyle.hourglass
-                ? 'Fırçalama sayacı "2 LED Kum Saati" olarak ayarlandı'
-                : 'Fırçalama sayacı "Dijital Saat" olarak ayarlandı',
+                ? 'settings.timer_set_hourglass'.tr()
+                : 'settings.timer_set_digital'.tr(),
           ),
           duration: const Duration(seconds: 2),
         ),
@@ -189,8 +190,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
         SnackBar(
           content: Text(
             showMascot
-                ? 'Maskot görünümü açıldı'
-                : 'Maskot görünümü gizlendi',
+                ? 'settings.mascot_shown'.tr()
+                : 'settings.mascot_hidden'.tr(),
           ),
           duration: const Duration(seconds: 2),
         ),
@@ -210,25 +211,27 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Row(
+        title: Row(
           children: [
-            Icon(Icons.restart_alt_rounded, color: AppColors.redMissed),
-            SizedBox(width: 8),
-            Expanded(child: Text('Seviyeyi Sıfırla')),
+            const Icon(Icons.restart_alt_rounded, color: AppColors.redMissed),
+            const SizedBox(width: 8),
+            Expanded(child: Text('settings.reset_level_title'.tr())),
           ],
         ),
         content: Text(
-          '"$displayName" kullanıcısının maskot seviyesi (Seviye ${mascot.level} • ${mascot.xp} XP), serisi ve kilidi açılan eşyaları Seviye 1\'e sıfırlanacak.\n\nGeçmiş diş fırçalama kayıtlarınız silinmez. Devam etmek istiyor musunuz?',
+          'settings.reset_level_confirm'.tr(
+            args: [displayName, '${mascot.level}', '${mascot.xp}'],
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('İptal'),
+            child: Text('common.cancel'.tr()),
           ),
           ElevatedButton(
             onPressed: () => Navigator.of(ctx).pop(true),
             style: AppButtonStyles.destructive(ctx),
-            child: const Text('Sıfırla'),
+            child: Text('settings.reset_level_btn'.tr()),
           ),
         ],
       ),
@@ -241,7 +244,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('"$displayName" kullanıcısının seviyesi Seviye 1\'e sıfırlandı'),
+          content: Text('settings.reset_level_done'.tr(args: [displayName])),
           backgroundColor: AppColors.greenSuccess,
           duration: const Duration(seconds: 2),
         ),
@@ -269,9 +272,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
         if (e.code == 'camera_access_denied') {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: const Text('Kamera erişim izni verilmedi. Ayarlardan izin verebilirsiniz.'),
+              content: Text('settings.camera_permission_denied'.tr()),
               action: SnackBarAction(
-                label: 'Ayarlar',
+                label: 'common.settings'.tr(),
                 onPressed: () => openAppSettings(),
               ),
             ),
@@ -279,23 +282,29 @@ class _SettingsScreenState extends State<SettingsScreen> {
         } else if (e.code == 'photo_access_denied') {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: const Text('Fotoğraf galerisi izni verilmedi. Ayarlardan izin verebilirsiniz.'),
+              content: Text('settings.gallery_permission_denied'.tr()),
               action: SnackBarAction(
-                label: 'Ayarlar',
+                label: 'common.settings'.tr(),
                 onPressed: () => openAppSettings(),
               ),
             ),
           );
         } else {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Fotoğraf hatası: ${e.message ?? e.code}')),
+            SnackBar(
+              content: Text(
+                'settings.photo_error'.tr(args: [e.message ?? e.code]),
+              ),
+            ),
           );
         }
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Fotoğraf seçilirken hata oluştu: $e')),
+          SnackBar(
+            content: Text('settings.photo_pick_error'.tr(args: [e.toString()])),
+          ),
         );
       }
     }
@@ -337,7 +346,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   const Icon(Icons.check_circle, color: Colors.white),
                   const SizedBox(width: 8),
                   Expanded(
-                    child: Text('${selected.label} avatarı kaydedildi!'),
+                    child: Text(
+                      'settings.preset_avatar_saved'.tr(args: [selected.label]),
+                    ),
                   ),
                 ],
               ),
@@ -354,7 +365,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Hazır avatar kaydedilemedi: $e'),
+            content: Text(
+              'settings.preset_avatar_error'.tr(args: [e.toString()]),
+            ),
             backgroundColor: AppColors.redMissed,
           ),
         );
@@ -410,13 +423,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     Icons.brush_rounded,
                     color: Color(0xFFEC4899),
                   ),
-                  title: const Text(
-                    'Kendi Avatarını Oluştur',
-                    style: TextStyle(fontWeight: FontWeight.w600),
+                  title: Text(
+                    'settings.create_own_avatar'.tr(),
+                    style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
-                  subtitle: const Text(
-                    'Yüz, saç, göz, kıyafet ve aksesuar tasarla',
-                    style: TextStyle(fontSize: 12),
+                  subtitle: Text(
+                    'settings.create_own_avatar_desc'.tr(),
+                    style: const TextStyle(fontSize: 12),
                   ),
                   onTap: () {
                     Navigator.of(sheetContext).pop();
@@ -429,13 +442,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     Icons.face_retouching_natural_rounded,
                     color: AppColors.primary,
                   ),
-                  title: const Text(
-                    'Hazır Avatar Seç',
-                    style: TextStyle(fontWeight: FontWeight.w600),
+                  title: Text(
+                    'settings.pick_preset_avatar'.tr(),
+                    style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
-                  subtitle: const Text(
-                    'Anne, baba ve çocuklar için 10 seçenek',
-                    style: TextStyle(fontSize: 12),
+                  subtitle: Text(
+                    'settings.pick_preset_avatar_desc'.tr(),
+                    style: const TextStyle(fontSize: 12),
                   ),
                   onTap: () {
                     Navigator.of(sheetContext).pop();
@@ -445,7 +458,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 const Divider(height: 1),
                 ListTile(
                   leading: const Icon(Icons.photo_library_rounded),
-                  title: const Text('Galeri'),
+                  title: Text('settings.gallery'.tr()),
                   onTap: () {
                     Navigator.of(sheetContext).pop();
                     _pickImage(ImageSource.gallery);
@@ -453,7 +466,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
                 ListTile(
                   leading: const Icon(Icons.photo_camera_rounded),
-                  title: const Text('Kamera'),
+                  title: Text('settings.camera'.tr()),
                   onTap: () {
                     Navigator.of(sheetContext).pop();
                     _pickImage(ImageSource.camera);
@@ -518,12 +531,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
+            SnackBar(
               content: Row(
                 children: [
-                  Icon(Icons.check_circle, color: Colors.white),
-                  SizedBox(width: 8),
-                  Text('Avatar başarıyla kaydedildi!'),
+                  const Icon(Icons.check_circle, color: Colors.white),
+                  const SizedBox(width: 8),
+                  Expanded(child: Text('settings.avatar_saved'.tr())),
                 ],
               ),
               backgroundColor: AppColors.greenSuccess,
@@ -538,18 +551,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
       }
     } catch (e) {
       if (mounted) {
-        String errorMessage = 'Avatar yüklenirken hata oluştu';
+        String errorMessage = 'settings.avatar_upload_error'.tr();
         if (e.toString().contains('StorageApiError')) {
-          errorMessage = 'Depolama hatası: "brush_avatars" klasörü kontrol edilmeli.';
+          errorMessage = 'settings.avatar_storage_error'.tr();
         } else {
-          errorMessage = 'Hata: $e';
+          errorMessage = 'settings.error_prefix'.tr(args: [e.toString()]);
         }
 
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(errorMessage),
             duration: const Duration(seconds: 4),
-            action: SnackBarAction(label: 'Tamam', onPressed: () {}),
+            action: SnackBarAction(label: 'common.ok'.tr(), onPressed: () {}),
           ),
         );
       }
@@ -694,7 +707,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               const SizedBox(width: 8),
               Flexible(
                 child: Text(
-                  'Resmi parmağınızla kaydırıp hizalayın',
+                  'settings.drag_to_align'.tr(),
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 12,
@@ -715,7 +728,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
             _transformationController.value = Matrix4.identity();
           },
           icon: const Icon(Icons.center_focus_strong, size: 16),
-          label: const Text('Hizalamayı Sıfırla', style: TextStyle(fontSize: 12)),
+          label: Text(
+            'settings.reset_alignment'.tr(),
+            style: const TextStyle(fontSize: 12),
+          ),
         ),
       ],
     );
@@ -734,10 +750,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
             color: isDark ? Colors.grey.shade800 : Colors.grey.shade200,
           ),
         ),
-        child: const Center(
+        child: Center(
           child: Text(
-            'Kayıtlı aktif fırça/kullanıcı bulunamadı.',
-            style: TextStyle(color: Colors.grey),
+            'settings.no_active_brushes'.tr(),
+            style: const TextStyle(color: Colors.grey),
           ),
         ),
       );
@@ -750,7 +766,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(
-              'Kullanıcı Seçin',
+              'settings.select_user'.tr(),
               style: Theme.of(context).textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.bold,
                   ),
@@ -762,7 +778,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Text(
-                '${_toothbrushes.length} Kullanıcı',
+                'home.users_count'.tr(args: ['${_toothbrushes.length}']),
                 style: const TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
@@ -912,8 +928,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
         top: false,
         child: Column(
           children: [
-            const AppBanner(
-              title: 'Kullanıcı Profilini Düzenle',
+            AppBanner(
+              title: 'settings.edit_profile_title'.tr(),
               showBackButton: true,
             ),
             Expanded(
@@ -961,7 +977,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                                     });
                                                   },
                                             style: AppButtonStyles.outlined(context),
-                                            child: const Text('İptal'),
+                                            child: Text('common.cancel'.tr()),
                                           ),
                                         ),
                                         const SizedBox(width: 10),
@@ -979,7 +995,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                                       strokeWidth: 2,
                                                     ),
                                                   )
-                                                : const Text('Avatarı Kaydet'),
+                                                : Text('settings.save_avatar'.tr()),
                                           ),
                                         ),
                                       ],
@@ -1060,7 +1076,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                               ),
                                               const SizedBox(height: 2),
                                               Text(
-                                                'Fırça ID: ${_selectedBrush!.fircaId}',
+                                                'settings.brush_id_label'.tr(
+                                                  args: [_selectedBrush!.fircaId],
+                                                ),
                                                 style: TextStyle(
                                                   fontSize: 11.5,
                                                   color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
@@ -1070,7 +1088,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                               OutlinedButton.icon(
                                                 onPressed: () => _showImageSourceActionSheet(context),
                                                 icon: const Icon(Icons.photo_camera_rounded, size: 15),
-                                                label: const Text('Fotoğrafı Değiştir'),
+                                                label: Text('settings.change_photo'.tr()),
                                                 style: AppButtonStyles.outlined(
                                                   context,
                                                   size: AppButtonSize.compact,
@@ -1089,7 +1107,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                         : AppColors.borderLight,
                                   ),
                                   Text(
-                                    'Profil Rolü',
+                                    'settings.profile_role'.tr(),
                                     style: TextStyle(
                                       fontSize: 12,
                                       fontWeight: FontWeight.w600,
@@ -1149,15 +1167,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                                                 .secondaryTextLight),
                                                 size: 19,
                                               ),
-                                              title: const Text(
-                                                'Maskotu Göster',
-                                                style: TextStyle(
+                                              title: Text(
+                                                'settings.show_mascot'.tr(),
+                                                style: const TextStyle(
                                                   fontSize: 13,
                                                   fontWeight: FontWeight.w600,
                                                 ),
                                               ),
                                               subtitle: Text(
-                                                'Aylık görünümde maskotu göster',
+                                                'settings.show_mascot_desc'.tr(),
                                                 style: TextStyle(
                                                   fontSize: 11,
                                                   color: isDark
@@ -1194,15 +1212,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                                 color: AppColors.redMissed,
                                                 size: 19,
                                               ),
-                                              title: const Text(
-                                                'Seviyeyi Sıfırla',
-                                                style: TextStyle(
+                                              title: Text(
+                                                'settings.reset_level_title'.tr(),
+                                                style: const TextStyle(
                                                   fontSize: 13,
                                                   fontWeight: FontWeight.w600,
                                                 ),
                                               ),
                                               subtitle: Text(
-                                                'Seviye ${mascot.level} • ${mascot.xp} XP',
+                                                'settings.level_xp'.tr(
+                                                  args: [
+                                                    '${mascot.level}',
+                                                    '${mascot.xp}',
+                                                  ],
+                                                ),
                                                 style: TextStyle(
                                                   fontSize: 11,
                                                   color: isDark
@@ -1220,7 +1243,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                                   destructive: true,
                                                   compact: true,
                                                 ),
-                                                child: const Text('Sıfırla'),
+                                                child: Text(
+                                                  'settings.reset_level_btn'.tr(),
+                                                ),
                                               ),
                                               onTap:
                                                   _confirmResetSelectedUserLevel,
@@ -1263,10 +1288,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                               size: 18,
                                             ),
                                             const SizedBox(width: 8),
-                                            const Expanded(
+                                            Expanded(
                                               child: Text(
-                                                'Fırçalama Sayacı Stili',
-                                                style: TextStyle(
+                                                'settings.timer_style_title'.tr(),
+                                                style: const TextStyle(
                                                   fontSize: 13,
                                                   fontWeight: FontWeight.w600,
                                                 ),
@@ -1276,7 +1301,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                         ),
                                         const SizedBox(height: 4),
                                         Text(
-                                          '2 dakikalık fırçalama seansında kullanılacak sayaç görünümünü seçin',
+                                          'settings.timer_style_desc'.tr(),
                                           style: TextStyle(
                                             fontSize: 11,
                                             color: isDark
@@ -1292,8 +1317,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                                 context: context,
                                                 isDark: isDark,
                                                 icon: Icons.timer_outlined,
-                                                title: 'Dijital Saat',
-                                                subtitle: 'Dairesel geri sayım',
+                                                title: 'settings.timer_digital_title'.tr(),
+                                                subtitle: 'settings.timer_digital_desc'.tr(),
                                                 isSelected:
                                                     _selectedTimerStyle ==
                                                         BrushingTimerStyle
@@ -1311,8 +1336,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                                 isDark: isDark,
                                                 icon: Icons
                                                     .hourglass_bottom_rounded,
-                                                title: 'LED Kum Saati',
-                                                subtitle: '2 dot-matrix LED',
+                                                title: 'settings.timer_hourglass_title'.tr(),
+                                                subtitle: 'settings.timer_hourglass_desc'.tr(),
                                                 isSelected:
                                                     _selectedTimerStyle ==
                                                         BrushingTimerStyle

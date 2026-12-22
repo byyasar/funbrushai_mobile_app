@@ -1,11 +1,12 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show rootBundle;
-import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 import '../../data/models/brushing_record.dart';
 import '../../ui/widgets/user_role_badge.dart';
+import '../constants/app_locales.dart';
 import '../utils/brushing_day_classifier.dart';
 
 enum AchievementStarStatus { none, morningOnly, eveningOnly, full }
@@ -72,6 +73,44 @@ class BrushingReportPdfService {
     return pw.Font.ttf(data);
   }
 
+  /// Aktif dile göre PDF font çiftini (normal, bold) yükler.
+  /// Latin dillerinde gömülü Poppins kullanılır (%100 çevrimdışı).
+  /// CJK dillerinde (ja, ko, zh_CN, zh_TW) PdfGoogleFonts önbelleklemesi denenir;
+  /// internet yoksa veya indirme başarısız olursa gömülü Poppins fallback döner.
+  static Future<(pw.Font, pw.Font)> _loadReportFonts() async {
+    final locale = AppLocales.activeLocale;
+    if (AppLocales.isCjk(locale)) {
+      try {
+        if (locale.languageCode == 'ja') {
+          return (
+            await PdfGoogleFonts.notoSansJPRegular(),
+            await PdfGoogleFonts.notoSansJPBold(),
+          );
+        } else if (locale.languageCode == 'ko') {
+          return (
+            await PdfGoogleFonts.notoSansKRRegular(),
+            await PdfGoogleFonts.notoSansKRBold(),
+          );
+        } else if (locale.countryCode == 'TW') {
+          return (
+            await PdfGoogleFonts.notoSansTCRegular(),
+            await PdfGoogleFonts.notoSansTCBold(),
+          );
+        } else {
+          return (
+            await PdfGoogleFonts.notoSansSCRegular(),
+            await PdfGoogleFonts.notoSansSCBold(),
+          );
+        }
+      } catch (e) {
+        debugPrint('CJK PDF font yüklenemedi, Poppins fallback kullanılıyor: $e');
+      }
+    }
+    final font = await _loadLocalFont('assets/fonts/Poppins-Regular.ttf');
+    final boldFont = await _loadLocalFont('assets/fonts/Poppins-Bold.ttf');
+    return (font, boldFont);
+  }
+
   /// Kişi bilgisi ve günlük sabah/akşam saatleriyle Aylık Fırçalama Raporu PDF'i üretir.
   static Future<Uint8List> generateMonthlyBrushingReportPdf({
     required String userName,
@@ -85,12 +124,11 @@ class BrushingReportPdfService {
     PdfPageFormat pageFormat = PdfPageFormat.a4,
   }) async {
     final pdf = pw.Document();
-    final font = await _loadLocalFont('assets/fonts/Poppins-Regular.ttf');
-    final boldFont = await _loadLocalFont('assets/fonts/Poppins-Bold.ttf');
+    final (font, boldFont) = await _loadReportFonts();
     final profileImage = await _tryLoadNetworkImage(avatarUrl);
 
     final daysInMonth = DateTime(month.year, month.month + 1, 0).day;
-    final monthTitle = DateFormat('MMMM yyyy', 'tr').format(month);
+    final monthTitle = DateFormat('MMMM yyyy', AppLocales.intlLocaleFor(AppLocales.activeLocale)).format(month);
     final createdAtStr = DateFormat('dd.MM.yyyy HH:mm').format(DateTime.now());
     final roleLabel = UserRoles.labelOf(role);
 
@@ -155,11 +193,11 @@ class BrushingReportPdfService {
               mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
               children: [
                 pw.Text(
-                  'FunBrush AI • Aylık Fırçalama Raporu',
+                  'pdf.footer_title'.tr(),
                   style: pw.TextStyle(font: font, fontSize: 8.5, color: _textMuted),
                 ),
                 pw.Text(
-                  'Sayfa ${ctx.pageNumber} / ${ctx.pagesCount}',
+                  'pdf.page_of'.tr(args: ['${ctx.pageNumber}', '${ctx.pagesCount}']),
                   style: pw.TextStyle(font: boldFont, fontSize: 8.5, color: _textMuted),
                 ),
               ],
@@ -183,7 +221,7 @@ class BrushingReportPdfService {
                     crossAxisAlignment: pw.CrossAxisAlignment.start,
                     children: [
                       pw.Text(
-                        'Aylık Fırçalama Raporu',
+                        'pdf.monthly_report_title'.tr(),
                         style: pw.TextStyle(
                           font: boldFont,
                           fontSize: 18,
@@ -192,7 +230,7 @@ class BrushingReportPdfService {
                       ),
                       pw.SizedBox(height: 3),
                       pw.Text(
-                        'Sabah ve Akşam Saatli Günlük Takip Çıktısı',
+                        'pdf.banner_subtitle'.tr(),
                         style: pw.TextStyle(
                           font: font,
                           fontSize: 9.5,
@@ -214,7 +252,7 @@ class BrushingReportPdfService {
                       ),
                       pw.SizedBox(height: 3),
                       pw.Text(
-                        'Oluşturma: $createdAtStr',
+                        'pdf.created_at'.tr(args: [createdAtStr]),
                         style: pw.TextStyle(
                           font: font,
                           fontSize: 8.5,
@@ -320,7 +358,7 @@ class BrushingReportPdfService {
                           children: [
                             if (brushId != null && brushId.trim().isNotEmpty)
                               pw.Text(
-                                'Fırça ID: $brushId',
+                                'pdf.brush_id'.tr(args: [brushId]),
                                 style: pw.TextStyle(
                                   font: font,
                                   fontSize: 9.5,
@@ -329,7 +367,7 @@ class BrushingReportPdfService {
                               ),
                             if (brushStartDate != null)
                               pw.Text(
-                                'Fırça Başlangıç: ${DateFormat('dd.MM.yyyy').format(brushStartDate)}',
+                                'pdf.brush_start'.tr(args: [DateFormat('dd.MM.yyyy').format(brushStartDate)]),
                                 style: pw.TextStyle(
                                   font: font,
                                   fontSize: 9.5,
@@ -338,7 +376,7 @@ class BrushingReportPdfService {
                               ),
                             if (renewalPeriodDays != null && renewalPeriodDays > 0)
                               pw.Text(
-                                'Yenilenme Periyodu: $renewalPeriodDays gün',
+                                'pdf.renewal_period'.tr(args: ['$renewalPeriodDays']),
                                 style: pw.TextStyle(
                                   font: font,
                                   fontSize: 9.5,
@@ -359,33 +397,33 @@ class BrushingReportPdfService {
             pw.Row(
               children: [
                 _buildStatBox(
-                  title: 'Toplam Fırçalama',
+                  title: 'pdf.stat_total_brushing'.tr(),
                   value: '$monthRecordCount',
-                  subtitle: '$completedSessions / $totalPossibleSessions seans',
+                  subtitle: 'pdf.stat_sessions'.tr(args: ['$completedSessions', '$totalPossibleSessions']),
                   font: font,
                   boldFont: boldFont,
                 ),
                 pw.SizedBox(width: 8),
                 _buildStatBox(
-                  title: 'Tam Gün (Sabah+Akşam)',
+                  title: 'pdf.stat_full_days'.tr(),
                   value: '$fullDays / $daysInMonth',
-                  subtitle: 'Hedef: Günde 2 kez',
+                  subtitle: 'pdf.stat_goal'.tr(),
                   font: font,
                   boldFont: boldFont,
                 ),
                 pw.SizedBox(width: 8),
                 _buildStatBox(
-                  title: 'Sabah / Akşam',
+                  title: 'pdf.stat_morning_evening'.tr(),
                   value: '$morningDays / $eveningDays',
-                  subtitle: 'Gün sayısı',
+                  subtitle: 'pdf.stat_day_count'.tr(),
                   font: font,
                   boldFont: boldFont,
                 ),
                 pw.SizedBox(width: 8),
                 _buildStatBox(
-                  title: 'Başarı Oranı',
+                  title: 'pdf.stat_success_rate'.tr(),
                   value: '%$successRate',
-                  subtitle: '$completedSessions / $totalPossibleSessions seans',
+                  subtitle: 'pdf.stat_sessions'.tr(args: ['$completedSessions', '$totalPossibleSessions']),
                   font: font,
                   boldFont: boldFont,
                 ),
@@ -395,7 +433,7 @@ class BrushingReportPdfService {
 
             // Günlük Tablo Başlığı
             pw.Text(
-              'Günlük Sabah & Akşam Fırçalama Detayları',
+              'pdf.daily_details_title'.tr(),
               style: pw.TextStyle(
                 font: boldFont,
                 fontSize: 11.5,
@@ -419,16 +457,16 @@ class BrushingReportPdfService {
                   repeat: true,
                   decoration: pw.BoxDecoration(color: _primaryColor),
                   children: [
-                    _tableHeaderCell('Tarih / Gün', boldFont),
-                    _tableHeaderCell('Sabah Zamanı', boldFont),
-                    _tableHeaderCell('Akşam Zamanı', boldFont),
-                    _tableHeaderCell('Durum', boldFont, center: true),
+                    _tableHeaderCell('pdf.col_date_day'.tr(), boldFont),
+                    _tableHeaderCell('pdf.col_morning_time'.tr(), boldFont),
+                    _tableHeaderCell('pdf.col_evening_time'.tr(), boldFont),
+                    _tableHeaderCell('pdf.col_status'.tr(), boldFont, center: true),
                   ],
                 ),
                 ...List.generate(daysInMonth, (index) {
                   final day = index + 1;
                   final date = DateTime(month.year, month.month, day);
-                  final dateLabel = DateFormat('dd MMM E', 'tr').format(date);
+                  final dateLabel = DateFormat('dd MMM E', AppLocales.intlLocaleFor(AppLocales.activeLocale)).format(date);
                   final mList = morningByDay[day] ?? const [];
                   final eList = eveningByDay[day] ?? const [];
                   final hasMorning = mList.isNotEmpty;
@@ -438,15 +476,15 @@ class BrushingReportPdfService {
                   PdfColor statusBg;
                   PdfColor statusFg;
                   if (hasMorning && hasEvening) {
-                    statusText = 'Tam';
+                    statusText = 'pdf.status_full'.tr();
                     statusBg = _greenSoft;
                     statusFg = _greenColor;
                   } else if (hasMorning || hasEvening) {
-                    statusText = 'Tek Sefer';
+                    statusText = 'pdf.status_single'.tr();
                     statusBg = _amberSoft;
                     statusFg = _amberColor;
                   } else {
-                    statusText = 'Yok';
+                    statusText = 'pdf.status_none'.tr();
                     statusBg = _graySoft;
                     statusFg = _textMuted;
                   }
@@ -531,7 +569,7 @@ class BrushingReportPdfService {
             ),
             pw.SizedBox(height: 10),
             pw.Text(
-              'Not: Fırçalama günü 04:00 - 03:59 aralığını kapsar; 00:00 - 03:59 kayıtları önceki günün akşam oturumu sayılır. Aynı gün içinde en az 3 saat arayla yapılan iki fırçalama Sabah ve Akşam olarak sınıflandırılır.',
+              'pdf.day_rule_note'.tr(),
               style: pw.TextStyle(font: font, fontSize: 8, color: _textMuted),
             ),
           ];
@@ -553,11 +591,10 @@ class BrushingReportPdfService {
     PdfPageFormat pageFormat = PdfPageFormat.a4,
   }) async {
     final pdf = pw.Document();
-    final font = await _loadLocalFont('assets/fonts/Poppins-Regular.ttf');
-    final boldFont = await _loadLocalFont('assets/fonts/Poppins-Bold.ttf');
+    final (font, boldFont) = await _loadReportFonts();
     final profileImage = await _tryLoadNetworkImage(avatarUrl);
     final roleLabel = UserRoles.labelOf(role);
-    final monthTitle = DateFormat('MMMM yyyy', 'tr').format(month);
+    final monthTitle = DateFormat('MMMM yyyy', AppLocales.intlLocaleFor(AppLocales.activeLocale)).format(month);
     final createdAtStr = DateFormat('dd.MM.yyyy HH:mm').format(DateTime.now());
 
     int fullStars = 0;
@@ -593,7 +630,7 @@ class BrushingReportPdfService {
                       crossAxisAlignment: pw.CrossAxisAlignment.start,
                       children: [
                         pw.Text(
-                          'Başarı Panosu',
+                          'stars.board_title'.tr(),
                           style: pw.TextStyle(
                             font: boldFont,
                             fontSize: 20,
@@ -602,7 +639,7 @@ class BrushingReportPdfService {
                         ),
                         pw.SizedBox(height: 2),
                         pw.Text(
-                          'FunBrush AI • Haftalık Yıldız Takibi',
+                          'pdf.achievement_subtitle'.tr(),
                           style: pw.TextStyle(
                             font: font,
                             fontSize: 9.5,
@@ -729,10 +766,10 @@ class BrushingReportPdfService {
                           pw.Text(
                             [
                               if (brushId != null && brushId.trim().isNotEmpty)
-                                'Fırça ID: $brushId',
-                              'Tam: $fullStars',
-                              'Sadece Sabah: $morningOnlyStars',
-                              'Sadece Akşam: $eveningOnlyStars',
+                                'pdf.brush_id'.tr(args: [brushId]),
+                              'pdf.stat_full_value'.tr(args: ['$fullStars']),
+                              'pdf.stat_morning_only_value'.tr(args: ['$morningOnlyStars']),
+                              'pdf.stat_evening_only_value'.tr(args: ['$eveningOnlyStars']),
                             ].join('  •  '),
                             style: pw.TextStyle(
                               font: font,
@@ -760,8 +797,8 @@ class BrushingReportPdfService {
                   pw.TableRow(
                     decoration: pw.BoxDecoration(color: _primaryColor),
                     children: [
-                      _tableHeaderCell('Dönem', boldFont),
-                      _tableHeaderCell('Yıldızlar', boldFont, center: true),
+                      _tableHeaderCell('stars.period'.tr(), boldFont),
+                      _tableHeaderCell('stars.stars'.tr(), boldFont, center: true),
                     ],
                   ),
                   ...periods.asMap().entries.map((entry) {
@@ -775,7 +812,7 @@ class BrushingReportPdfService {
                         pw.Padding(
                           padding: const pw.EdgeInsets.all(10),
                           child: pw.Text(
-                            '${period.startDay}-${period.endDay} ${DateFormat('MMMM', 'tr').format(month)}',
+                            '${period.startDay}-${period.endDay} ${DateFormat('MMMM', AppLocales.intlLocaleFor(AppLocales.activeLocale)).format(month)}',
                             style: pw.TextStyle(
                               font: boldFont,
                               fontSize: 10.5,
@@ -814,7 +851,7 @@ class BrushingReportPdfService {
                   crossAxisAlignment: pw.CrossAxisAlignment.start,
                   children: [
                     pw.Text(
-                      'Yıldız Açıklamaları',
+                      'pdf.star_legend_title'.tr(),
                       style: pw.TextStyle(
                         font: boldFont,
                         fontSize: 9.5,
@@ -827,7 +864,7 @@ class BrushingReportPdfService {
                         _PdfStar(status: AchievementStarStatus.full, size: 13),
                         pw.SizedBox(width: 4),
                         pw.Text(
-                          'Tam Sarı Yıldız: Hem sabah hem akşam fırçalama yapıldı.',
+                          'pdf.star_legend_full'.tr(),
                           style: pw.TextStyle(font: font, fontSize: 9, color: _textMuted),
                         ),
                       ],
@@ -838,7 +875,7 @@ class BrushingReportPdfService {
                         _PdfStar(status: AchievementStarStatus.morningOnly, size: 13),
                         pw.SizedBox(width: 4),
                         pw.Text(
-                          'Sol Yarım Sarı Yıldız: Sadece sabah fırçalama yapıldı.',
+                          'pdf.star_legend_morning'.tr(),
                           style: pw.TextStyle(font: font, fontSize: 9, color: _textMuted),
                         ),
                       ],
@@ -849,7 +886,7 @@ class BrushingReportPdfService {
                         _PdfStar(status: AchievementStarStatus.eveningOnly, size: 13),
                         pw.SizedBox(width: 4),
                         pw.Text(
-                          'Sağ Yarım Sarı Yıldız: Sadece akşam fırçalama yapıldı.',
+                          'pdf.star_legend_evening'.tr(),
                           style: pw.TextStyle(font: font, fontSize: 9, color: _textMuted),
                         ),
                       ],
@@ -860,7 +897,7 @@ class BrushingReportPdfService {
                         _PdfStar(status: AchievementStarStatus.none, size: 13),
                         pw.SizedBox(width: 4),
                         pw.Text(
-                          'Boş Yıldız: Hiç fırçalama yapılmadı.',
+                          'pdf.star_legend_none'.tr(),
                           style: pw.TextStyle(font: font, fontSize: 9, color: _textMuted),
                         ),
                       ],
@@ -886,7 +923,7 @@ class BrushingReportPdfService {
     String? role,
   }) {
     final daysInMonth = DateTime(month.year, month.month + 1, 0).day;
-    final monthTitle = DateFormat('MMMM yyyy', 'tr').format(month);
+    final monthTitle = DateFormat('MMMM yyyy', AppLocales.intlLocaleFor(AppLocales.activeLocale)).format(month);
     final roleLabel = UserRoles.labelOf(role);
 
     final classifiedMonth = BrushingDayClassifier.classifyForMonth(
@@ -916,26 +953,31 @@ class BrushingReportPdfService {
     }
 
     final buffer = StringBuffer();
-    buffer.writeln('🦷 FunBrush AI - Aylık Fırçalama Raporu ($monthTitle)');
+    buffer.writeln('pdf.text_summary_header'.tr(args: [monthTitle]));
     buffer.writeln(
-      '👤 Kişi: $userName${roleLabel.isNotEmpty ? ' ($roleLabel)' : ''}',
+      'pdf.text_summary_user'.tr(
+        args: ['$userName${roleLabel.isNotEmpty ? ' ($roleLabel)' : ''}'],
+      ),
     );
     if (brushId != null && brushId.trim().isNotEmpty) {
-      buffer.writeln('🪥 Fırça ID: $brushId');
+      buffer.writeln('pdf.text_summary_brush_id'.tr(args: [brushId]));
     }
     buffer.writeln(
-      '📊 Özet: $fullDays/$daysInMonth tam gün | Sabah: $morningDays | Akşam: $eveningDays',
+      'pdf.text_summary_line'.tr(
+        args: ['$fullDays', '$daysInMonth', '$morningDays', '$eveningDays'],
+      ),
     );
     buffer.writeln('');
-    buffer.writeln('Günlük Saatler:');
+    buffer.writeln('pdf.text_summary_daily_times'.tr());
 
     bool hasAnyRecord = false;
+    final activeIntlLocale = AppLocales.intlLocaleFor(AppLocales.activeLocale);
     for (int d = 1; d <= daysInMonth; d++) {
       final mList = morningByDay[d] ?? const [];
       final eList = eveningByDay[d] ?? const [];
       if (mList.isEmpty && eList.isEmpty) continue;
       hasAnyRecord = true;
-      final dateStr = DateFormat('dd.MM (E)', 'tr')
+      final dateStr = DateFormat('dd.MM (E)', activeIntlLocale)
           .format(DateTime(month.year, month.month, d));
       final mStr = mList.isEmpty
           ? '-'
@@ -947,11 +989,11 @@ class BrushingReportPdfService {
           : eList
               .map((r) => DateFormat('HH:mm').format(r.createdAt.toLocal()))
               .join(', ');
-      buffer.writeln('• $dateStr  Sabah: $mStr | Akşam: $eStr');
+      buffer.writeln('pdf.text_summary_row'.tr(args: [dateStr, mStr, eStr]));
     }
 
     if (!hasAnyRecord) {
-      buffer.writeln('Bu ay için fırçalama kaydı bulunamadı.');
+      buffer.writeln('pdf.no_data'.tr());
     }
 
     return buffer.toString().trim();

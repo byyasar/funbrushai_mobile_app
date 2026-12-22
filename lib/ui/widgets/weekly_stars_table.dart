@@ -1,5 +1,5 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/services/brushing_report_pdf_service.dart';
 import '../screens/pdf_preview_screen.dart';
@@ -59,9 +59,9 @@ class WeeklyStarsTable extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
-                'Başarı Panosu',
-                style: TextStyle(
+              Text(
+                'stars.board_title'.tr(),
+                style: const TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
                   color: AppColors.primary,
@@ -73,7 +73,7 @@ class WeeklyStarsTable extends StatelessWidget {
                   Icons.picture_as_pdf_rounded,
                   color: AppColors.primary,
                 ),
-                tooltip: 'Önizle ve Paylaş',
+                tooltip: 'stars.preview_share'.tr(),
               ),
             ],
           ),
@@ -95,7 +95,7 @@ class WeeklyStarsTable extends StatelessWidget {
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 8),
                     child: Text(
-                      'Dönem',
+                      'stars.period'.tr(),
                       style: TextStyle(
                         fontWeight: FontWeight.bold,
                         color: Theme.of(context).textTheme.bodyMedium?.color,
@@ -106,7 +106,7 @@ class WeeklyStarsTable extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(vertical: 8),
                     child: Center(
                       child: Text(
-                        'Yıldızlar',
+                        'stars.stars'.tr(),
                         style: TextStyle(
                           fontWeight: FontWeight.bold,
                           color: Theme.of(context).textTheme.bodyMedium?.color,
@@ -128,19 +128,19 @@ class WeeklyStarsTable extends StatelessWidget {
               _buildLegendItem(
                 context,
                 status: AchievementStarStatus.full,
-                label: '$fullStarCount Tam',
+                label: 'stars.full_count'.tr(args: ['$fullStarCount']),
                 mutedColor: mutedColor,
               ),
               _buildLegendItem(
                 context,
                 status: AchievementStarStatus.morningOnly,
-                label: '$morningOnlyCount Sadece Sabah',
+                label: 'stars.morning_only_count'.tr(args: ['$morningOnlyCount']),
                 mutedColor: mutedColor,
               ),
               _buildLegendItem(
                 context,
                 status: AchievementStarStatus.eveningOnly,
-                label: '$eveningOnlyCount Sadece Akşam',
+                label: 'stars.evening_only_count'.tr(args: ['$eveningOnlyCount']),
                 mutedColor: mutedColor,
               ),
             ],
@@ -203,7 +203,7 @@ class WeeklyStarsTable extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 12),
           child: Text(
-            '${period.startDay}-${period.endDay} ${DateFormat('MMMM', 'tr').format(month)}',
+            '${period.startDay}-${period.endDay} ${DateFormat('MMMM', context.locale.toString()).format(month)}',
             style: TextStyle(
               fontWeight: FontWeight.w500,
               color: Theme.of(context).textTheme.bodyMedium?.color,
@@ -270,7 +270,7 @@ class WeeklyStarsTable extends StatelessWidget {
   }
 
   void _openPreview(BuildContext context, List<AchievementPeriodData> periods) {
-    final monthLabel = DateFormat('MMMM yyyy', 'tr').format(month);
+    final monthLabel = DateFormat('MMMM yyyy', context.locale.toString()).format(month);
     final fileName = BrushingReportPdfService.buildSafeFileName(
       'basari_panosu',
       userName,
@@ -280,7 +280,7 @@ class WeeklyStarsTable extends StatelessWidget {
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => PdfPreviewScreen(
-          title: 'Başarı Panosu',
+          title: 'stars.board_title'.tr(),
           subtitle: '$userName • $monthLabel',
           fileName: fileName,
           buildPdf: (format) =>

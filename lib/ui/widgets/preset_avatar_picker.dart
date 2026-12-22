@@ -1,4 +1,5 @@
 import 'dart:ui' as ui;
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../../core/constants/app_colors.dart';
@@ -716,14 +717,14 @@ Future<PresetAvatar?> showPresetAvatarPickerSheet(BuildContext context) {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Hazır Avatar Seç',
+                          'avatar.preset_sheet_title'.tr(),
                           style: Theme.of(sheetContext)
                               .textTheme
                               .titleMedium
                               ?.copyWith(fontWeight: FontWeight.bold),
                         ),
                         Text(
-                          'Anne, baba ve çocuklar için 10 hazır seçenek',
+                          'avatar.preset_sheet_subtitle'.tr(),
                           style: TextStyle(fontSize: 12, color: mutedColor),
                         ),
                       ],
@@ -777,7 +778,7 @@ Future<PresetAvatar?> showPresetAvatarPickerSheet(BuildContext context) {
                             ),
                             const SizedBox(height: 6),
                             Text(
-                              avatar.label,
+                              'avatar.presets.${avatar.id}'.tr(),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               textAlign: TextAlign.center,

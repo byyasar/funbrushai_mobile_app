@@ -1,3 +1,5 @@
+import 'package:easy_localization/easy_localization.dart';
+
 enum MascotMood {
   sparkling, // 2x/gün, yüksek enerji, etrafta yıldızlar
   happy,     // Son 8 saatte fırçalanmış, mutlu
@@ -34,6 +36,9 @@ class MascotModel {
     this.levelResetAt,
   });
 
+  String get displayName =>
+      customName == 'Pırıl Diş' ? 'mascot.default_name'.tr() : customName;
+
   int get level => (xp / 200).floor() + 1;
   int get xpInCurrentLevel => xp % 200;
   double get levelProgress => (xp % 200) / 200.0;
@@ -58,13 +63,13 @@ class MascotModel {
   String get moodMessage {
     switch (mood) {
       case MascotMood.sparkling:
-        return 'Işıl ışıl parlıyorum! Dişlerin harika!';
+        return 'mascot.mood_sparkling'.tr();
       case MascotMood.happy:
-        return 'Bugün kendimi çok zinde hissediyorum!';
+        return 'mascot.mood_happy'.tr();
       case MascotMood.sleepy:
-        return 'Biraz enerjim düştü.. Diş fırçalama vakti mi?';
+        return 'mascot.mood_sleepy'.tr();
       case MascotMood.dirtyMicrobes:
-        return 'İmdat! Küçük mikroplar geldi, hemen fırçalayalım!';
+        return 'mascot.mood_dirty'.tr();
     }
   }
 

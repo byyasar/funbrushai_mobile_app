@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/services/device_config_service.dart';
@@ -43,10 +44,10 @@ class StorageModePickerDialog extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 12),
-            const Text(
-              'Nasıl Kullanmak İstersiniz?',
+            Text(
+              'storage.picker_title'.tr(),
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
           ],
         ),
@@ -56,7 +57,7 @@ class StorageModePickerDialog extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                'Seçiminiz hatırlanır; dilediğiniz zaman Cihaz Ayarları üzerinden diğer moda geçebilir veya verilerinizi aktarabilirsiniz.',
+                'storage.picker_subtitle'.tr(),
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 12.5, color: mutedColor, height: 1.4),
               ),
@@ -64,10 +65,9 @@ class StorageModePickerDialog extends StatelessWidget {
               _ModeChoiceCard(
                 icon: Icons.phone_android_rounded,
                 accentColor: AppColors.greenSuccess,
-                title: 'Çevrimdışı (Bu Cihazda)',
-                badge: 'İnternetsiz',
-                description:
-                    'Tüm profiller, fırçalama kayıtları, avatarlar ve randevular yalnızca bu telefonda saklanır. İnternet ve hesap gerektirmez.',
+                title: 'storage.local_card_title'.tr(),
+                badge: 'storage.badge_offline'.tr(),
+                description: 'storage.local_card_desc'.tr(),
                 isDark: isDark,
                 onTap: () => Navigator.of(context).pop(StorageMode.local),
               ),
@@ -75,10 +75,9 @@ class StorageModePickerDialog extends StatelessWidget {
               _ModeChoiceCard(
                 icon: Icons.cloud_done_rounded,
                 accentColor: AppColors.primary,
-                title: 'Supabase (Bulut)',
-                badge: 'Çoklu Cihaz',
-                description:
-                    'Veriler Supabase ile bulutta yedeklenir ve cihazlar arası senkronize edilir. İnternet kesilirse otomatik çevrimdışı devam eder.',
+                title: 'drawer.cloud_mode'.tr(),
+                badge: 'storage.badge_multi_device'.tr(),
+                description: 'storage.cloud_card_desc'.tr(),
                 isDark: isDark,
                 onTap: () => Navigator.of(context).pop(StorageMode.supabase),
               ),

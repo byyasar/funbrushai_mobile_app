@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../data/models/dental_appointment.dart';
@@ -28,14 +29,22 @@ class SyncReport {
 
   String toSummaryText() {
     final parts = <String>[];
-    if (brushesSynced > 0) parts.add('$brushesSynced profil');
-    if (avatarsUploaded > 0) parts.add('$avatarsUploaded avatar');
-    if (recordsSynced > 0) parts.add('$recordsSynced fırçalama');
-    if (appointmentsSynced > 0) parts.add('$appointmentsSynced randevu');
-    if (parts.isEmpty) {
-      return 'Tüm veriler zaten güncel.';
+    if (brushesSynced > 0) {
+      parts.add('sync.profiles_count'.tr(args: ['$brushesSynced']));
     }
-    return '${parts.join(', ')} senkronize edildi.';
+    if (avatarsUploaded > 0) {
+      parts.add('sync.avatars_count'.tr(args: ['$avatarsUploaded']));
+    }
+    if (recordsSynced > 0) {
+      parts.add('sync.brushings_count'.tr(args: ['$recordsSynced']));
+    }
+    if (appointmentsSynced > 0) {
+      parts.add('sync.appointments_count'.tr(args: ['$appointmentsSynced']));
+    }
+    if (parts.isEmpty) {
+      return 'sync.all_up_to_date'.tr();
+    }
+    return 'sync.synced_summary'.tr(args: [parts.join(', ')]);
   }
 }
 
@@ -341,12 +350,10 @@ class SyncService extends ChangeNotifier {
   /// Supabase'e aktarır. Hem Yerel Mod hem Supabase Modunda manuel olarak çağrılabilir.
   Future<SyncReport> pushAllLocalDataToSupabase() async {
     if (!await DeviceConfigService.hasKvkkConsent()) {
-      throw Exception(
-        'KVKK onayı verilmedi. Supabase senkronizasyonu için önce KVKK onayı verin.',
-      );
+      throw Exception('sync.kvkk_required'.tr());
     }
     if (!await hasInternetConnection()) {
-      throw Exception('İnternet bağlantısı bulunamadı.');
+      throw Exception('errors.no_internet'.tr());
     }
 
     final deviceId = await DeviceConfigService.getDeviceId();
@@ -471,7 +478,7 @@ class SyncService extends ChangeNotifier {
   /// çevrimdışı kullanım için yerel veritabanına indirir.
   Future<SyncReport> pullFromSupabaseToLocal() async {
     if (!await hasInternetConnection()) {
-      throw Exception('İnternet bağlantısı bulunamadı.');
+      throw Exception('errors.no_internet'.tr());
     }
 
     final deviceId = await DeviceConfigService.getDeviceId();
@@ -547,7 +554,7 @@ class SyncService extends ChangeNotifier {
   ) async {
     final uid = client.auth.currentUser?.id;
     if (uid == null || uid.isEmpty) {
-      throw Exception('Avatar senkronizasyonu için aktif oturum gereklidir.');
+      throw Exception('sync.avatar_session_required'.tr());
     }
     final fileExt = imageFile.path.contains('.')
         ? imageFile.path.split('.').last

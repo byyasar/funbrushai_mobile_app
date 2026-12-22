@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_lame/flutter_lame.dart';
 import 'package:path_provider/path_provider.dart';
+import '../constants/app_locales.dart';
 
 class TtsSaveService {
   static const MethodChannel _channel = MethodChannel('com.funbrushai.app/tts_save');
@@ -12,7 +13,7 @@ class TtsSaveService {
   static Future<String?> synthesizeTtsToWav({
     required String text,
     required String outputWavPath,
-    String language = 'tr-TR',
+    String? language,
     double pitch = 1.0,
     double speechRate = 0.5,
   }) async {
@@ -20,7 +21,7 @@ class TtsSaveService {
       final result = await _channel.invokeMethod('saveTtsToFile', {
         'text': text,
         'filePath': outputWavPath,
-        'language': language,
+        'language': language ?? AppLocales.activeTtsCode,
         'pitch': pitch,
         'speechRate': speechRate,
       });
@@ -47,7 +48,7 @@ class TtsSaveService {
   static Future<String?> saveTtsToMp3({
     required String text,
     String? fileName,
-    String language = 'tr-TR',
+    String? language,
     double pitch = 1.0,
     double speechRate = 0.5,
   }) async {

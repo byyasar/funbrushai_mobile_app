@@ -1,3 +1,5 @@
+import 'package:easy_localization/easy_localization.dart';
+
 class AppointmentChecklistItem {
   final String text;
   final bool done;
@@ -77,12 +79,62 @@ class DentalAppointment {
   }
 
   String get countdownLabel {
-    if (isCompleted) return 'Tamamlandı';
+    if (isCompleted) return 'appointments.status_completed'.tr();
     final diff = daysLeft;
-    if (diff < 0) return 'Geçmiş';
-    if (diff == 0) return 'Bugün';
-    if (diff == 1) return 'Yarın';
-    return '$diff gün kaldı';
+    if (diff < 0) return 'appointments.status_past'.tr();
+    if (diff == 0) return 'common.today'.tr();
+    if (diff == 1) return 'appointments.status_tomorrow'.tr();
+    return 'appointments.countdown_days'.tr(args: [diff.toString()]);
+  }
+
+  String get localizedType => typeDisplayLabel(appointmentType);
+
+  static String typeDisplayLabel(String type) {
+    switch (type) {
+      case 'Rutin Kontrol':
+        return 'appointments.type_checkup'.tr();
+      case 'Diş Taşı Temizliği':
+      case 'Temizlik':
+        return 'appointments.type_cleaning'.tr();
+      case 'Dolgu':
+        return 'appointments.type_filling'.tr();
+      case 'Ortodonti':
+        return 'appointments.type_ortho'.tr();
+      case 'Florür Uygulaması':
+        return 'appointments.type_fluoride'.tr();
+      case 'Acil':
+        return 'appointments.type_emergency'.tr();
+      default:
+        return type;
+    }
+  }
+
+  static String reminderDisplayLabel(String reminder) {
+    switch (reminder) {
+      case '1 hafta önce':
+        return 'appointments.reminder_1_week'.tr();
+      case '1 gün önce':
+        return 'appointments.reminder_1_day'.tr();
+      case '2 saat önce':
+        return 'appointments.reminder_2_hours'.tr();
+      default:
+        return reminder;
+    }
+  }
+
+  static String checklistItemDisplayLabel(String text) {
+    switch (text) {
+      case 'Randevudan önce dişleri fırçala':
+        return 'appointments.checklist_brush'.tr();
+      case 'Son 30 günlük fırçalama PDF raporunu hazırla':
+        return 'appointments.checklist_pdf'.tr();
+      case 'Braket temizliğini kontrol et ve yedek mum iste':
+        return 'appointments.checklist_ortho'.tr();
+      case 'Önceki röntgen veya hekim notlarını yanına al':
+        return 'appointments.checklist_records'.tr();
+      default:
+        return text;
+    }
   }
 
   String get typeEmoji {
@@ -107,22 +159,22 @@ class DentalAppointment {
 
   static List<AppointmentChecklistItem> defaultChecklistFor(String type) {
     return [
-      const AppointmentChecklistItem(
-        text: 'Randevudan önce dişleri fırçala',
+      AppointmentChecklistItem(
+        text: 'appointments.checklist_brush'.tr(),
         done: false,
       ),
-      const AppointmentChecklistItem(
-        text: 'Son 30 günlük fırçalama PDF raporunu hazırla',
+      AppointmentChecklistItem(
+        text: 'appointments.checklist_pdf'.tr(),
         done: false,
       ),
       if (type == 'Ortodonti')
-        const AppointmentChecklistItem(
-          text: 'Braket temizliğini kontrol et ve yedek mum iste',
+        AppointmentChecklistItem(
+          text: 'appointments.checklist_ortho'.tr(),
           done: false,
         )
       else
-        const AppointmentChecklistItem(
-          text: 'Önceki röntgen veya hekim notlarını yanına al',
+        AppointmentChecklistItem(
+          text: 'appointments.checklist_records'.tr(),
           done: false,
         ),
     ];
@@ -181,7 +233,7 @@ class DentalAppointment {
     final rawReminders = json['reminders'] as List<dynamic>? ?? [];
     return DentalAppointment(
       id: json['id']?.toString() ?? DateTime.now().millisecondsSinceEpoch.toString(),
-      memberName: json['member_name']?.toString() ?? 'Kullanıcı',
+      memberName: json['member_name']?.toString() ?? 'pdf.default_user'.tr(),
       brushId: json['brush_id']?.toString(),
       appointmentType: json['appointment_type']?.toString() ?? 'Rutin Kontrol',
       dateTime: DateTime.tryParse(json['date_time']?.toString() ?? '') ?? DateTime.now(),
@@ -226,7 +278,7 @@ class DentalAppointment {
 
     return DentalAppointment(
       id: json['id']?.toString() ?? DateTime.now().millisecondsSinceEpoch.toString(),
-      memberName: json['kullanici_adi']?.toString() ?? 'Kullanıcı',
+      memberName: json['kullanici_adi']?.toString() ?? 'pdf.default_user'.tr(),
       brushId: json['firca_id']?.toString(),
       appointmentType: json['islem_turu']?.toString() ?? 'Rutin Kontrol',
       dateTime: parsedDate,

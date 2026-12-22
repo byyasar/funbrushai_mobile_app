@@ -1,5 +1,5 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/theme/app_button_styles.dart';
@@ -72,15 +72,15 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
       context: context,
       barrierDismissible: false,
       builder: (ctx) => AlertDialog(
-        title: const Text('Supabase İçin KVKK Onayı'),
+        title: Text('device.kvkk_title'.tr()),
         content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'Verilerinizi Supabase bulut sunucusuna göndermek için KVKK ve çocuk verisi gizliliği onayı gereklidir. Çevrimdışı (Yerel) modda bu onaya gerek yoktur.',
-                style: TextStyle(fontSize: 13, height: 1.4),
+              Text(
+                'device.kvkk_cloud_notice'.tr(),
+                style: const TextStyle(fontSize: 13, height: 1.4),
               ),
               const SizedBox(height: 12),
               Text(
@@ -93,12 +93,12 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Vazgeç'),
+            child: Text('common.cancel'.tr()),
           ),
           ElevatedButton(
             onPressed: () => Navigator.of(ctx).pop(true),
             style: AppButtonStyles.primary(ctx),
-            child: const Text('Onayla ve Devam Et'),
+            child: Text('device.accept_continue'.tr()),
           ),
         ],
       ),
@@ -141,34 +141,34 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(20),
             ),
-            title: const Row(
+            title: Row(
               children: [
-                Icon(Icons.dns_rounded, color: AppColors.primary),
-                SizedBox(width: 8),
+                const Icon(Icons.dns_rounded, color: AppColors.primary),
+                const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'Önce Bağlantı Ayarlarını Kaydedin',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                    'device.save_conn_first_title'.tr(),
+                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                   ),
                 ),
               ],
             ),
             content: Text(
               hasUnsavedConnChanges
-                  ? 'Gelişmiş Bağlantı Ayarları\'ndaki Supabase URL veya API anahtarı değiştirilmiş ancak henüz "Kaydet ve Bağlan" ile kaydedilmemiş.\n\nDoğru sunucuya bağlanmak için önce bağlantıyı kaydedin.'
-                  : 'Supabase bulut moduna geçmeden önce Gelişmiş Bağlantı Ayarları bölümündeki Supabase URL ve API anahtarının "Kaydet ve Bağlan" ile doğrulanıp kaydedilmesi gerekir.',
+                  ? 'device.save_conn_unsaved_desc'.tr()
+                  : 'device.save_conn_required_desc'.tr(),
               style: const TextStyle(fontSize: 13, height: 1.4),
             ),
             actions: [
               TextButton(
                 onPressed: () => Navigator.of(ctx).pop('cancel'),
-                child: const Text('Yerel Modda Kal'),
+                child: Text('cloud.stay_local'.tr()),
               ),
               if (currentUrl.isNotEmpty && currentKey.isNotEmpty)
                 ElevatedButton.icon(
                   onPressed: () => Navigator.of(ctx).pop('save_now'),
                   icon: const Icon(Icons.cloud_done_rounded, size: 17),
-                  label: const Text('Şimdi Kaydet ve Bağlan'),
+                  label: Text('device.save_connect_now'.tr()),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.primary,
                     foregroundColor: Colors.white,
@@ -181,11 +181,9 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
         if (!mounted) return;
         if (choice != 'save_now') {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text(
-                'Aşağıdaki "Gelişmiş Bağlantı Ayarları" bölümünden Supabase URL ve API anahtarını girip "Kaydet ve Bağlan" butonuna basın.',
-              ),
-              duration: Duration(seconds: 4),
+            SnackBar(
+              content: Text('device.save_conn_snackbar'.tr()),
+              duration: const Duration(seconds: 4),
             ),
           );
           return;
@@ -245,10 +243,8 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
       if (authResult == null) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text(
-                'Bulut girişi/kaydı yapılmadığı için Çevrimdışı (Yerel) modda devam ediliyor.',
-              ),
+            SnackBar(
+              content: Text('device.staying_local_no_auth'.tr()),
             ),
           );
         }
@@ -291,23 +287,21 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
       final action = await showDialog<String>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: const Text('Supabase Bulut Modu Aktif'),
-          content: const Text(
-            'Mevcut verilerinizi şimdi senkronize etmek ister misiniz?',
-          ),
+          title: Text('device.cloud_active_title'.tr()),
+          content: Text('device.cloud_active_sync_prompt'.tr()),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(ctx).pop('later'),
-              child: const Text('Şimdi Değil'),
+              child: Text('device.not_now'.tr()),
             ),
             OutlinedButton(
               onPressed: () => Navigator.of(ctx).pop('pull'),
-              child: const Text('Buluttan İndir'),
+              child: Text('device.pull_from_cloud'.tr()),
             ),
             ElevatedButton(
               onPressed: () => Navigator.of(ctx).pop('push'),
               style: AppButtonStyles.primary(ctx),
-              child: const Text('Yereli Gönder'),
+              child: Text('device.push_local'.tr()),
             ),
           ],
         ),
@@ -319,10 +313,8 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
         await _pullSupabaseToLocal();
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'Supabase Bulut modu etkinleştirildi. Çevrimdışı kayıtlar internet gelince otomatik gönderilir.',
-            ),
+          SnackBar(
+            content: Text('device.cloud_mode_enabled_msg'.tr()),
             backgroundColor: AppColors.greenSuccess,
           ),
         );
@@ -331,10 +323,8 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
     }
 
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text(
-          'Çevrimdışı (Yerel) mod etkinleştirildi. Tüm veriler yalnızca bu cihazda saklanır.',
-        ),
+      SnackBar(
+        content: Text('device.local_mode_enabled_msg'.tr()),
         backgroundColor: AppColors.greenSuccess,
       ),
     );
@@ -351,7 +341,7 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Supabase senkronizasyonu tamamlandı: ${report.toSummaryText()}'),
+            content: Text('device.sync_completed'.tr(args: [report.toSummaryText()])),
             backgroundColor: AppColors.greenSuccess,
             duration: const Duration(seconds: 4),
           ),
@@ -361,7 +351,7 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Senkronizasyon hatası: $e'),
+            content: Text('device.sync_error'.tr(args: [e.toString()])),
             backgroundColor: AppColors.redMissed,
             duration: const Duration(seconds: 4),
           ),
@@ -380,7 +370,13 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              'Yerel yedek güncellendi (${report.brushesSynced} profil, ${report.recordsSynced} fırçalama, ${report.appointmentsSynced} randevu).',
+              'device.local_backup_updated'.tr(
+                args: [
+                  '${report.brushesSynced}',
+                  '${report.recordsSynced}',
+                  '${report.appointmentsSynced}',
+                ],
+              ),
             ),
             backgroundColor: AppColors.greenSuccess,
             duration: const Duration(seconds: 4),
@@ -391,7 +387,7 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('İndirme hatası: $e'),
+            content: Text('device.pull_error'.tr(args: [e.toString()])),
             backgroundColor: AppColors.redMissed,
             duration: const Duration(seconds: 4),
           ),
@@ -456,7 +452,7 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
         isDark ? AppColors.secondaryTextDark : AppColors.secondaryTextLight;
     final lastSyncText = syncService.lastSyncTime != null
         ? DateFormat('dd.MM.yyyy HH:mm').format(syncService.lastSyncTime!.toLocal())
-        : 'Henüz senkronize edilmedi';
+        : 'device.never_synced'.tr();
 
     return _buildExpansionCard(
       context: context,
@@ -467,7 +463,7 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
         size: 20,
       ),
       title: Text(
-        'Veri Depolama Modu & Senkronizasyon',
+        'device.storage_and_sync_title'.tr(),
         style: Theme.of(context).textTheme.titleSmall?.copyWith(
               fontWeight: FontWeight.bold,
             ),
@@ -476,7 +472,7 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
         children: [
           Flexible(
             child: Text(
-              isLocal ? 'Yerel (Local)' : 'Supabase (Bulut)',
+              isLocal ? 'device.mode_local'.tr() : 'device.mode_supabase'.tr(),
               style: TextStyle(fontSize: 12, color: mutedColor),
               overflow: TextOverflow.ellipsis,
             ),
@@ -490,7 +486,7 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Text(
-                '${syncService.pendingCount} Bekliyor',
+                'device.pending_count'.tr(args: ['${syncService.pendingCount}']),
                 style: const TextStyle(
                   fontSize: 10.5,
                   fontWeight: FontWeight.bold,
@@ -510,7 +506,7 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
                 context: context,
                 isDark: isDark,
                 title: 'Supabase',
-                subtitle: 'Bulut + Oto Çevrimdışı',
+                subtitle: 'device.supabase_option_sub'.tr(),
                 icon: Icons.cloud_outlined,
                 isSelected: !isLocal,
                 onTap: () => _changeStorageMode(StorageMode.supabase),
@@ -521,8 +517,8 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
               child: _buildModeOption(
                 context: context,
                 isDark: isDark,
-                title: 'Yerel (Local)',
-                subtitle: 'Sadece Cihaz İçi',
+                title: 'device.mode_local'.tr(),
+                subtitle: 'device.local_option_sub'.tr(),
                 icon: Icons.save_alt_rounded,
                 isSelected: isLocal,
                 onTap: () => _changeStorageMode(StorageMode.local),
@@ -532,9 +528,7 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
         ),
         const SizedBox(height: 10),
         Text(
-          isLocal
-              ? 'Tüm profiller, fırçalama kayıtları, avatarlar ve randevular yalnızca bu cihazda saklanır. İnternet olmadan tam çalışır; istediğiniz zaman Supabase\'e gönderebilirsiniz.'
-              : 'Veriler Supabase ile çalışır. İnternet kesildiğinde kayıtlar cihazda tutulur ve bağlantı sağlandığında otomatik olarak Supabase\'e gönderilir.',
+          isLocal ? 'device.local_mode_desc'.tr() : 'device.cloud_mode_desc'.tr(),
           style: TextStyle(fontSize: 11.5, color: mutedColor, height: 1.35),
         ),
         const SizedBox(height: 12),
@@ -551,7 +545,7 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
             const SizedBox(width: 6),
             Expanded(
               child: Text(
-                'Son senkronizasyon: $lastSyncText',
+                'device.last_sync_label'.tr(args: [lastSyncText]),
                 style: TextStyle(fontSize: 11.5, color: mutedColor),
               ),
             ),
@@ -573,7 +567,7 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
                         ),
                       )
                     : const Icon(Icons.cloud_upload_rounded, size: 17),
-                label: const Text('Supabase\'e Gönder'),
+                label: Text('device.push_to_supabase'.tr()),
                 style: AppButtonStyles.primary(
                   context,
                   size: AppButtonSize.compact,
@@ -585,7 +579,7 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
               child: OutlinedButton.icon(
                 onPressed: syncService.isSyncing ? null : _pullSupabaseToLocal,
                 icon: const Icon(Icons.cloud_download_rounded, size: 17),
-                label: const Text('Yerele İndir'),
+                label: Text('device.pull_to_local'.tr()),
                 style: AppButtonStyles.outlined(
                   context,
                   size: AppButtonSize.compact,
@@ -767,11 +761,11 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
         context: context,
         builder: (ctx) => AlertDialog(
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-          title: const Row(
+          title: Row(
             children: [
-              Icon(Icons.warning_amber_rounded, color: AppColors.redMissed),
-              SizedBox(width: 8),
-              Expanded(child: Text('Fırça Sayısını Azalt')),
+              const Icon(Icons.warning_amber_rounded, color: AppColors.redMissed),
+              const SizedBox(width: 8),
+              Expanded(child: Text('device.reduce_brush_count_title'.tr())),
             ],
           ),
           content: SingleChildScrollView(
@@ -780,7 +774,9 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Fırça sayısını $_brushCount → $clamped olarak azaltmak üzeresiniz. Aşağıdaki fırçalar, profilleri, avatarları ve tüm fırçalama geçmişleri kalıcı olarak silinecektir:',
+                  'device.reduce_brush_count_desc'.tr(
+                    args: ['$_brushCount', '$clamped'],
+                  ),
                   style: const TextStyle(fontSize: 13, height: 1.4),
                 ),
                 const SizedBox(height: 10),
@@ -805,9 +801,9 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
                   ),
                 ),
                 const SizedBox(height: 10),
-                const Text(
-                  'Bu işlem geri alınamaz. Devam etmek istiyor musunuz?',
-                  style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+                Text(
+                  'device.irreversible_confirm'.tr(),
+                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
                 ),
               ],
             ),
@@ -815,12 +811,12 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.of(ctx).pop(false),
-              child: const Text('Vazgeç'),
+              child: Text('common.cancel'.tr()),
             ),
             ElevatedButton(
               onPressed: () => Navigator.of(ctx).pop(true),
               style: AppButtonStyles.destructive(ctx),
-              child: const Text('Kalıcı Olarak Sil'),
+              child: Text('device.delete_permanently'.tr()),
             ),
           ],
         ),
@@ -847,7 +843,7 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
       });
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Fırça sayısı $clamped olarak güncellendi.'),
+          content: Text('device.brush_count_updated'.tr(args: ['$clamped'])),
           backgroundColor: AppColors.greenSuccess,
         ),
       );
@@ -856,7 +852,9 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              'Fırça sayısı güncellenemedi: ${e.toString().replaceFirst('Exception: ', '')}',
+              'device.brush_count_update_error'.tr(
+                args: [e.toString().replaceFirst('Exception: ', '')],
+              ),
             ),
             backgroundColor: AppColors.redMissed,
           ),
@@ -874,7 +872,7 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
       context: context,
       barrierDismissible: false,
       builder: (ctx) => AlertDialog(
-        title: const Text('KVKK ve Çocuk Verisi Gizliliği Onayı'),
+        title: Text(KvkkConstants.title),
         content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -895,7 +893,7 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Kapat'),
+            child: Text('common.close'.tr()),
           ),
           if (!_kvkkConsentGiven)
             ElevatedButton(
@@ -904,7 +902,7 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
                 await _grantKvkkConsent();
               },
               style: AppButtonStyles.primary(ctx),
-              child: const Text('Onay Ver'),
+              child: Text('device.give_consent'.tr()),
             ),
         ],
       ),
@@ -917,8 +915,8 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
       await _loadKvkkConsent();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('KVKK onayı verildi. Veri tabanı yazma işlemleri etkinleştirildi.'),
+          SnackBar(
+            content: Text('device.kvkk_granted_msg'.tr()),
             backgroundColor: AppColors.greenSuccess,
           ),
         );
@@ -927,7 +925,7 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Onay kaydedilemedi: $e'),
+            content: Text('device.kvkk_save_error'.tr(args: [e.toString()])),
             backgroundColor: AppColors.redMissed,
           ),
         );
@@ -939,19 +937,17 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Onayı Geri Çek'),
-        content: const Text(
-          'KVKK onayını geri çekerseniz veri tabanına yazma işlemleri (kayıt, güncelleme, silme) engellenecektir. Sadece okuma işlemleri çalışacaktır. Devam etmek istiyor musunuz?',
-        ),
+        title: Text('device.kvkk_revoke_title'.tr()),
+        content: Text('device.kvkk_revoke_desc'.tr()),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('İptal'),
+            child: Text('common.cancel'.tr()),
           ),
           ElevatedButton(
             onPressed: () => Navigator.of(ctx).pop(true),
             style: AppButtonStyles.destructive(ctx),
-            child: const Text('Geri Çek'),
+            child: Text('device.kvkk_revoke_btn'.tr()),
           ),
         ],
       ),
@@ -963,8 +959,8 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
         await _loadKvkkConsent();
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('KVKK onayı geri çekildi. Veri tabanı yazma işlemleri engellendi.'),
+            SnackBar(
+              content: Text('device.kvkk_revoked_msg'.tr()),
               backgroundColor: AppColors.redMissed,
             ),
           );
@@ -973,7 +969,7 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text('Onay geri çekilemedi: $e'),
+              content: Text('device.kvkk_revoke_error'.tr(args: [e.toString()])),
               backgroundColor: AppColors.redMissed,
             ),
           );
@@ -1022,7 +1018,7 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
     if (url.isEmpty || apiKey.isEmpty) {
       setState(() {
         _isStatusSuccess = false;
-        _statusMessage = 'Lütfen veritabanı adresi ve API Key alanlarını doldurun.';
+        _statusMessage = 'device.conn_fields_required'.tr();
       });
       return false;
     }
@@ -1042,7 +1038,7 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
       if (mounted) {
         setState(() {
           _isStatusSuccess = true;
-          _statusMessage = 'Bağlantı başarılı! Cihaz ID ve veritabanı doğrulandı.';
+          _statusMessage = 'device.conn_success'.tr();
         });
       }
       // Bağlantı başarılıysa cihazın fırçalarını da yükle
@@ -1054,7 +1050,7 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
       if (mounted) {
         setState(() {
           _isStatusSuccess = false;
-          _statusMessage = 'Bağlantı başarısız: $e';
+          _statusMessage = 'device.conn_failed'.tr(args: [e.toString()]);
         });
       }
       return false;
@@ -1112,18 +1108,18 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
           _savedDeviceId = deviceId;
         });
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Row(
               children: [
-                Icon(Icons.check_circle, color: Colors.white),
-                SizedBox(width: 8),
+                const Icon(Icons.check_circle, color: Colors.white),
+                const SizedBox(width: 8),
                 Expanded(
-                  child: Text('Cihaz ve veritabanı ayarları başarıyla kaydedildi!'),
+                  child: Text('device.config_saved'.tr()),
                 ),
               ],
             ),
             backgroundColor: AppColors.greenSuccess,
-            duration: Duration(seconds: 3),
+            duration: const Duration(seconds: 3),
           ),
         );
       }
@@ -1131,7 +1127,7 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Kayıt sırasında hata oluştu: $e'),
+            content: Text('device.config_save_error'.tr(args: [e.toString()])),
             backgroundColor: AppColors.redMissed,
           ),
         );
@@ -1192,7 +1188,7 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
                 Row(
                   children: [
                     Text(
-                      'Cihaz Bilgisi',
+                      'device.device_info_title'.tr(),
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
                             fontWeight: FontWeight.bold,
                           ),
@@ -1208,7 +1204,7 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: Text(
-                        isLocal ? 'Yerel' : 'Supabase',
+                        isLocal ? 'device.mode_local_short'.tr() : 'Supabase',
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.bold,
@@ -1221,8 +1217,8 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
                 const SizedBox(height: 4),
                 Text(
                   _savedDeviceId.isNotEmpty
-                      ? 'Aktif Cihaz: $_savedDeviceId'
-                      : 'Cihaz ID belirlenmedi',
+                      ? 'device.active_device'.tr(args: [_savedDeviceId])
+                      : 'device.no_device_id'.tr(),
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                         fontWeight: FontWeight.w600,
                       ),
@@ -1230,8 +1226,10 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
                 const SizedBox(height: 2),
                 Text(
                   _isLoadingBrushes
-                      ? 'Kullanıcılar yükleniyor...'
-                      : '$activeUserCount / ${_toothbrushes.length} aktif kullanıcı',
+                      ? 'device.loading_users'.tr()
+                      : 'device.active_users_ratio'.tr(
+                          args: ['$activeUserCount', '${_toothbrushes.length}'],
+                        ),
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
                         color: mutedColor,
                       ),
@@ -1251,7 +1249,7 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
           else if (_savedDeviceId.isNotEmpty)
             IconButton(
               icon: const Icon(Icons.sync_rounded, color: AppColors.primary),
-              tooltip: 'Kullanıcıları Yenile',
+              tooltip: 'device.refresh_users'.tr(),
               onPressed: () => _loadToothbrushesForDevice(_savedDeviceId),
             ),
         ],
@@ -1273,8 +1271,8 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
           top: false,
           child: Column(
           children: [
-            const AppBanner(
-              title: 'Cihaz Ayarları',
+            AppBanner(
+              title: 'device.title'.tr(),
               showBackButton: true,
             ),
             Expanded(
@@ -1328,7 +1326,13 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
                                     size: 20,
                                   ),
                                   title: Text(
-                                    'Kullanıcı Yönetimi (${_savedDeviceId.isNotEmpty ? _savedDeviceId : "Cihaz"})',
+                                    'device.user_management_title'.tr(
+                                      args: [
+                                        _savedDeviceId.isNotEmpty
+                                            ? _savedDeviceId
+                                            : 'device.default_device_label'.tr(),
+                                      ],
+                                    ),
                                     style: Theme.of(context)
                                         .textTheme
                                         .titleSmall
@@ -1336,8 +1340,13 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
                                   ),
                                   subtitle: Text(
                                     _isLoadingBrushes
-                                        ? 'Kullanıcılar yükleniyor...'
-                                        : '${_toothbrushes.where((b) => _activeStatusMap[b.fircaId] ?? true).length} / ${_toothbrushes.length} aktif kullanıcı',
+                                        ? 'device.loading_users'.tr()
+                                        : 'device.active_users_ratio'.tr(
+                                            args: [
+                                              '${_toothbrushes.where((b) => _activeStatusMap[b.fircaId] ?? true).length}',
+                                              '${_toothbrushes.length}',
+                                            ],
+                                          ),
                                     style: TextStyle(
                                       fontSize: 12,
                                       color: isDark
@@ -1376,15 +1385,15 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
                                               crossAxisAlignment:
                                                   CrossAxisAlignment.start,
                                               children: [
-                                                const Text(
-                                                  'Fırça Sayısı',
-                                                  style: TextStyle(
+                                                Text(
+                                                  'device.brush_count'.tr(),
+                                                  style: const TextStyle(
                                                     fontSize: 13,
                                                     fontWeight: FontWeight.bold,
                                                   ),
                                                 ),
                                                 Text(
-                                                  '1 – 12 arası seçilebilir',
+                                                  'device.brush_count_range'.tr(),
                                                   style: TextStyle(
                                                     fontSize: 11,
                                                     color: isDark
@@ -1423,7 +1432,7 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
                                                         .remove_circle_outline_rounded,
                                                   ),
                                                   color: AppColors.redMissed,
-                                                  tooltip: 'Fırça azalt',
+                                                  tooltip: 'device.decrease_brush'.tr(),
                                                   constraints:
                                                       const BoxConstraints(
                                                     minWidth: 34,
@@ -1461,7 +1470,7 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
                                                         .add_circle_outline_rounded,
                                                   ),
                                                   color: AppColors.primary,
-                                                  tooltip: 'Fırça artır',
+                                                  tooltip: 'device.increase_brush'.tr(),
                                                   constraints:
                                                       const BoxConstraints(
                                                     minWidth: 34,
@@ -1476,7 +1485,7 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
                                     ),
                                     const SizedBox(height: 12),
                                     Text(
-                                      'Bu cihaza bağlı kullanıcıları aktif/pasif yapın. 4 kullanıcı aktif olduğunda 2x2 düzeninde listelenir.',
+                                      'device.user_management_desc'.tr(),
                                       style: TextStyle(
                                         fontSize: 12,
                                         color: isDark
@@ -1495,7 +1504,7 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
                                       padding: const EdgeInsets.symmetric(vertical: 16),
                                       child: Center(
                                         child: Text(
-                                          'Bu cihaza ait kullanıcı fırçası henüz yüklenmedi.\n"Kaydet ve Bağlan" ile otomatik oluşturabilirsiniz.',
+                                          'device.no_brushes_loaded'.tr(),
                                           textAlign: TextAlign.center,
                                           style: TextStyle(
                                             fontSize: 12,
@@ -1556,7 +1565,7 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
                                                     ),
                                                   ),
                                                   Text(
-                                                    '${brush.fircaId} • ${isBrushActive ? "Aktif" : "Pasif"}',
+                                                    '${brush.fircaId} • ${isBrushActive ? "toothbrush.active".tr() : "toothbrush.inactive".tr()}',
                                                     style: TextStyle(
                                                       fontSize: 11,
                                                       color: isBrushActive
@@ -1629,7 +1638,7 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
                                     size: 20,
                                   ),
                                   title: Text(
-                                    'Gelişmiş Bağlantı Ayarları',
+                                    'device.connection_settings'.tr(),
                                     style: Theme.of(context)
                                         .textTheme
                                         .titleSmall
@@ -1637,8 +1646,8 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
                                   ),
                                   subtitle: Text(
                                     context.watch<SyncService>().isLocalMode
-                                        ? 'Supabase modunda kullanılır • Şu an çevrimdışı'
-                                        : 'Supabase URL ve API anahtarı',
+                                        ? 'device.conn_settings_sub_offline'.tr()
+                                        : 'device.conn_settings_sub_online'.tr(),
                                     style: TextStyle(
                                       fontSize: 12,
                                       color: isDark
@@ -1653,8 +1662,7 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
                                       keyboardType: TextInputType.url,
                                       textInputAction: TextInputAction.next,
                                       decoration: InputDecoration(
-                                        labelText:
-                                            'Veritabanı Bağlantı Adresi (URL)',
+                                        labelText: 'device.db_url_label'.tr(),
                                         hintText: 'https://xxxx.supabase.co',
                                         prefixIcon:
                                             const Icon(Icons.cloud_outlined),
@@ -1665,7 +1673,7 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
                                       ),
                                       validator: (val) {
                                         if (val == null || val.trim().isEmpty) {
-                                          return 'Veritabanı adresi boş bırakılamaz';
+                                          return 'device.db_url_required'.tr();
                                         }
                                         if (!val
                                                 .trim()
@@ -1673,7 +1681,7 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
                                             !val
                                                 .trim()
                                                 .startsWith('https://')) {
-                                          return 'Geçerli bir URL giriniz (https://...)';
+                                          return 'device.db_url_invalid'.tr();
                                         }
                                         return null;
                                       },
@@ -1708,7 +1716,7 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
                                       ),
                                       validator: (val) {
                                         if (val == null || val.trim().isEmpty) {
-                                          return 'API Key boş bırakılamaz';
+                                          return 'device.api_key_required'.tr();
                                         }
                                         return null;
                                       },
@@ -1784,7 +1792,7 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
                                                       strokeWidth: 2,
                                                     ),
                                                   )
-                                                : const FittedBox(
+                                                : FittedBox(
                                                     fit: BoxFit.scaleDown,
                                                     child: Row(
                                                       mainAxisSize:
@@ -1793,12 +1801,12 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
                                                           MainAxisAlignment
                                                               .center,
                                                       children: [
-                                                        Icon(
+                                                        const Icon(
                                                           Icons.network_check,
                                                           size: 18,
                                                         ),
-                                                        SizedBox(width: 6),
-                                                        Text('Test Et'),
+                                                        const SizedBox(width: 6),
+                                                        Text('device.test_btn'.tr()),
                                                       ],
                                                     ),
                                                   ),
@@ -1827,7 +1835,7 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
                                                       color: Colors.white,
                                                     ),
                                                   )
-                                                : const FittedBox(
+                                                : FittedBox(
                                                     fit: BoxFit.scaleDown,
                                                     child: Row(
                                                       mainAxisSize:
@@ -1836,13 +1844,13 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
                                                           MainAxisAlignment
                                                               .center,
                                                       children: [
-                                                        Icon(
+                                                        const Icon(
                                                           Icons.save_outlined,
                                                           size: 19,
                                                         ),
-                                                        SizedBox(width: 6),
+                                                        const SizedBox(width: 6),
                                                         Text(
-                                                          'Kaydet ve Bağlan',
+                                                          'device.save_connect'.tr(),
                                                         ),
                                                       ],
                                                     ),
@@ -1892,7 +1900,7 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
                                     size: 20,
                                   ),
                                   title: Text(
-                                    'KVKK ve Çocuk Verisi Gizliliği',
+                                    'device.kvkk_card_title'.tr(),
                                     style: Theme.of(context)
                                         .textTheme
                                         .titleSmall
@@ -1900,10 +1908,10 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
                                   ),
                                   subtitle: Text(
                                     _isLoadingKvkk
-                                        ? 'Durum kontrol ediliyor...'
+                                        ? 'device.kvkk_checking'.tr()
                                         : (_kvkkConsentGiven
-                                            ? 'Onay Verildi'
-                                            : 'Onay Verilmedi'),
+                                            ? 'device.kvkk_status_given'.tr()
+                                            : 'device.kvkk_status_not_given'.tr()),
                                     style: TextStyle(
                                       fontSize: 12,
                                       fontWeight: FontWeight.w600,
@@ -1919,7 +1927,7 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
                                   children: [
                                     const SizedBox(height: 6),
                                     Text(
-                                      'Kişisel verilerinizin işlenmesi ve çocuk verisi gizliliği için onayınız gereklidir. Onay verilmezse veri tabanına yazma işlemleri engellenir.',
+                                      'device.kvkk_card_desc'.tr(),
                                       style: TextStyle(
                                         fontSize: 12,
                                         color: isDark
@@ -1963,8 +1971,8 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
                                               children: [
                                                 Text(
                                                   _kvkkConsentGiven
-                                                      ? 'Onay Verildi'
-                                                      : 'Onay Verilmedi',
+                                                      ? 'device.kvkk_status_given'.tr()
+                                                      : 'device.kvkk_status_not_given'.tr(),
                                                   style: TextStyle(
                                                     fontSize: 14,
                                                     fontWeight: FontWeight.bold,
@@ -1975,7 +1983,9 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
                                                 ),
                                                 if (_kvkkConsentGiven && _kvkkConsentDate != null)
                                                   Text(
-                                                    'Onay Tarihi: ${_formatKvkkDate(_kvkkConsentDate!)}',
+                                                    'device.kvkk_date_label'.tr(
+                                                      args: [_formatKvkkDate(_kvkkConsentDate!)],
+                                                    ),
                                                     style: TextStyle(
                                                       fontSize: 12,
                                                       color: isDark ? Colors.grey[400] : Colors.grey[600],
@@ -1994,8 +2004,8 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
                                         child: ElevatedButton.icon(
                                           onPressed: _showKvkkConsentDialog,
                                           icon: const Icon(Icons.privacy_tip_outlined, size: 18),
-                                          label: const Text(
-                                            'KVKK Metnini Gör ve Onayla',
+                                          label: Text(
+                                            'device.kvkk_view_and_accept'.tr(),
                                           ),
                                           style: AppButtonStyles.primary(
                                             context,
@@ -2011,7 +2021,7 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
                                             child: OutlinedButton.icon(
                                               onPressed: _showKvkkConsentDialog,
                                               icon: const Icon(Icons.description_outlined, size: 18),
-                                              label: const Text('Metni Görüntüle'),
+                                              label: Text('device.kvkk_view_text'.tr()),
                                               style: AppButtonStyles.outlined(context),
                                             ),
                                           ),
@@ -2020,7 +2030,7 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
                                             child: ElevatedButton.icon(
                                               onPressed: _revokeKvkkConsent,
                                               icon: const Icon(Icons.block_outlined, size: 18),
-                                              label: const Text('Onayı Geri Çek'),
+                                              label: Text('device.kvkk_revoke_title'.tr()),
                                               style: AppButtonStyles.destructive(context),
                                             ),
                                           ),

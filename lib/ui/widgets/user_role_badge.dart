@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import '../../core/constants/app_colors.dart';
 
@@ -15,8 +16,8 @@ class UserRoles {
 
   static String labelOf(String? role) {
     final norm = normalize(role);
-    if (norm == parent) return 'Ebeveyn';
-    if (norm == child) return 'Çocuk';
+    if (norm == parent) return 'roles.parent'.tr();
+    if (norm == child) return 'roles.child'.tr();
     return '';
   }
 
@@ -55,7 +56,7 @@ class UserRoleBadge extends StatelessWidget {
     final isParent = normalized == UserRoles.parent;
     final color = isParent ? AppColors.purpleAccent : AppColors.tealAccent;
     final icon = isParent ? Icons.shield_rounded : Icons.star_rounded;
-    final label = isParent ? 'Ebeveyn' : 'Çocuk';
+    final label = isParent ? 'roles.parent'.tr() : 'roles.child'.tr();
 
     if (iconOnly) {
       return Container(
@@ -132,7 +133,7 @@ class UserRoleSelector extends StatelessWidget {
           child: _buildOption(
             context,
             value: UserRoles.parent,
-            label: 'Ebeveyn',
+            label: 'roles.parent'.tr(),
             icon: Icons.shield_rounded,
             color: AppColors.purpleAccent,
             isSelected: normalized == UserRoles.parent,
@@ -143,7 +144,7 @@ class UserRoleSelector extends StatelessWidget {
           child: _buildOption(
             context,
             value: UserRoles.child,
-            label: 'Çocuk',
+            label: 'roles.child'.tr(),
             icon: Icons.star_rounded,
             color: AppColors.tealAccent,
             isSelected: normalized == UserRoles.child,

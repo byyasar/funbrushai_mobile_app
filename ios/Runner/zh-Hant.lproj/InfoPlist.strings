@@ -1,0 +1,8 @@
+"NSCameraUsageDescription" = "需要相機權限以拍攝個人資料與頭像照片。";
+"NSMicrophoneUsageDescription" = "需要麥克風權限以錄製音訊並使用語音引導功能。";
+"NSPhotoLibraryUsageDescription" = "需要相簿權限以選擇個人資料或頭像照片。";
+"NSPhotoLibraryAddUsageDescription" = "需要相簿寫入權限以將頭像儲存至您的相簿。";
+"NSCalendarsUsageDescription" = "需要行事曆權限以新增、更新與刪除牙科預約。";
+"NSCalendarsWriteOnlyAccessUsageDescription" = "需要行事曆權限以新增牙科預約提醒。";
+"NSCalendarsFullAccessUsageDescription" = "需要完整行事曆權限以管理您的牙科預約。";
+"NSLocationWhenInUseUsageDescription" = "在使用期間可能需要位置權限以支援附近裝置與服務功能。";

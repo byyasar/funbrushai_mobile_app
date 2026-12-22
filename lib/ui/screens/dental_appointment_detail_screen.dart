@@ -1,6 +1,6 @@
 import 'dart:io';
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -82,8 +82,8 @@ class _DentalAppointmentDetailScreenState
           _hasChanges = true;
         });
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Randevu tamamlandı olarak işaretlendi!'),
+          SnackBar(
+            content: Text('appointments.marked_completed'.tr()),
             behavior: SnackBarBehavior.floating,
           ),
         );
@@ -118,17 +118,17 @@ class _DentalAppointmentDetailScreenState
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Randevuyu Sil'),
-        content: const Text('Bu diş randevusunu silmek istediğinize emin misiniz?'),
+        title: Text('appointments.delete_title'.tr()),
+        content: Text('appointments.delete_confirm'.tr()),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Vazgeç'),
+            child: Text('common.cancel'.tr()),
           ),
           ElevatedButton(
             onPressed: () => Navigator.of(ctx).pop(true),
             style: AppButtonStyles.destructive(ctx),
-            child: const Text('Sil'),
+            child: Text('common.delete'.tr()),
           ),
         ],
       ),
@@ -217,7 +217,7 @@ class _DentalAppointmentDetailScreenState
                           crossAxisAlignment: pw.CrossAxisAlignment.start,
                           children: [
                             pw.Text(
-                              'FunBrushBoxApp - Dis Hekimi Ozeti',
+                              'FunBrush AI - ${_asciiSafe('appointments.pdf_header_subtitle'.tr())}',
                               style: pw.TextStyle(
                                 color: PdfColors.white,
                                 fontSize: 18,
@@ -226,7 +226,7 @@ class _DentalAppointmentDetailScreenState
                             ),
                             pw.SizedBox(height: 4),
                             pw.Text(
-                              'Hasta: ${_asciiSafe(_appointment.memberName)}',
+                              _asciiSafe('appointments.pdf_patient'.tr(args: [_appointment.memberName])),
                               style: const pw.TextStyle(
                                 color: PdfColors.white,
                                 fontSize: 13,
@@ -246,25 +246,25 @@ class _DentalAppointmentDetailScreenState
                   ),
                   pw.SizedBox(height: 20),
                   pw.Text(
-                    'Randevu Bilgileri',
+                    _asciiSafe('appointments.pdf_appointment_info'.tr()),
                     style: pw.TextStyle(
                       fontSize: 15,
                       fontWeight: pw.FontWeight.bold,
                     ),
                   ),
                   pw.Divider(),
-                  pw.Text('Islem Turu: ${_asciiSafe(_appointment.appointmentType)}'),
+                  pw.Text(_asciiSafe('appointments.pdf_type'.tr(args: [_appointment.localizedType]))),
                   pw.SizedBox(height: 4),
-                  pw.Text('Dis Hekimi: ${_asciiSafe(_appointment.doctorName)}'),
+                  pw.Text(_asciiSafe('appointments.pdf_doctor'.tr(args: [_appointment.doctorName]))),
                   pw.SizedBox(height: 4),
-                  pw.Text('Klinik: ${_asciiSafe(_appointment.clinicName)}'),
+                  pw.Text(_asciiSafe('appointments.pdf_clinic'.tr(args: [_appointment.clinicName]))),
                   if (_appointment.notes.isNotEmpty) ...[
                     pw.SizedBox(height: 4),
-                    pw.Text('Notlar: ${_asciiSafe(_appointment.notes)}'),
+                    pw.Text(_asciiSafe('appointments.pdf_notes'.tr(args: [_appointment.notes]))),
                   ],
                   pw.SizedBox(height: 24),
                   pw.Text(
-                    'Son 30 Gunluk Fircalama Performansi',
+                    _asciiSafe('appointments.pdf_30d_title'.tr()),
                     style: pw.TextStyle(
                       fontSize: 15,
                       fontWeight: pw.FontWeight.bold,
@@ -275,9 +275,18 @@ class _DentalAppointmentDetailScreenState
                   pw.Row(
                     mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
                     children: [
-                      _pdfMetricBox('Toplam Fircalama', '$totalBrushings30d kez'),
-                      _pdfMetricBox('Aktif Gun', '$activeDays / 30 gun'),
-                      _pdfMetricBox('Son Fircalama', lastBrushingTimeStr),
+                      _pdfMetricBox(
+                        _asciiSafe('appointments.pdf_total_brushings'.tr()),
+                        _asciiSafe('appointments.pdf_times'.tr(args: [totalBrushings30d.toString()])),
+                      ),
+                      _pdfMetricBox(
+                        _asciiSafe('appointments.pdf_active_days'.tr()),
+                        _asciiSafe('appointments.pdf_days_ratio'.tr(args: [activeDays.toString()])),
+                      ),
+                      _pdfMetricBox(
+                        _asciiSafe('appointments.pdf_last_brushing'.tr()),
+                        lastBrushingTimeStr,
+                      ),
                     ],
                   ),
                 ],
@@ -296,14 +305,16 @@ class _DentalAppointmentDetailScreenState
       await SharePlus.instance.share(
         ShareParams(
           files: [XFile(file.path)],
-          text:
-              '${_appointment.memberName} - Diş Randevusu & Son 30 Gün Fırçalama Raporu',
+          text: 'appointments.pdf_share_text'
+              .tr(args: [_appointment.memberName]),
         ),
       );
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('PDF raporu oluşturulamadı: $e')),
+          SnackBar(
+            content: Text('appointments.pdf_error'.tr(args: [e.toString()])),
+          ),
         );
       }
     } finally {
@@ -357,7 +368,7 @@ class _DentalAppointmentDetailScreenState
           child: Column(
             children: [
               AppBanner(
-                title: 'Randevu Detayı',
+                title: 'appointments.detail_title'.tr(),
                 showBackButton: true,
                 onBackPressed: () => Navigator.of(context).pop(_hasChanges),
                 trailing: Container(
@@ -371,7 +382,7 @@ class _DentalAppointmentDetailScreenState
                       color: Colors.white,
                       size: 22,
                     ),
-                    tooltip: 'Düzenle',
+                    tooltip: 'common.edit'.tr(),
                     onPressed: _editAppointment,
                   ),
                 ),
@@ -417,7 +428,7 @@ class _DentalAppointmentDetailScreenState
                         child: Text(
                           _appointment.isUpcoming
                               ? '● ${_appointment.countdownLabel}'
-                              : '✓ Tamamlandı',
+                              : '✓ ${'appointments.status_completed'.tr()}',
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.bold,
@@ -447,7 +458,7 @@ class _DentalAppointmentDetailScreenState
                   ),
                   const SizedBox(height: 14),
                   Text(
-                    '${_appointment.typeEmoji} ${_appointment.appointmentType}',
+                    '${_appointment.typeEmoji} ${_appointment.localizedType}',
                     style: const TextStyle(
                       fontSize: 20,
                       fontWeight: FontWeight.bold,
@@ -468,8 +479,8 @@ class _DentalAppointmentDetailScreenState
                       Expanded(
                         child: _infoTile(
                           context,
-                          label: 'Tarih',
-                          value: DateFormat('d MMM yyyy', 'tr')
+                          label: 'appointments.field_date'.tr(),
+                          value: DateFormat('d MMM yyyy', context.locale.toString())
                               .format(_appointment.dateTime),
                           icon: Icons.calendar_today_rounded,
                         ),
@@ -478,7 +489,7 @@ class _DentalAppointmentDetailScreenState
                       Expanded(
                         child: _infoTile(
                           context,
-                          label: 'Saat',
+                          label: 'appointments.field_time'.tr(),
                           value: DateFormat('HH:mm').format(_appointment.dateTime),
                           icon: Icons.access_time_rounded,
                         ),
@@ -540,9 +551,9 @@ class _DentalAppointmentDetailScreenState
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text(
-                          '📋 Randevu Öncesi Hazırlık',
-                          style: TextStyle(
+                        Text(
+                          'appointments.checklist_title'.tr(),
+                          style: const TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.bold,
                           ),
@@ -590,7 +601,9 @@ class _DentalAppointmentDetailScreenState
                               const SizedBox(width: 10),
                               Expanded(
                                 child: Text(
-                                  item.text,
+                                  DentalAppointment.checklistItemDisplayLabel(
+                                    item.text,
+                                  ),
                                   style: TextStyle(
                                     fontSize: 13,
                                     decoration: item.done
@@ -635,9 +648,9 @@ class _DentalAppointmentDetailScreenState
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
-                          '📄 Hekimle Fırçalama Raporu Paylaş',
-                          style: TextStyle(
+                        Text(
+                          'appointments.share_pdf_title'.tr(),
+                          style: const TextStyle(
                             color: Colors.white,
                             fontWeight: FontWeight.bold,
                             fontSize: 14,
@@ -645,7 +658,8 @@ class _DentalAppointmentDetailScreenState
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          '${_appointment.memberName} için son 30 günlük fırçalama özetini PDF oluştur',
+                          'appointments.share_pdf_desc'
+                              .tr(args: [_appointment.memberName]),
                           style: TextStyle(
                             color: Colors.white.withValues(alpha: 0.9),
                             fontSize: 11,
@@ -669,7 +683,7 @@ class _DentalAppointmentDetailScreenState
                             height: 16,
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
-                        : const Text('PDF Paylaş'),
+                        : Text('appointments.share_pdf_button'.tr()),
                   ),
                 ],
               ),
@@ -692,15 +706,15 @@ class _DentalAppointmentDetailScreenState
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    '📝 Notlar & Hatırlatıcılar',
-                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+                  Text(
+                    'appointments.notes_reminders_title'.tr(),
+                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 8),
                   Text(
                     _appointment.notes.isNotEmpty
                         ? _appointment.notes
-                        : 'Henüz not eklenmedi.',
+                        : 'appointments.no_notes'.tr(),
                     style: TextStyle(
                       fontSize: 13,
                       color: mutedColor,
@@ -721,7 +735,7 @@ class _DentalAppointmentDetailScreenState
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: Text(
-                            '🔔 $r',
+                            '🔔 ${DentalAppointment.reminderDisplayLabel(r)}',
                             style: const TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w600,
@@ -766,8 +780,8 @@ class _DentalAppointmentDetailScreenState
                           ),
                           child: Text(
                             _appointment.syncWithCalendar
-                                ? '📆 Takvimde Güncelle'
-                                : '📆 Takvime Ekle',
+                                ? 'appointments.calendar_update_btn'.tr()
+                                : 'appointments.calendar_add_btn'.tr(),
                             style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w600,
@@ -802,8 +816,8 @@ class _DentalAppointmentDetailScreenState
                         : Icons.check_circle_outline_rounded),
                     label: Text(
                       _appointment.isCompleted
-                          ? '6 Ay Sonra Planla'
-                          : 'Tamamlandı İşaretle',
+                          ? 'appointments.schedule_6_months'.tr()
+                          : 'appointments.mark_completed'.tr(),
                     ),
                   ),
                 ),
@@ -816,7 +830,7 @@ class _DentalAppointmentDetailScreenState
                       size: AppButtonSize.large,
                     ),
                     icon: const Icon(Icons.delete_outline_rounded, size: 18),
-                    label: const Text('Sil'),
+                    label: Text('common.delete'.tr()),
                   ),
                 ),
               ],

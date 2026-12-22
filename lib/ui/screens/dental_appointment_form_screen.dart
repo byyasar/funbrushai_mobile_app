@@ -1,5 +1,5 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/theme/app_button_styles.dart';
 import '../../core/services/dental_appointment_service.dart';
@@ -124,7 +124,7 @@ class _DentalAppointmentFormScreenState
       initialDate: _selectedDate,
       firstDate: DateTime(2020),
       lastDate: DateTime(2035),
-      locale: const Locale('tr', 'TR'),
+      locale: context.locale,
     );
     if (picked != null) {
       setState(() => _selectedDate = picked);
@@ -150,7 +150,7 @@ class _DentalAppointmentFormScreenState
 
     if (memberName.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Lütfen bir aile üyesi seçin veya ad girin.')),
+        SnackBar(content: Text('appointments.error_select_member'.tr())),
       );
       return;
     }
@@ -228,7 +228,9 @@ class _DentalAppointmentFormScreenState
         child: Column(
           children: [
             AppBanner(
-              title: _isEditing ? 'Randevuyu Düzenle' : 'Yeni Randevu Ekle',
+              title: _isEditing
+                  ? 'appointments.edit_title'.tr()
+                  : 'appointments.add_new_title'.tr(),
               showBackButton: true,
             ),
             Expanded(
@@ -238,7 +240,7 @@ class _DentalAppointmentFormScreenState
                   padding: const EdgeInsets.fromLTRB(20, 14, 20, 32),
           children: [
             // Kimin İçin?
-            _buildSectionLabel('Kimin İçin?', mutedColor),
+            _buildSectionLabel('appointments.section_for_whom'.tr(), mutedColor),
             const SizedBox(height: 8),
             if (widget.familyBrushes.isNotEmpty)
               Wrap(
@@ -285,17 +287,18 @@ class _DentalAppointmentFormScreenState
                 controller: _customMemberController,
                 decoration: _inputDecoration(
                   context,
-                  hint: 'Kişi adı (örn. Ali)',
+                  hint: 'appointments.hint_member_name'.tr(),
                   icon: Icons.person_outline_rounded,
                 ),
-                validator: (v) =>
-                    (v == null || v.trim().isEmpty) ? 'Kişi adı gerekli' : null,
+                validator: (v) => (v == null || v.trim().isEmpty)
+                    ? 'appointments.error_member_required'.tr()
+                    : null,
               ),
 
             const SizedBox(height: 20),
 
             // İşlem Türü
-            _buildSectionLabel('İşlem Türü', mutedColor),
+            _buildSectionLabel('appointments.section_type'.tr(), mutedColor),
             const SizedBox(height: 8),
             Wrap(
               spacing: 8,
@@ -305,7 +308,7 @@ class _DentalAppointmentFormScreenState
                 final icon = item['icon']!;
                 final isSelected = _selectedType == label;
                 return ChoiceChip(
-                  label: Text('$icon $label'),
+                  label: Text('$icon ${DentalAppointment.typeDisplayLabel(label)}'),
                   selected: isSelected,
                   selectedColor: AppColors.primary,
                   labelStyle: TextStyle(
@@ -323,7 +326,7 @@ class _DentalAppointmentFormScreenState
             const SizedBox(height: 20),
 
             // Tarih ve Saat
-            _buildSectionLabel('Tarih ve Saat', mutedColor),
+            _buildSectionLabel('appointments.section_date_time'.tr(), mutedColor),
             const SizedBox(height: 8),
             Row(
               children: [
@@ -350,7 +353,7 @@ class _DentalAppointmentFormScreenState
                           const SizedBox(width: 10),
                           Expanded(
                             child: Text(
-                              DateFormat('d MMM yyyy', 'tr').format(_selectedDate),
+                              DateFormat('d MMM yyyy', context.locale.toString()).format(_selectedDate),
                               style: const TextStyle(
                                   fontWeight: FontWeight.w600, fontSize: 13),
                               overflow: TextOverflow.ellipsis,
@@ -399,17 +402,20 @@ class _DentalAppointmentFormScreenState
             const SizedBox(height: 20),
 
             // Diş Hekimi & Klinik
-            _buildSectionLabel('Diş Hekimi ve Klinik', mutedColor),
+            _buildSectionLabel(
+              'appointments.section_doctor_clinic'.tr(),
+              mutedColor,
+            ),
             const SizedBox(height: 8),
             TextFormField(
               controller: _doctorController,
               decoration: _inputDecoration(
                 context,
-                hint: 'Diş Hekimi (örn. Dt. Selin Kaya)',
+                hint: 'appointments.hint_doctor'.tr(),
                 icon: Icons.medical_services_outlined,
               ),
               validator: (v) => (v == null || v.trim().isEmpty)
-                  ? 'Lütfen hekim adını girin'
+                  ? 'appointments.error_doctor_required'.tr()
                   : null,
             ),
             const SizedBox(height: 12),
@@ -417,11 +423,11 @@ class _DentalAppointmentFormScreenState
               controller: _clinicController,
               decoration: _inputDecoration(
                 context,
-                hint: 'Klinik / Hastane Adı',
+                hint: 'appointments.hint_clinic'.tr(),
                 icon: Icons.local_hospital_outlined,
               ),
               validator: (v) => (v == null || v.trim().isEmpty)
-                  ? 'Lütfen klinik adını girin'
+                  ? 'appointments.error_clinic_required'.tr()
                   : null,
             ),
             const SizedBox(height: 12),
@@ -429,7 +435,7 @@ class _DentalAppointmentFormScreenState
               controller: _addressController,
               decoration: _inputDecoration(
                 context,
-                hint: 'Adres (isteğe bağlı)',
+                hint: 'appointments.hint_address'.tr(),
                 icon: Icons.location_on_outlined,
               ),
             ),
@@ -437,7 +443,10 @@ class _DentalAppointmentFormScreenState
             const SizedBox(height: 20),
 
             // Hatırlatıcılar
-            _buildSectionLabel('Bildirim Hatırlatıcıları', mutedColor),
+            _buildSectionLabel(
+              'appointments.section_reminders'.tr(),
+              mutedColor,
+            ),
             const SizedBox(height: 8),
             Wrap(
               spacing: 8,
@@ -445,7 +454,7 @@ class _DentalAppointmentFormScreenState
               children: _reminderOptions.map((opt) {
                 final selected = _selectedReminders.contains(opt);
                 return FilterChip(
-                  label: Text('🔔 $opt'),
+                  label: Text('🔔 ${DentalAppointment.reminderDisplayLabel(opt)}'),
                   selected: selected,
                   selectedColor: AppColors.greenSuccess.withValues(alpha: 0.2),
                   checkmarkColor: AppColors.greenSuccess,
@@ -484,12 +493,12 @@ class _DentalAppointmentFormScreenState
                 ),
               ),
               child: SwitchListTile(
-                title: const Text(
-                  'Cihaz Takvimine Ekle',
-                  style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+                title: Text(
+                  'appointments.add_to_calendar'.tr(),
+                  style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
                 ),
                 subtitle: Text(
-                  'Randevu bilgilerini takvim hatırlatıcısıyla sakla',
+                  'appointments.calendar_sync_subtitle'.tr(),
                   style: TextStyle(fontSize: 11, color: mutedColor),
                 ),
                 secondary: const Icon(Icons.event_available_rounded,
@@ -502,14 +511,14 @@ class _DentalAppointmentFormScreenState
             const SizedBox(height: 20),
 
             // Notlar
-            _buildSectionLabel('Notlar', mutedColor),
+            _buildSectionLabel('appointments.field_notes'.tr(), mutedColor),
             const SizedBox(height: 8),
             TextFormField(
               controller: _notesController,
               maxLines: 3,
               decoration: _inputDecoration(
                 context,
-                hint: 'Hekime sorulacak sorular veya işlem notları...',
+                hint: 'appointments.hint_notes'.tr(),
                 icon: Icons.notes_rounded,
               ),
             ),
@@ -536,7 +545,9 @@ class _DentalAppointmentFormScreenState
                       )
                     : const Icon(Icons.check_rounded),
                 label: Text(
-                  _isEditing ? 'Değişiklikleri Kaydet' : 'Randevuyu Kaydet',
+                  _isEditing
+                      ? 'appointments.save_changes'.tr()
+                      : 'appointments.save_appointment'.tr(),
                 ),
               ),
             ),

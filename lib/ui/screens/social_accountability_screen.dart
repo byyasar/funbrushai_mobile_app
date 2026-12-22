@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/utils/avatar_image_helper.dart';
@@ -76,12 +77,12 @@ class _SocialAccountabilityScreenState
 
   Widget _buildSortSelector(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    const options = [
-      (_WallSortOption.nameAsc, 'İsim (A-Z)'),
-      (_WallSortOption.nameDesc, 'İsim (Z-A)'),
-      (_WallSortOption.brushingCount, '7 Günlük'),
-      (_WallSortOption.role, 'Rol'),
-      (_WallSortOption.brushId, 'Fırça ID'),
+    final options = [
+      (_WallSortOption.nameAsc, 'social.sort_name_asc'.tr()),
+      (_WallSortOption.nameDesc, 'social.sort_name_desc'.tr()),
+      (_WallSortOption.brushingCount, 'social.sort_7days'.tr()),
+      (_WallSortOption.role, 'social.sort_role'.tr()),
+      (_WallSortOption.brushId, 'social.sort_brush_id'.tr()),
     ];
 
     return Container(
@@ -206,7 +207,7 @@ class _SocialAccountabilityScreenState
       if (mounted) {
         setState(() {
           _isLoading = false;
-          _errorMessage = 'Fırçalama geçmişi yüklenemedi.';
+          _errorMessage = 'social.load_error'.tr();
         });
       }
     }
@@ -219,9 +220,9 @@ class _SocialAccountabilityScreenState
         top: false,
         child: Column(
           children: [
-            const AppBanner(
-              title: 'Sorumluluk Duvarı',
-              subtitle: 'Son 7 günlük fırçalama takibi',
+            AppBanner(
+              title: 'home.social_wall'.tr(),
+              subtitle: 'home.social_wall_subtitle'.tr(),
               showBackButton: true,
             ),
             Expanded(
@@ -235,10 +236,9 @@ class _SocialAccountabilityScreenState
                       : _users.isEmpty
                           ? AppStateView.empty(
                               icon: Icons.fact_check_outlined,
-                              title: 'Henüz kullanıcı bulunamadı',
-                              message:
-                                  'Aktif diş fırçaları eklendiğinde son 7 günlük takip burada görünür.',
-                              actionLabel: 'Yenile',
+                              title: 'social.empty_title'.tr(),
+                              message: 'social.empty_message'.tr(),
+                              actionLabel: 'home.refresh'.tr(),
                               onAction: _fetchUsers,
                             )
                           : Column(
@@ -375,7 +375,7 @@ class _SocialAccountabilityScreenState
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          'Son 7 gün',
+                          'social.last_7_days'.tr(),
                           style: TextStyle(
                             color: mutedColor,
                             fontSize: 12,
@@ -414,7 +414,15 @@ class _SocialAccountabilityScreenState
     final last7Days = List.generate(7, (index) {
       return now.subtract(Duration(days: 6 - index));
     });
-    final days = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
+    final days = [
+      'history.weekday_mon'.tr(),
+      'history.weekday_tue'.tr(),
+      'history.weekday_wed'.tr(),
+      'history.weekday_thu'.tr(),
+      'history.weekday_fri'.tr(),
+      'history.weekday_sat'.tr(),
+      'history.weekday_sun'.tr(),
+    ];
 
     return Column(
       children: [
@@ -503,7 +511,7 @@ class _SocialAccountabilityScreenState
               color: AppColors.greenSuccess,
             ),
             const SizedBox(width: 3),
-            Text('2x Tam', style: TextStyle(fontSize: 10.5, color: mutedColor)),
+            Text('social.legend_2x'.tr(), style: TextStyle(fontSize: 10.5, color: mutedColor)),
             const SizedBox(width: 10),
             const Icon(
               Icons.check_circle_rounded,
@@ -511,7 +519,7 @@ class _SocialAccountabilityScreenState
               color: AppColors.amberAccent,
             ),
             const SizedBox(width: 3),
-            Text('1x Tek', style: TextStyle(fontSize: 10.5, color: mutedColor)),
+            Text('social.legend_1x'.tr(), style: TextStyle(fontSize: 10.5, color: mutedColor)),
             const SizedBox(width: 10),
             const Icon(
               Icons.cancel_rounded,
@@ -519,7 +527,7 @@ class _SocialAccountabilityScreenState
               color: AppColors.redMissed,
             ),
             const SizedBox(width: 3),
-            Text('Yok', style: TextStyle(fontSize: 10.5, color: mutedColor)),
+            Text('social.legend_none'.tr(), style: TextStyle(fontSize: 10.5, color: mutedColor)),
           ],
         ),
       ],
