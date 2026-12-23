@@ -1,60 +1,658 @@
 <!DOCTYPE html>
-<html lang="tr">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>FunBrushBox - Gizlilik Politikası</title>
+<title>BrushAI — Privacy Policy</title>
 <style>
-body{font-family:-apple-system,Helvetica,Arial,sans-serif;max-width:760px;margin:2rem auto;padding:0 1rem;line-height:1.6;color:#222}
-h1,h2{color:#0a6ebd}
+  :root {
+    --bg: #f8fafc;
+    --card: #ffffff;
+    --text: #1e293b;
+    --muted: #64748b;
+    --accent: #0a6ebd;
+    --accent-soft: #e0f2fe;
+    --border: #e2e8f0;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-soft: #0c4a6e;
+      --border: #334155;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    margin: 0;
+    padding: 1.5rem 1rem 3rem;
+    line-height: 1.65;
+  }
+  .container {
+    max-width: 820px;
+    margin: 0 auto;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 2rem;
+    box-shadow: 0 4px 24px rgba(15, 23, 42, 0.06);
+  }
+  .lang-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    padding-bottom: 1.25rem;
+    margin-bottom: 1.5rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .lang-btn {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text);
+    font-size: 0.85rem;
+    font-weight: 500;
+    padding: 0.4rem 0.75rem;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .lang-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .lang-btn.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #ffffff;
+  }
+  h1 {
+    color: var(--accent);
+    font-size: 1.75rem;
+    margin: 0 0 0.35rem;
+    line-height: 1.25;
+  }
+  .updated {
+    color: var(--muted);
+    font-size: 0.92rem;
+    margin: 0 0 1.5rem;
+  }
+  h2 {
+    color: var(--accent);
+    font-size: 1.15rem;
+    margin: 1.6rem 0 0.5rem;
+  }
+  p { margin: 0.5rem 0 0.85rem; }
+  ul { margin: 0.4rem 0 1rem; padding-left: 1.35rem; }
+  li { margin: 0.35rem 0; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .js-enabled .policy-section { display: none; }
+  .js-enabled .policy-section.active { display: block; }
+  .policy-section + .policy-section {
+    margin-top: 3rem;
+    padding-top: 2rem;
+    border-top: 2px solid var(--border);
+  }
+  .js-enabled .policy-section + .policy-section {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: none;
+  }
+  footer {
+    max-width: 820px;
+    margin: 1.25rem auto 0;
+    text-align: center;
+    font-size: 0.82rem;
+    color: var(--muted);
+  }
+  @media (max-width: 600px) {
+    .container { padding: 1.25rem; border-radius: 12px; }
+    h1 { font-size: 1.45rem; }
+  }
 </style>
 </head>
 <body>
-<h1>FunBrushBox Gizlilik Politikası</h1>
-<p>Son güncelleme: 15 Aralık 2026</p>
+<div class="container">
+  <nav class="lang-bar" aria-label="Language selector">
+    <button class="lang-btn" data-lang="en">English</button>
+    <button class="lang-btn" data-lang="tr">Türkçe</button>
+    <button class="lang-btn" data-lang="de">Deutsch</button>
+    <button class="lang-btn" data-lang="fr">Français</button>
+    <button class="lang-btn" data-lang="es">Español</button>
+    <button class="lang-btn" data-lang="ja">日本語</button>
+    <button class="lang-btn" data-lang="ko">한국어</button>
+    <button class="lang-btn" data-lang="zh-Hans">简体中文</button>
+    <button class="lang-btn" data-lang="zh-Hant">繁體中文</button>
+    <button class="lang-btn" data-lang="pt-BR">Português (BR)</button>
+  </nav>
 
-<h2>1. Genel Bilgi</h2>
-<p>FunBrushBox ("Uygulama"; App Store adı: Diş Fırçalama Takip Otomasyon), çocukların ve ailelerin diş fırçalama alışkanlıklarını takip etmelerine, diş randevularını yönetmelerine ve fırçalama raporları oluşturmalarına yardımcı olan bir mobil uygulamadır. Bu politika, hangi verilerin işlendiğini ve nasıl korunduğunu açıklar.</p>
+  <!-- ==================== ENGLISH (U.S.) ==================== -->
+  <section class="policy-section" data-lang="en" lang="en" data-title="BrushAI — Privacy Policy">
+    <h1>BrushAI Privacy Policy</h1>
+    <p class="updated">Last updated: December 23, 2026</p>
 
-<h2>2. İşlenen Veriler</h2>
-<ul>
-<li><b>Fırçalama kayıtları:</b> Fırçalama tarih/saat/süre bilgileri, yıldız ve puanlar, diş fırçası bilgileri.</li>
-<li><b>Profil bilgileri:</b> Takma ad, avatar ve mascot ayarları, aile üyesi rolü. İsteğe bağlı olarak galeriden veya kameradan seçilen profil fotoğrafı.</li>
-<li><b>Diş randevuları:</b> Randevu başlığı, tarih ve notlar.</li>
-<li><b>Ses:</b> Mikrofon izni verilirse, kullanıcının başlattığı ses kayıtları ve sesli komutlar cihazda işlenir.</li>
-<li><b>Cihaz takvimi:</b> İzin verilirse diş randevuları cihaz takvimine eklenir, güncellenir veya silinir.</li>
-<li><b>Hesap bilgisi (isteğe bağlı bulut modu):</b> Bulut senkronizasyonu kullanılırsa e-posta adresi ve oturum bilgileri.</li>
-</ul>
+    <h2>1. General Information</h2>
+    <p>BrushAI ("the App"; App Store name: BrushAI: Toothbrushing Tracker) is a smart family oral care mobile application that helps children and families build healthy toothbrushing habits, track toothbrush lifespan, manage dental appointments, and generate monthly brushing reports. This Privacy Policy explains what data is processed and how it is protected.</p>
 
-<h2>3. Verilerin Kullanım Amacı</h2>
-<p>Veriler yalnızca uygulamanın işlevlerini sunmak için kullanılır: fırçalama takibi, raporlama, randevu hatırlatma, aile liderlik tablosu ve cihazlar arası senkronizasyon. Veriler reklam, profilleme veya satış amacıyla kullanılmaz.</p>
+    <h2>2. Data We Process</h2>
+    <ul>
+      <li><b>Brushing records:</b> Date, time, duration, completed brushing zones, stars, points, and toothbrush lifespan information.</li>
+      <li><b>Profile information:</b> Nickname, avatar and mascot preferences, and family member role (parent/child). Optional profile photo selected from your photo library or captured with your camera.</li>
+      <li><b>Dental appointments:</b> Appointment title, date/time, and notes.</li>
+      <li><b>Audio:</b> If microphone permission is granted, audio recordings or voice commands initiated by the user are processed on the device.</li>
+      <li><b>Device calendar:</b> If calendar permission is granted, dental appointments are added to, updated in, or deleted from your device calendar.</li>
+      <li><b>Account information (optional cloud mode):</b> If you opt into cloud synchronization, your email address and authentication session details.</li>
+    </ul>
 
-<h2>4. Saklama ve Paylaşım</h2>
-<p>Veriler varsayılan olarak cihazda saklanır. Bulut modunu seçerseniz veriler, altyapı sağlayıcımız Supabase üzerinde şifreli bağlantı (HTTPS) ile saklanır. Verileriniz yasal zorunluluklar dışında üçüncü kişilerle paylaşılmaz ve reklam/takip amaçlı SDK kullanılmaz.</p>
+    <h2>3. Purpose of Processing</h2>
+    <p>Data is used solely to provide the App's features: guided toothbrushing tracking, monthly PDF reports, dental appointment reminders, family leaderboard and activity wall, and optional multi-device synchronization. We do not use your data for advertising, profiling, or sale to third parties.</p>
 
-<h2>5. İzinler</h2>
-<ul>
-<li><b>Kamera ve Fotoğraflar:</b> Profil/avatar fotoğrafı seçmek veya kaydetmek için.</li>
-<li><b>Mikrofon:</b> Ses kaydı ve sesli komutlar için.</li>
-<li><b>Takvim:</b> Diş randevularını takvime eklemek için.</li>
-<li><b>Konum:</b> Uygulama konum bilgisini toplamaz veya saklamaz.</li>
-</ul>
-<p>Bu izinleri iOS Ayarlar'dan istediğiniz zaman kapatabilirsiniz.</p>
+    <h2>4. Storage, Security, and Sharing</h2>
+    <p>By default, all data is stored locally on your device in offline mode—no account is required. If you choose to enable cloud mode, your data is stored with our infrastructure provider (Supabase) over encrypted connections (HTTPS/TLS). We do not sell your data, show ads, or use third-party advertising or tracking SDKs. Data is never shared with third parties except as required by law.</p>
 
-<h2>6. Çocukların Gizliliği</h2>
-<p>Uygulama aile kullanımına yöneliktir. 15 yaş altı çocukların verileri yalnızca veli/vasi rızasıyla ve diş sağlığı takibi amacıyla işlenir. Veli, çocuğuna ait verilerin silinmesini istediği zaman talep edebilir.</p>
+    <h2>5. Device Permissions</h2>
+    <ul>
+      <li><b>Camera &amp; Photos:</b> Used only to take or select a profile/avatar photo and save created avatars.</li>
+      <li><b>Microphone:</b> Used only for user-initiated audio recordings and voice commands.</li>
+      <li><b>Calendar:</b> Used only to add, update, or remove dental appointments on your device calendar.</li>
+      <li><b>Location:</b> The App does not collect, store, or share your location data.</li>
+    </ul>
+    <p>You can revoke any of these permissions at any time in your device's Settings.</p>
 
-<h2>7. Haklarınız ve Hesap / Veri Silme</h2>
-<p>KVKK ve ilgili mevzuat kapsamında verilerinize erişme, düzeltme, silme ve işlemeye itiraz etme hakkınız vardır. Bulut hesabınızı ve ilişkili tüm verilerinizi uygulama içinde <b>Cihaz Ayarları &rarr; Hesabı Sil &rarr; Hesabı Kalıcı Olarak Sil</b> adımlarını izleyerek anında kalıcı olarak silebilirsiniz. Ek destek için aşağıdaki iletişim adresinden bize ulaşabilirsiniz.</p>
+    <h2>6. Children's Privacy</h2>
+    <p>BrushAI is designed for family use. Children's data is processed solely with parental/guardian consent for oral hygiene habit tracking. The App includes a parental gate (PIN or math verification) to protect settings and profile management. Parents or guardians may review or delete a child's data at any time inside the App or by contacting us.</p>
 
-<h2>8. İletişim</h2>
-<p>Sorularınız ve talepleriniz için: <a href="mailto:byyasar80@gmail.com">byyasar80@gmail.com</a></p>
+    <h2>7. Your Rights &amp; Account / Data Deletion</h2>
+    <p>Depending on applicable laws (such as GDPR, CCPA, or KVKK), you have the right to access, correct, delete, or restrict the processing of your data. You can permanently delete your cloud account and all associated data directly inside the App at any time via <b>Device Settings &rarr; Delete Account &rarr; Permanently Delete Account</b>. In offline mode, you can delete local data inside the App or by uninstalling the App. For additional support, please contact us below.</p>
 
-<h2>9. Değişiklikler</h2>
-<p>Bu politika güncellenebilir; güncel sürüm bu sayfada yayımlanır.</p>
+    <h2>8. Contact</h2>
+    <p>For questions, privacy requests, or support: <a href="mailto:byyasar80@gmail.com">byyasar80@gmail.com</a></p>
 
-<hr>
-<h1>FunBrushBox Privacy Policy (English)</h1>
-<p>FunBrushBox helps families track toothbrushing habits and dental appointments. Data (brushing records, profile/avatar, appointments, optional photos, audio you choose to record, and optional account e-mail for cloud sync) is stored on your device by default and, if you opt into cloud mode, on Supabase over encrypted connections. We do not sell data, show ads, or use third-party tracking. We do not collect location. Camera, photos, microphone and calendar permissions are used only for the features described above and can be revoked in iOS Settings. Children's data is processed only with parental consent. You can permanently delete your cloud account and all associated data directly in the app via <b>Device Settings &rarr; Delete Account</b>. Support contact: byyasar80@gmail.com</p>
+    <h2>9. Changes to This Policy</h2>
+    <p>We may update this Privacy Policy from time to time. The latest version will always be published on this page with the updated date.</p>
+  </section>
+
+  <!-- ==================== TURKISH (TR) ==================== -->
+  <section class="policy-section" data-lang="tr" lang="tr" data-title="BrushAI — Gizlilik Politikası">
+    <h1>BrushAI Gizlilik Politikası</h1>
+    <p class="updated">Son güncelleme: 23 Aralık 2026</p>
+
+    <h2>1. Genel Bilgi</h2>
+    <p>BrushAI ("Uygulama"; App Store adı: BrushAI: Diş Fırçalama Takibi), çocukların ve ailelerin düzenli diş fırçalama alışkanlığı kazanmalarına, diş fırçası ömrünü takip etmelerine, diş randevularını yönetmelerine ve aylık fırçalama raporları oluşturmalarına yardımcı olan akıllı bir ağız bakım uygulamasıdır. Bu politika, hangi verilerin işlendiğini ve nasıl korunduğunu açıklar.</p>
+
+    <h2>2. İşlenen Veriler</h2>
+    <ul>
+      <li><b>Fırçalama kayıtları:</b> Fırçalama tarih/saat/süre bilgileri, tamamlanan bölgeler, yıldız ve puanlar, diş fırçası kullanım ömrü bilgileri.</li>
+      <li><b>Profil bilgileri:</b> Takma ad, avatar ve maskot ayarları, aile üyesi rolü (ebeveyn/çocuk). İsteğe bağlı olarak galeriden seçilen veya kamerayla çekilen profil fotoğrafı.</li>
+      <li><b>Diş randevuları:</b> Randevu başlığı, tarih/saat ve notlar.</li>
+      <li><b>Ses:</b> Mikrofon izni verilirse, kullanıcının başlattığı ses kayıtları ve sesli komutlar cihazda işlenir.</li>
+      <li><b>Cihaz takvimi:</b> İzin verilirse diş randevuları cihaz takvimine eklenir, güncellenir veya silinir.</li>
+      <li><b>Hesap bilgisi (isteğe bağlı bulut modu):</b> Bulut senkronizasyonu açılırsa e-posta adresi ve oturum bilgileri.</li>
+    </ul>
+
+    <h2>3. Verilerin Kullanım Amacı</h2>
+    <p>Veriler yalnızca uygulamanın işlevlerini sunmak için kullanılır: rehberli fırçalama takibi, aylık PDF raporlama, diş randevusu hatırlatma, aile liderlik tablosu/duvarı ve isteğe bağlı cihazlar arası senkronizasyon. Veriler reklam, profilleme veya üçüncü taraflara satış amacıyla kullanılmaz.</p>
+
+    <h2>4. Saklama, Güvenlik ve Paylaşım</h2>
+    <p>Veriler varsayılan olarak çevrimdışı modda yalnızca cihazınızda saklanır ve hesap oluşturmanız gerekmez. İsteğe bağlı bulut modunu seçerseniz verileriniz altyapı sağlayıcımız Supabase üzerinde şifreli bağlantı (HTTPS/TLS) ile saklanır. Verileriniz yasal zorunluluklar dışında üçüncü kişilerle paylaşılmaz; uygulamada reklam veya takip amaçlı üçüncü taraf SDK kullanılmaz.</p>
+
+    <h2>5. Cihaz İzinleri</h2>
+    <ul>
+      <li><b>Kamera ve Fotoğraflar:</b> Yalnızca profil/avatar fotoğrafı çekmek, seçmek ve oluşturulan avatarları kaydetmek için.</li>
+      <li><b>Mikrofon:</b> Yalnızca kullanıcının başlattığı ses kayıtları ve sesli komutlar için.</li>
+      <li><b>Takvim:</b> Yalnızca diş randevularını cihaz takvimine eklemek, güncellemek veya silmek için.</li>
+      <li><b>Konum:</b> Uygulama konum bilginizi toplamaz, saklamaz veya paylaşmaz.</li>
+    </ul>
+    <p>Bu izinleri cihazınızın Ayarlar menüsünden istediğiniz zaman kapatabilirsiniz.</p>
+
+    <h2>6. Çocukların Gizliliği</h2>
+    <p>BrushAI aile kullanımına yöneliktir. Çocuklara ait veriler yalnızca veli/vasi rızasıyla ve ağız sağlığı alışkanlığı takibi amacıyla işlenir. Uygulama, ayarları ve profil yönetimini korumak için ebeveyn kilidi (şifre veya matematik doğrulaması) içerir. Veli, çocuğuna ait verileri istediği zaman uygulama içinden silebilir veya bizimle iletişime geçerek silinmesini talep edebilir.</p>
+
+    <h2>7. Haklarınız ve Hesap / Veri Silme</h2>
+    <p>KVKK ve ilgili mevzuat kapsamında verilerinize erişme, düzeltme, silme ve işlemeye itiraz etme hakkınız vardır. Bulut hesabınızı ve ilişkili tüm verilerinizi uygulama içinde <b>Cihaz Ayarları &rarr; Hesabı Sil &rarr; Hesabı Kalıcı Olarak Sil</b> adımlarını izleyerek anında kalıcı olarak silebilirsiniz. Çevrimdışı modda verilerinizi uygulama içinden veya uygulamayı kaldırarak silebilirsiniz. Ek destek için aşağıdaki adresten bize ulaşabilirsiniz.</p>
+
+    <h2>8. İletişim</h2>
+    <p>Sorularınız, gizlilik talepleriniz ve destek için: <a href="mailto:byyasar80@gmail.com">byyasar80@gmail.com</a></p>
+
+    <h2>9. Değişiklikler</h2>
+    <p>Bu gizlilik politikası zaman zaman güncellenebilir; güncel sürüm her zaman bu sayfada yayımlanır.</p>
+  </section>
+
+  <!-- ==================== GERMAN (DE) ==================== -->
+  <section class="policy-section" data-lang="de" lang="de" data-title="BrushAI — Datenschutzerklärung">
+    <h1>BrushAI Datenschutzerklärung</h1>
+    <p class="updated">Zuletzt aktualisiert: 23. Dezember 2026</p>
+
+    <h2>1. Allgemeine Informationen</h2>
+    <p>BrushAI („die App“; App-Store-Name: BrushAI: Zähneputzen Tracker) ist eine smarte Zahnpflege-App für Familien, die Kindern und Eltern hilft, gesunde Zahnputzgewohnheiten aufzubauen, die Lebensdauer von Zahnbürsten zu verfolgen, Zahnarzttermine zu verwalten und monatliche Berichte zu erstellen. Diese Datenschutzerklärung erläutert, welche Daten verarbeitet und wie sie geschützt werden.</p>
+
+    <h2>2. Verarbeitete Daten</h2>
+    <ul>
+      <li><b>Zahnputzdaten:</b> Datum, Uhrzeit, Dauer, geputzte Bereiche, Sterne, Punkte und Lebensdauer der Zahnbürste.</li>
+      <li><b>Profildaten:</b> Spitzname, Avatar- und Maskottchen-Einstellungen, Familienrolle (Elternteil/Kind) sowie ein optionales Profilfoto aus der Fotomediathek oder Kamera.</li>
+      <li><b>Zahnarzttermine:</b> Termintitel, Datum/Uhrzeit und Notizen.</li>
+      <li><b>Audio:</b> Bei erteilter Mikrofonberechtigung werden vom Nutzer gestartete Sprachaufnahmen oder Sprachbefehle direkt auf dem Gerät verarbeitet.</li>
+      <li><b>Gerätekalender:</b> Bei erteilter Kalenderberechtigung werden Zahnarzttermine im Gerätekalender hinzugefügt, aktualisiert oder gelöscht.</li>
+      <li><b>Kontodaten (optionaler Cloud-Modus):</b> Bei aktivierter Cloud-Synchronisierung Ihre E-Mail-Adresse und Sitzungsinformationen.</li>
+    </ul>
+
+    <h2>3. Zweck der Verarbeitung</h2>
+    <p>Die Daten werden ausschließlich zur Bereitstellung der App-Funktionen verwendet: geführtes Zähneputzen, monatliche PDF-Berichte, Terminerinnerungen, Familien-Rangliste und optionale Synchronisierung zwischen Geräten. Es findet keine Nutzung für Werbung, Profiling oder Datenverkauf statt.</p>
+
+    <h2>4. Speicherung, Sicherheit und Weitergabe</h2>
+    <p>Standardmäßig werden alle Daten lokal im Offline-Modus auf Ihrem Gerät gespeichert – ein Konto ist nicht erforderlich. Wenn Sie den Cloud-Modus aktivieren, werden Ihre Daten verschlüsselt (HTTPS/TLS) bei unserem Infrastruktur-Anbieter Supabase gespeichert. Wir schalten keine Werbung, nutzen keine Tracking-SDKs und geben Daten außer bei gesetzlicher Verpflichtung nicht an Dritte weiter.</p>
+
+    <h2>5. Geräteberechtigungen</h2>
+    <ul>
+      <li><b>Kamera &amp; Fotos:</b> Nur zum Aufnehmen, Auswählen oder Speichern von Profil-/Avatar-Fotos.</li>
+      <li><b>Mikrofon:</b> Nur für vom Nutzer gestartete Audioaufnahmen und Sprachbefehle.</li>
+      <li><b>Kalender:</b> Nur zum Hinzufügen, Aktualisieren oder Löschen von Zahnarztterminen.</li>
+      <li><b>Standort:</b> Die App erfasst, speichert oder teilt keine Standortdaten.</li>
+    </ul>
+    <p>Sie können diese Berechtigungen jederzeit in den Systemeinstellungen Ihres Geräts widerrufen.</p>
+
+    <h2>6. Datenschutz für Kinder</h2>
+    <p>BrushAI richtet sich an Familien. Daten von Kindern werden ausschließlich mit Einwilligung der Erziehungsberechtigten zur Förderung gesunder Zahnputzgewohnheiten verarbeitet. Die App verfügt über eine Kindersicherung (PIN oder Rechenaufgabe) für Einstellungen und Profile. Eltern können Kinderdaten jederzeit in der App löschen oder deren Löschung anfordern.</p>
+
+    <h2>7. Ihre Rechte &amp; Konto-/Datenlöschung</h2>
+    <p>Gemäß DSGVO und geltendem Recht haben Sie das Recht auf Auskunft, Berichtigung, Löschung und Einschränkung der Verarbeitung Ihrer Daten. Ihr Cloud-Konto und alle zugehörigen Daten können Sie jederzeit direkt in der App unter <b>Geräteeinstellungen &rarr; Konto löschen &rarr; Konto dauerhaft löschen</b> unwiderruflich entfernen. Im Offline-Modus können Daten in der App oder durch Deinstallation gelöscht werden.</p>
+
+    <h2>8. Kontakt</h2>
+    <p>Bei Fragen oder Datenschutzanfragen: <a href="mailto:byyasar80@gmail.com">byyasar80@gmail.com</a></p>
+
+    <h2>9. Änderungen dieser Datenschutzerklärung</h2>
+    <p>Diese Datenschutzerklärung kann bei Bedarf aktualisiert werden. Die jeweils aktuelle Fassung wird auf dieser Seite veröffentlicht.</p>
+  </section>
+
+  <!-- ==================== FRENCH (FR) ==================== -->
+  <section class="policy-section" data-lang="fr" lang="fr" data-title="BrushAI — Politique de confidentialité">
+    <h1>Politique de confidentialité de BrushAI</h1>
+    <p class="updated">Dernière mise à jour : 23 décembre 2026</p>
+
+    <h2>1. Informations générales</h2>
+    <p>BrushAI (« l'Application » ; nom App Store : BrushAI: Suivi Brossage Dents) est une application familiale d'hygiène bucco-dentaire qui aide les enfants et les parents à adopter de bonnes habitudes de brossage, suivre l'usure des brosses à dents, gérer les rendez-vous dentaires et générer des rapports mensuels. Cette politique explique quelles données sont traitées et comment elles sont protégées.</p>
+
+    <h2>2. Données traitées</h2>
+    <ul>
+      <li><b>Données de brossage :</b> Date, heure, durée, zones brossées, étoiles, points et durée de vie de la brosse à dents.</li>
+      <li><b>Informations de profil :</b> Pseudonyme, paramètres d'avatar et de mascotte, rôle familial (parent/enfant) et photo de profil facultative issue de la galerie ou de l'appareil photo.</li>
+      <li><b>Rendez-vous dentaires :</b> Titre du rendez-vous, date/heure et notes.</li>
+      <li><b>Audio :</b> Si l'accès au microphone est autorisé, les enregistrements audio ou commandes vocales lancés par l'utilisateur sont traités localement sur l'appareil.</li>
+      <li><b>Calendrier de l'appareil :</b> Si l'accès est autorisé, les rendez-vous dentaires sont ajoutés, modifiés ou supprimés dans le calendrier de l'appareil.</li>
+      <li><b>Informations de compte (mode cloud facultatif) :</b> En cas d'activation de la synchronisation cloud, votre adresse e-mail et vos informations de session.</li>
+    </ul>
+
+    <h2>3. Finalité du traitement</h2>
+    <p>Les données servent uniquement au fonctionnement de l'Application : suivi guidé du brossage, rapports PDF mensuels, rappels de rendez-vous, classement familial et synchronisation multi-appareils facultative. Vos données ne sont jamais utilisées à des fins publicitaires, de profilage ou de vente.</p>
+
+    <h2>4. Stockage, sécurité et partage</h2>
+    <p>Par défaut, toutes les données sont stockées localement sur votre appareil en mode hors ligne, sans création de compte. Si vous activez le mode cloud, vos données sont hébergées chez notre fournisseur Supabase via des connexions chiffrées (HTTPS/TLS). Nous n'affichons aucune publicité, n'utilisons aucun SDK de suivi publicitaire et ne partageons jamais vos données sauf obligation légale.</p>
+
+    <h2>5. Autorisations de l'appareil</h2>
+    <ul>
+      <li><b>Appareil photo et Photos :</b> Uniquement pour prendre, sélectionner ou enregistrer une photo de profil ou un avatar.</li>
+      <li><b>Microphone :</b> Uniquement pour les enregistrements audio et commandes vocales initiés par l'utilisateur.</li>
+      <li><b>Calendrier :</b> Uniquement pour gérer vos rendez-vous dentaires dans le calendrier de l'appareil.</li>
+      <li><b>Localisation :</b> L'Application ne collecte, ne stocke ni ne partage votre position.</li>
+    </ul>
+    <p>Vous pouvez révoquer ces autorisations à tout moment dans les réglages de votre appareil.</p>
+
+    <h2>6. Confidentialité des enfants</h2>
+    <p>BrushAI est conçu pour un usage familial. Les données des enfants sont traitées uniquement avec le consentement d'un parent ou tuteur légal pour le suivi de l'hygiène dentaire. Un contrôle parental (code PIN ou calcul) protège les réglages et profils. Les parents peuvent supprimer les données d'un enfant à tout moment.</p>
+
+    <h2>7. Vos droits et suppression du compte / des données</h2>
+    <p>Conformément au RGPD et aux lois applicables, vous disposez d'un droit d'accès, de rectification, de suppression et d'opposition. Vous pouvez supprimer définitivement votre compte cloud et toutes les données associées directement dans l'Application via <b>Paramètres de l'appareil &rarr; Supprimer le compte &rarr; Supprimer définitivement le compte</b>. En mode hors ligne, vous pouvez effacer les données dans l'Application ou en la désinstallant.</p>
+
+    <h2>8. Contact</h2>
+    <p>Pour toute question ou demande relative à la confidentialité : <a href="mailto:byyasar80@gmail.com">byyasar80@gmail.com</a></p>
+
+    <h2>9. Modifications</h2>
+    <p>Cette politique peut être mise à jour périodiquement. La version la plus récente est toujours publiée sur cette page.</p>
+  </section>
+
+  <!-- ==================== SPANISH (ES) ==================== -->
+  <section class="policy-section" data-lang="es" lang="es" data-title="BrushAI — Política de privacidad">
+    <h1>Política de privacidad de BrushAI</h1>
+    <p class="updated">Última actualización: 23 de diciembre de 2026</p>
+
+    <h2>1. Información general</h2>
+    <p>BrushAI ("la Aplicación"; nombre en App Store: BrushAI: Cepillado Dental) es una aplicación familiar de cuidado bucal que ayuda a niños y familias a crear hábitos saludables de cepillado, controlar la vida útil del cepillo, gestionar citas con el dentista y generar informes mensuales. Esta política explica qué datos se tratan y cómo se protegen.</p>
+
+    <h2>2. Datos que tratamos</h2>
+    <ul>
+      <li><b>Registros de cepillado:</b> Fecha, hora, duración, zonas completadas, estrellas, puntos y vida útil del cepillo de dientes.</li>
+      <li><b>Información de perfil:</b> Apodo, preferencias de avatar y mascota, rol familiar (padre/hijo) y foto de perfil opcional seleccionada de la galería o tomada con la cámara.</li>
+      <li><b>Citas dentales:</b> Título de la cita, fecha/hora y notas.</li>
+      <li><b>Audio:</b> Si se concede permiso de micrófono, las grabaciones de audio o comandos de voz iniciados por el usuario se procesan en el dispositivo.</li>
+      <li><b>Calendario del dispositivo:</b> Si se concede permiso, las citas dentales se añaden, actualizan o eliminan en el calendario del dispositivo.</li>
+      <li><b>Información de cuenta (modo nube opcional):</b> Si activas la sincronización en la nube, tu dirección de correo electrónico y datos de sesión.</li>
+    </ul>
+
+    <h2>3. Finalidad del tratamiento</h2>
+    <p>Los datos se utilizan exclusivamente para ofrecer las funciones de la Aplicación: seguimiento guiado del cepillado, informes mensuales en PDF, recordatorios de citas, tabla de clasificación familiar y sincronización opcional entre dispositivos. No utilizamos tus datos para publicidad, elaboración de perfiles ni venta a terceros.</p>
+
+    <h2>4. Almacenamiento, seguridad y compartición</h2>
+    <p>Por defecto, todos los datos se guardan localmente en tu dispositivo en modo sin conexión, sin necesidad de cuenta. Si eliges activar el modo nube, los datos se almacenan en nuestro proveedor de infraestructura Supabase mediante conexiones cifradas (HTTPS/TLS). No mostramos anuncios, no usamos SDK de rastreo publicitario y no compartimos datos con terceros salvo obligación legal.</p>
+
+    <h2>5. Permisos del dispositivo</h2>
+    <ul>
+      <li><b>Cámara y Fotos:</b> Solo para tomar, seleccionar o guardar fotos de perfil y avatares.</li>
+      <li><b>Micrófono:</b> Solo para grabaciones de audio y comandos de voz iniciados por el usuario.</li>
+      <li><b>Calendario:</b> Solo para añadir, actualizar o eliminar citas dentales en tu calendario.</li>
+      <li><b>Ubicación:</b> La Aplicación no recopila, almacena ni comparte tu ubicación.</li>
+    </ul>
+    <p>Puedes revocar cualquiera de estos permisos en cualquier momento desde los Ajustes de tu dispositivo.</p>
+
+    <h2>6. Privacidad de los menores</h2>
+    <p>BrushAI está diseñado para uso familiar. Los datos de menores se tratan únicamente con el consentimiento de padres o tutores legales para el seguimiento de hábitos de higiene bucal. La Aplicación incluye un control parental (PIN o verificación matemática) para proteger ajustes y perfiles. Los padres pueden eliminar los datos de sus hijos en cualquier momento.</p>
+
+    <h2>7. Tus derechos y eliminación de cuenta / datos</h2>
+    <p>De acuerdo con el RGPD y la normativa aplicable, tienes derecho a acceder, rectificar, eliminar y oponerte al tratamiento de tus datos. Puedes eliminar de forma permanente tu cuenta en la nube y todos los datos asociados directamente en la Aplicación en <b>Ajustes del dispositivo &rarr; Eliminar cuenta &rarr; Eliminar cuenta permanentemente</b>. En modo sin conexión, puedes borrar los datos desde la Aplicación o desinstalándola.</p>
+
+    <h2>8. Contacto</h2>
+    <p>Para preguntas o solicitudes de privacidad: <a href="mailto:byyasar80@gmail.com">byyasar80@gmail.com</a></p>
+
+    <h2>9. Cambios en esta política</h2>
+    <p>Podemos actualizar esta política ocasionalmente. La versión vigente siempre estará disponible en esta página.</p>
+  </section>
+
+  <!-- ==================== JAPANESE (JA) ==================== -->
+  <section class="policy-section" data-lang="ja" lang="ja" data-title="BrushAI — プライバシーポリシー">
+    <h1>BrushAI プライバシーポリシー</h1>
+    <p class="updated">最終更新日：2026年12月23日</p>
+
+    <h2>1. 基本情報</h2>
+    <p>BrushAI（以下「本アプリ」、App Store名称：BrushAI：歯磨きトラッカー）は、お子様とご家族が楽しく健康的な歯磨き習慣を身につけ、歯ブラシの交換時期や歯科予約の管理、月間レポートの作成を行える家族向け口腔ケアアプリです。本ポリシーでは、取り扱うデータとその保護方法について説明します。</p>
+
+    <h2>2. 取り扱うデータ</h2>
+    <ul>
+      <li><b>歯磨き記録：</b>日時、所要時間、磨いたエリア、スター・ポイント、歯ブラシの使用期間情報。</li>
+      <li><b>プロフィール情報：</b>ニックネーム、アバター・マスコット設定、家族の役割（保護者／子ども）、および任意でカメラや写真ライブラリから設定したプロフィール画像。</li>
+      <li><b>歯科予約情報：</b>予約タイトル、日時、メモ。</li>
+      <li><b>音声：</b>マイク権限が許可されている場合、ユーザーが開始した音声録音や音声コマンドは端末内で処理されます。</li>
+      <li><b>端末カレンダー：</b>カレンダー権限が許可されている場合、歯科予約の追加・更新・削除を行います。</li>
+      <li><b>アカウント情報（任意のクラウドモード）：</b>クラウド同期を利用する場合のメールアドレスおよび認証セッション情報。</li>
+    </ul>
+
+    <h2>3. 利用目的</h2>
+    <p>データは本アプリの機能提供（ガイド付き歯磨き記録、月間PDFレポート、歯科予約リマインダー、家族ランキング、複数端末間の同期）にのみ使用します。広告配信、プロファイリング、第三者への販売には一切使用しません。</p>
+
+    <h2>4. 保存・セキュリティ・第三者提供</h2>
+    <p>初期設定ではアカウント不要のオフラインモードとして、すべてのデータがお客様の端末内にのみ保存されます。クラウドモードを有効にした場合、データは暗号化通信（HTTPS/TLS）を通じてインフラ提供元であるSupabaseに保存されます。広告やトラッキング用SDKは使用せず、法令に基づく場合を除き第三者へデータを提供しません。</p>
+
+    <h2>5. 端末の権限</h2>
+    <ul>
+      <li><b>カメラ・写真：</b>プロフィール写真やアバターの撮影・選択・保存のみに使用します。</li>
+      <li><b>マイク：</b>ユーザーが開始した音声録音や音声コマンドのみに使用します。</li>
+      <li><b>カレンダー：</b>歯科予約を端末カレンダーに追加・更新・削除する目的のみに使用します。</li>
+      <li><b>位置情報：</b>本アプリは位置情報を収集・保存・共有しません。</li>
+    </ul>
+    <p>これらの権限は端末の「設定」からいつでも変更・取り消しが可能です。</p>
+
+    <h2>6. 子どものプライバシー</h2>
+    <p>本アプリは家族での利用を想定しています。お子様のデータは保護者の同意のもと、歯磨き習慣の記録目的でのみ取り扱われます。設定やプロフィール管理を保護するためのペアレンタルロック（暗証番号または計算認証）を備えており、保護者はいつでもお子様のデータを削除できます。</p>
+
+    <h2>7. お客様の権利およびアカウント・データ削除</h2>
+    <p>お客様はご自身のデータへのアクセス、訂正、削除を請求する権利を有します。クラウドアカウントと関連するすべてのデータは、アプリ内の <b>デバイス設定 &rarr; アカウントを削除 &rarr; アカウントを完全に削除</b> からいつでも即座に完全削除できます。オフラインモードのデータはアプリ内またはアンインストールにより削除できます。</p>
+
+    <h2>8. お問い合わせ</h2>
+    <p>ご質問やプライバシーに関するご要望：<a href="mailto:byyasar80@gmail.com">byyasar80@gmail.com</a></p>
+
+    <h2>9. ポリシーの変更</h2>
+    <p>本ポリシーは必要に応じて改定されることがあります。最新版は常に本ページにて公開されます。</p>
+  </section>
+
+  <!-- ==================== KOREAN (KO) ==================== -->
+  <section class="policy-section" data-lang="ko" lang="ko" data-title="BrushAI — 개인정보 처리방침">
+    <h1>BrushAI 개인정보 처리방침</h1>
+    <p class="updated">최종 업데이트: 2026년 12월 23일</p>
+
+    <h2>1. 일반 정보</h2>
+    <p>BrushAI(이하 "앱", App Store 이름: BrushAI: 양치질 트래커)는 어린이와 가족이 건강한 양치 습관을 기르고, 칫솔 교체 주기와 치과 예약을 관리하며 월간 양치 리포트를 작성할 수 있도록 돕는 스마트 가족 구강 관리 앱입니다. 본 방침은 앱이 처리하는 데이터와 보호 방식을 설명합니다.</p>
+
+    <h2>2. 처리하는 데이터</h2>
+    <ul>
+      <li><b>양치 기록:</b> 날짜, 시간, 양치 시간, 완료된 구역, 별 및 점수, 칫솔 사용 기간 정보.</li>
+      <li><b>프로필 정보:</b> 닉네임, 아바타 및 마스코트 설정, 가족 역할(보호자/어린이), 선택적으로 사진첩 또는 카메라에서 설정한 프로필 사진.</li>
+      <li><b>치과 예약:</b> 예약 제목, 날짜/시간, 메모.</li>
+      <li><b>오디오:</b> 마이크 권한이 허용된 경우 사용자가 시작한 음성 녹음 및 음성 명령은 기기 내에서 처리됩니다.</li>
+      <li><b>기기 캘린더:</b> 캘린더 권한이 허용된 경우 치과 예약이 기기 캘린더에 추가, 수정 또는 삭제됩니다.</li>
+      <li><b>계정 정보(선택적 클라우드 모드):</b> 클라우드 동기화를 사용할 경우 이메일 주소 및 인증 세션 정보.</li>
+    </ul>
+
+    <h2>3. 데이터 이용 목적</h2>
+    <p>데이터는 오직 앱 기능 제공(가이드 양치 추적, 월간 PDF 리포트, 치과 예약 알림, 가족 리더보드, 선택적 다중 기기 동기화)을 위해서만 사용됩니다. 광고, 프로파일링 또는 제3자 판매 목적으로는 사용되지 않습니다.</p>
+
+    <h2>4. 보관, 보안 및 공유</h2>
+    <p>기본적으로 모든 데이터는 계정 없이 오프라인 모드로 사용자 기기에만 저장됩니다. 클라우드 모드를 선택하면 데이터는 암호화된 연결(HTTPS/TLS)을 통해 인프라 제공업체인 Supabase에 저장됩니다. 광고를 표시하지 않으며 제3자 광고·추적 SDK를 사용하지 않습니다. 법적 의무가 있는 경우를 제외하고 제3자와 데이터를 공유하지 않습니다.</p>
+
+    <h2>5. 기기 권한</h2>
+    <ul>
+      <li><b>카메라 및 사진:</b> 프로필/아바타 사진 촬영, 선택 및 저장 용도로만 사용됩니다.</li>
+      <li><b>마이크:</b> 사용자가 시작한 음성 녹음 및 음성 명령 용도로만 사용됩니다.</li>
+      <li><b>캘린더:</b> 기기 캘린더에 치과 예약을 추가, 수정 또는 삭제하는 용도로만 사용됩니다.</li>
+      <li><b>위치:</b> 앱은 위치 정보를 수집, 저장 또는 공유하지 않습니다.</li>
+    </ul>
+    <p>모든 권한은 기기 설정에서 언제든지 철회할 수 있습니다.</p>
+
+    <h2>6. 아동의 개인정보 보호</h2>
+    <p>BrushAI는 가족 사용을 위해 설계되었습니다. 아동의 데이터는 보호자의 동의 하에 구강 위생 습관 추적 목적으로만 처리됩니다. 설정 및 프로필 보호를 위해 보호자 잠금(PIN 또는 수학 인증) 기능을 제공하며, 보호자는 언제든지 아동의 데이터를 삭제할 수 있습니다.</p>
+
+    <h2>7. 이용자 권리 및 계정/데이터 삭제</h2>
+    <p>관련 법령에 따라 귀하는 개인정보 열람, 정정, 삭제 및 처리 제한을 요청할 수 있습니다. 클라우드 계정과 관련된 모든 데이터는 앱 내 <b>기기 설정 &rarr; 계정 삭제 &rarr; 계정 영구 삭제</b>를 통해 언제든지 즉시 영구 삭제할 수 있습니다. 오프라인 모드 데이터는 앱 내에서 삭제하거나 앱을 삭제하여 제거할 수 있습니다.</p>
+
+    <h2>8. 문의처</h2>
+    <p>문의 및 개인정보 관련 요청: <a href="mailto:byyasar80@gmail.com">byyasar80@gmail.com</a></p>
+
+    <h2>9. 방침 변경</h2>
+    <p>본 개인정보 처리방침은 수시로 업데이트될 수 있으며, 최신 버전은 항상 이 페이지에 게시됩니다.</p>
+  </section>
+
+  <!-- ==================== CHINESE SIMPLIFIED (ZH-HANS) ==================== -->
+  <section class="policy-section" data-lang="zh-Hans" lang="zh-Hans" data-title="BrushAI — 隐私政策">
+    <h1>BrushAI 隐私政策</h1>
+    <p class="updated">最后更新日期：2026年12月23日</p>
+
+    <h2>1. 总则</h2>
+    <p>BrushAI（“本应用”；App Store 名称：BrushAI：刷牙追踪助手）是一款面向家庭的智能口腔护理应用，帮助儿童和家长养成健康的刷牙习惯、追踪牙刷使用寿命、管理牙科预约并生成月度刷牙报告。本隐私政策说明我们处理哪些数据以及如何保护这些数据。</p>
+
+    <h2>2. 我们处理的数据</h2>
+    <ul>
+      <li><b>刷牙记录：</b>刷牙日期、时间、时长、完成区域、星星与积分以及牙刷使用寿命信息。</li>
+      <li><b>个人资料信息：</b>昵称、头像与吉祥物设置、家庭角色（家长/儿童），以及您自愿从相册选择或使用相机拍摄的头像照片。</li>
+      <li><b>牙科预约：</b>预约标题、日期/时间和备注。</li>
+      <li><b>音频：</b>如授予麦克风权限，由用户主动发起的录音或语音指令仅在设备本地处理。</li>
+      <li><b>设备日历：</b>如授予日历权限，用于在设备日历中添加、更新或删除牙科预约。</li>
+      <li><b>账户信息（可选云同步模式）：</b>若开启云同步，将处理您的电子邮箱地址及登录会话信息。</li>
+    </ul>
+
+    <h2>3. 数据使用目的</h2>
+    <p>数据仅用于提供本应用的核心功能：引导式刷牙追踪、月度 PDF 报告、牙科预约提醒、家庭排行榜以及可选的多设备同步。我们不会将您的数据用于广告、用户画像或向第三方出售。</p>
+
+    <h2>4. 存储、安全与共享</h2>
+    <p>默认情况下，所有数据均以离线模式存储在您的设备本地，无需注册账户。如果您选择开启云同步模式，数据将通过加密连接（HTTPS/TLS）存储于基础设施提供商 Supabase。本应用不展示广告，不集成任何第三方广告或追踪 SDK，除法律法规要求外不会向第三方共享数据。</p>
+
+    <h2>5. 设备权限</h2>
+    <ul>
+      <li><b>相机与照片：</b>仅用于拍摄、选择或保存个人头像。</li>
+      <li><b>麦克风：</b>仅用于用户主动触发的录音和语音指令。</li>
+      <li><b>日历：</b>仅用于在设备日历中管理牙科预约。</li>
+      <li><b>位置信息：</b>本应用不收集、存储或共享您的位置信息。</li>
+    </ul>
+    <p>您可随时在设备“设置”中撤回上述权限。</p>
+
+    <h2>6. 儿童隐私保护</h2>
+    <p>BrushAI 专为家庭使用设计。儿童数据仅在获得家长或监护人同意后用于口腔卫生习惯记录。本应用内置家长锁（密码或算术验证）以保护设置和资料管理，家长可随时查看或删除儿童数据。</p>
+
+    <h2>7. 您的权利及账户/数据删除</h2>
+    <p>根据适用法律，您享有访问、更正、删除及限制处理个人数据的权利。您可以随时在应用内前往 <b>设备设置 &rarr; 删除账户 &rarr; 永久删除账户</b> 立即永久删除您的云账户及所有关联数据。在离线模式下，您可以在应用内清除数据或通过卸载应用删除本地数据。</p>
+
+    <h2>8. 联系方式</h2>
+    <p>如有任何疑问或隐私请求，请联系：<a href="mailto:byyasar80@gmail.com">byyasar80@gmail.com</a></p>
+
+    <h2>9. 政策变更</h2>
+    <p>本隐私政策可能会不时更新，最新版本将始终发布于本页面。</p>
+  </section>
+
+  <!-- ==================== CHINESE TRADITIONAL (ZH-HANT) ==================== -->
+  <section class="policy-section" data-lang="zh-Hant" lang="zh-Hant" data-title="BrushAI — 隱私權政策">
+    <h1>BrushAI 隱私權政策</h1>
+    <p class="updated">最後更新日期：2026年12月23日</p>
+
+    <h2>1. 一般資訊</h2>
+    <p>BrushAI（「本應用程式」；App Store 名稱：BrushAI：刷牙追蹤助手）是一款專為家庭設計的智慧口腔護理應用程式，協助兒童與家長建立健康的刷牙習慣、追蹤牙刷使用壽命、管理牙科預約並產生月度刷牙報告。本政策說明我們處理哪些資料以及如何保護這些資料。</p>
+
+    <h2>2. 我們處理的資料</h2>
+    <ul>
+      <li><b>刷牙紀錄：</b>刷牙日期、時間、時長、完成區域、星星與積分，以及牙刷使用壽命資訊。</li>
+      <li><b>個人檔案資訊：</b>暱稱、頭像與吉祥物設定、家庭角色（家長／兒童），以及您選擇從相簿選取或以相機拍攝的個人照片。</li>
+      <li><b>牙科預約：</b>預約標題、日期／時間與備註。</li>
+      <li><b>音訊：</b>若授予麥克風權限，由使用者主動啟動的錄音或語音指令僅於裝置本機處理。</li>
+      <li><b>裝置行事曆：</b>若授予行事曆權限，用於在裝置行事曆中新增、更新或刪除牙科預約。</li>
+      <li><b>帳號資訊（選用雲端同步模式）：</b>若啟用雲端同步，將處理您的電子郵件地址與登入工作階段資訊。</li>
+    </ul>
+
+    <h2>3. 資料使用目的</h2>
+    <p>資料僅用於提供本應用程式之功能：引導式刷牙追蹤、月度 PDF 報告、牙科預約提醒、家庭排行榜以及選用的多裝置同步。我們不會將您的資料用於廣告、個人化分析或販售給第三方。</p>
+
+    <h2>4. 儲存、安全與分享</h2>
+    <p>預設情況下，所有資料皆以離線模式儲存在您的裝置本機，無需建立帳號。若您選擇啟用雲端模式，資料將透過加密連線（HTTPS/TLS）儲存於基礎設施供應商 Supabase。本應用程式不顯示廣告，不使用第三方廣告或追蹤 SDK，除法律規定外不會與第三方分享資料。</p>
+
+    <h2>5. 裝置權限</h2>
+    <ul>
+      <li><b>相機與照片：</b>僅用於拍攝、選取或儲存個人／頭像照片。</li>
+      <li><b>麥克風：</b>僅用於使用者主動啟動的錄音與語音指令。</li>
+      <li><b>行事曆：</b>僅用於在裝置行事曆中管理牙科預約。</li>
+      <li><b>位置資訊：</b>本應用程式不收集、儲存或分享您的位置資訊。</li>
+    </ul>
+    <p>您可隨時在裝置的「設定」中撤銷上述權限。</p>
+
+    <h2>6. 兒童隱私權</h2>
+    <p>BrushAI 適合家庭共同使用。兒童資料僅於家長或監護人同意下用於口腔衛生習慣追蹤。本應用程式提供家長鎖（密碼或數學驗證）保護設定與個人檔案管理，家長可隨時刪除兒童資料。</p>
+
+    <h2>7. 您的權利與帳號／資料刪除</h2>
+    <p>依據適用法律，您有權查閱、更正、刪除或限制處理您的個人資料。您隨時可在應用程式內前往 <b>裝置設定 &rarr; 刪除帳號 &rarr; 永久刪除帳號</b> 立即永久刪除您的雲端帳號及所有相關資料。離線模式下的資料可於應用程式內清除或透過移除應用程式刪除。</p>
+
+    <h2>8. 聯絡方式</h2>
+    <p>如有任何問題或隱私權請求，請聯絡：<a href="mailto:byyasar80@gmail.com">byyasar80@gmail.com</a></p>
+
+    <h2>9. 政策變更</h2>
+    <p>本隱私權政策可能不時更新，最新版本將隨時發佈於此頁面。</p>
+  </section>
+
+  <!-- ==================== PORTUGUESE (BRAZIL) ==================== -->
+  <section class="policy-section" data-lang="pt-BR" lang="pt-BR" data-title="BrushAI — Política de Privacidade">
+    <h1>Política de Privacidade do BrushAI</h1>
+    <p class="updated">Última atualização: 23 de dezembro de 2026</p>
+
+    <h2>1. Informações Gerais</h2>
+    <p>O BrushAI ("o Aplicativo"; nome na App Store: BrushAI: Escovação Dental) é um aplicativo familiar de cuidados bucais que ajuda crianças e pais a criar hábitos saudáveis de escovação, acompanhar a vida útil da escova de dentes, gerenciar consultas odontológicas e gerar relatórios mensais. Esta política explica quais dados são tratados e como eles são protegidos.</p>
+
+    <h2>2. Dados Tratados</h2>
+    <ul>
+      <li><b>Registros de escovação:</b> Data, hora, duração, áreas escovadas, estrelas, pontos e vida útil da escova de dentes.</li>
+      <li><b>Informações de perfil:</b> Apelido, configurações de avatar e mascote, função familiar (pai/mãe/criança) e foto de perfil opcional escolhida da galeria ou tirada pela câmera.</li>
+      <li><b>Consultas odontológicas:</b> Título da consulta, data/hora e anotações.</li>
+      <li><b>Áudio:</b> Se a permissão de microfone for concedida, gravações de áudio ou comandos de voz iniciados pelo usuário são processados no dispositivo.</li>
+      <li><b>Calendário do dispositivo:</b> Se autorizado, as consultas odontológicas são adicionadas, atualizadas ou removidas no calendário do dispositivo.</li>
+      <li><b>Informações da conta (modo nuvem opcional):</b> Caso ative a sincronização em nuvem, seu endereço de e-mail e dados de sessão.</li>
+    </ul>
+
+    <h2>3. Finalidade do Tratamento</h2>
+    <p>Os dados são utilizados exclusivamente para oferecer os recursos do Aplicativo: acompanhamento guiado da escovação, relatórios mensais em PDF, lembretes de consultas, ranking familiar e sincronização opcional entre dispositivos. Não utilizamos seus dados para publicidade, criação de perfis comerciais ou venda a terceiros.</p>
+
+    <h2>4. Armazenamento, Segurança e Compartilhamento</h2>
+    <p>Por padrão, todos os dados são armazenados localmente no seu dispositivo em modo offline, sem necessidade de conta. Se você optar pelo modo nuvem, os dados são armazenados em nosso provedor de infraestrutura Supabase por meio de conexões criptografadas (HTTPS/TLS). Não exibimos anúncios, não utilizamos SDKs de rastreamento publicitário e não compartilhamos dados com terceiros, salvo por exigência legal.</p>
+
+    <h2>5. Permissões do Dispositivo</h2>
+    <ul>
+      <li><b>Câmera e Fotos:</b> Apenas para tirar, selecionar ou salvar fotos de perfil e avatares.</li>
+      <li><b>Microfone:</b> Apenas para gravações de áudio e comandos de voz iniciados pelo usuário.</li>
+      <li><b>Calendário:</b> Apenas para adicionar, atualizar ou remover consultas odontológicas no seu calendário.</li>
+      <li><b>Localização:</b> O Aplicativo não coleta, armazena ou compartilha sua localização.</li>
+    </ul>
+    <p>Você pode revogar qualquer uma dessas permissões a qualquer momento nas Configurações do dispositivo.</p>
+
+    <h2>6. Privacidade de Crianças</h2>
+    <p>O BrushAI foi criado para uso familiar. Os dados de crianças são tratados apenas com o consentimento dos pais ou responsáveis legais para o acompanhamento de hábitos de higiene bucal. O Aplicativo conta com controle parental (PIN ou verificação matemática) para proteger ajustes e perfis. Os responsáveis podem excluir os dados de uma criança a qualquer momento.</p>
+
+    <h2>7. Seus Direitos e Exclusão de Conta / Dados</h2>
+    <p>De acordo com a LGPD e demais legislações aplicáveis, você tem o direito de acessar, corrigir, excluir ou restringir o tratamento dos seus dados. Você pode excluir permanentemente sua conta em nuvem e todos os dados associados diretamente no Aplicativo em <b>Configurações do Dispositivo &rarr; Excluir Conta &rarr; Excluir Conta Permanentemente</b>. No modo offline, basta apagar os dados no Aplicativo ou desinstalá-lo.</p>
+
+    <h2>8. Contato</h2>
+    <p>Para dúvidas ou solicitações de privacidade: <a href="mailto:byyasar80@gmail.com">byyasar80@gmail.com</a></p>
+
+    <h2>9. Alterações nesta Política</h2>
+    <p>Esta Política de Privacidade pode ser atualizada periodicamente. A versão mais recente estará sempre disponível nesta página.</p>
+  </section>
+</div>
+
+<footer>
+  &copy; 2026 BrushAI &middot; <a href="mailto:byyasar80@gmail.com">byyasar80@gmail.com</a>
+</footer>
+
+<script>
+  (function () {
+    var supported = ["en", "tr", "de", "fr", "es", "ja", "ko", "zh-Hans", "zh-Hant", "pt-BR"];
+
+    function normalizeLang(raw) {
+      if (!raw) return null;
+      var l = raw.trim().toLowerCase();
+      if (l === "zh-tw" || l === "zh-hk" || l === "zh-mo" || l === "zh-hant") return "zh-Hant";
+      if (l.indexOf("zh") === 0) return "zh-Hans";
+      if (l.indexOf("pt") === 0) return "pt-BR";
+      var base = l.split("-")[0];
+      for (var i = 0; i < supported.length; i++) {
+        if (supported[i].toLowerCase() === l || supported[i].toLowerCase() === base) {
+          return supported[i];
+        }
+      }
+      return null;
+    }
+
+    function setLang(code, updateUrl) {
+      var target = normalizeLang(code) || "en";
+      document.documentElement.classList.add("js-enabled");
+      var sections = document.querySelectorAll(".policy-section");
+      var buttons = document.querySelectorAll(".lang-btn");
+
+      sections.forEach(function (sec) {
+        var active = sec.getAttribute("data-lang") === target;
+        sec.classList.toggle("active", active);
+        if (active) {
+          document.documentElement.lang = target;
+          document.title = sec.getAttribute("data-title") || "BrushAI — Privacy Policy";
+        }
+      });
+
+      buttons.forEach(function (btn) {
+        btn.classList.toggle("active", btn.getAttribute("data-lang") === target);
+      });
+
+      if (updateUrl && window.history && window.history.replaceState) {
+        var url = new URL(window.location.href);
+        url.searchParams.set("lang", target);
+        window.history.replaceState({}, "", url.toString());
+      }
+    }
+
+    var params = new URLSearchParams(window.location.search);
+    var initial = normalizeLang(params.get("lang")) || normalizeLang(navigator.language) || "en";
+    setLang(initial, false);
+
+    document.querySelectorAll(".lang-btn").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        setLang(btn.getAttribute("data-lang"), true);
+      });
+    });
+  })();
+</script>
 </body>
 </html>
