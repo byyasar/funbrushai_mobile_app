@@ -57,6 +57,8 @@ dependencies:
   flutter_lame: ^1.0.3
   app_links: ^7.2.2
   easy_localization: ^3.0.7+1
+  qr: ^3.0.2
+  mobile_scanner: ^7.0.0
 
 dev_dependencies:
   flutter_test:

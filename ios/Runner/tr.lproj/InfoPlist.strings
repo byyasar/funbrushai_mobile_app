@@ -1,4 +1,4 @@
-"NSCameraUsageDescription" = "Kullanıcı profili ve avatar oluşturmak için fotoğraf çekebilmeniz amacıyla kameraya erişim izni gereklidir.";
+"NSCameraUsageDescription" = "Kullanıcı profili ve avatar oluşturmak için fotoğraf çekebilmeniz ve cihaz ayarlarını içe aktarmak üzere QR kod tarayabilmeniz amacıyla kameraya erişim izni gereklidir.";
 "NSMicrophoneUsageDescription" = "Bu uygulama ses kaydetmek ve sesli komutlar için mikrofon erişimine ihtiyaç duyar.";
 "NSPhotoLibraryUsageDescription" = "Avatar ve profil fotoğrafı seçebilmeniz için fotoğraf galerinize erişim izni gereklidir.";
 "NSPhotoLibraryAddUsageDescription" = "Profil fotoğraflarını galerinize kaydedebilmeniz için erişim izni gereklidir.";

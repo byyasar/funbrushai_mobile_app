@@ -106,9 +106,14 @@ class SupabaseService {
   Future<String> getActiveDeviceId() => _getDeviceId();
 
   void updateClient(String url, String anonKey, {String? deviceId}) {
-    _customClient = SupabaseClient(url, anonKey);
-    _activeUrl = url;
-    _activeKey = anonKey;
+    final cleanUrl = url.trim();
+    final cleanKey = anonKey.trim();
+    final sameEndpoint = _activeUrl == cleanUrl && _activeKey == cleanKey;
+    if (!sameEndpoint) {
+      _customClient = SupabaseClient(cleanUrl, cleanKey);
+      _activeUrl = cleanUrl;
+      _activeKey = cleanKey;
+    }
     if (deviceId != null) {
       _currentDeviceId = deviceId;
     }

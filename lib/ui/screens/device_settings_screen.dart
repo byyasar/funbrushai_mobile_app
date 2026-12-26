@@ -2,8 +2,9 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../core/constants/app_colors.dart';
-import '../../core/theme/app_button_styles.dart';
 import '../../core/constants/kvkk_constants.dart';
+import '../../core/constants/supabase_constants.dart';
+import '../../core/theme/app_button_styles.dart';
 import '../../core/services/device_config_service.dart';
 import '../../core/services/local_database_service.dart';
 import '../../core/services/sync_service.dart';
@@ -16,6 +17,9 @@ import '../widgets/background_execution_settings_card.dart';
 import '../widgets/child_lock_settings_card.dart';
 import '../widgets/cloud_auth_dialog.dart';
 import '../widgets/cloud_connection_error_dialog.dart';
+import '../widgets/device_qr_import_preview_sheet.dart';
+import '../widgets/device_qr_share_sheet.dart';
+import 'device_qr_scanner_screen.dart';
 
 class DeviceSettingsScreen extends StatefulWidget {
   const DeviceSettingsScreen({super.key});
@@ -40,6 +44,7 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
   bool _isUpdatingBrushCount = false;
   bool _isTesting = false;
   bool _isSaving = false;
+  bool _isImportingQr = false;
   bool _obscureApiKey = true;
   String _savedDeviceId = '';
 
@@ -284,41 +289,7 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
     if (!mounted) return;
 
     if (mode == StorageMode.supabase) {
-      final action = await showDialog<String>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          title: Text('device.cloud_active_title'.tr()),
-          content: Text('device.cloud_active_sync_prompt'.tr()),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop('later'),
-              child: Text('device.not_now'.tr()),
-            ),
-            OutlinedButton(
-              onPressed: () => Navigator.of(ctx).pop('pull'),
-              child: Text('device.pull_from_cloud'.tr()),
-            ),
-            ElevatedButton(
-              onPressed: () => Navigator.of(ctx).pop('push'),
-              style: AppButtonStyles.primary(ctx),
-              child: Text('device.push_local'.tr()),
-            ),
-          ],
-        ),
-      );
-      if (!mounted) return;
-      if (action == 'push') {
-        await _pushLocalToSupabase();
-      } else if (action == 'pull') {
-        await _pullSupabaseToLocal();
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('device.cloud_mode_enabled_msg'.tr()),
-            backgroundColor: AppColors.greenSuccess,
-          ),
-        );
-      }
+      await _promptPostCloudSwitchSync();
       return;
     }
 
@@ -328,6 +299,299 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
         backgroundColor: AppColors.greenSuccess,
       ),
     );
+  }
+
+  Future<void> _promptPostCloudSwitchSync({
+    bool showLaterSnackBar = true,
+  }) async {
+    if (!mounted) return;
+    final action = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('device.cloud_active_title'.tr()),
+        content: Text('device.cloud_active_sync_prompt'.tr()),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop('later'),
+            child: Text('device.not_now'.tr()),
+          ),
+          OutlinedButton(
+            onPressed: () => Navigator.of(ctx).pop('pull'),
+            child: Text('device.pull_from_cloud'.tr()),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.of(ctx).pop('push'),
+            style: AppButtonStyles.primary(ctx),
+            child: Text('device.push_local'.tr()),
+          ),
+        ],
+      ),
+    );
+    if (!mounted) return;
+    if (action == 'push') {
+      await _pushLocalToSupabase();
+    } else if (action == 'pull') {
+      await _pullSupabaseToLocal();
+    } else if (showLaterSnackBar) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('device.cloud_mode_enabled_msg'.tr()),
+          backgroundColor: AppColors.greenSuccess,
+        ),
+      );
+    }
+  }
+
+  Future<void> _handleShareQr() async {
+    final syncService = context.read<SyncService>();
+    final deviceId = _savedDeviceId.trim().isEmpty
+        ? DeviceConfigService.defaultDeviceId
+        : _savedDeviceId.trim();
+    final savedEmail = await DeviceConfigService.getDeviceEmail(deviceId) ??
+        _supabaseService.currentUserEmail;
+    if (!mounted) return;
+    await DeviceQrShareSheet.show(
+      context,
+      deviceId: deviceId,
+      storageMode: syncService.storageMode,
+      dbUrl: _dbUrlController.text.trim(),
+      apiKey: _apiKeyController.text.trim(),
+      accountEmail: savedEmail,
+    );
+  }
+
+  Future<void> _handleScanAndImportQr() async {
+    final imported = await DeviceQrScannerScreen.open(context);
+    if (imported == null || !mounted) return;
+
+    final syncService = context.read<SyncService>();
+    final confirmed = await DeviceQrImportPreviewSheet.show(
+      context,
+      importedConfig: imported,
+      currentDeviceId: _savedDeviceId.trim().isEmpty
+          ? DeviceConfigService.defaultDeviceId
+          : _savedDeviceId.trim(),
+      currentStorageMode: syncService.storageMode,
+      pendingSyncCount: syncService.pendingCount,
+    );
+    if (!confirmed || !mounted) return;
+
+    final prevDeviceId = _savedDeviceId;
+    final prevUrl = _dbUrlController.text.trim().isNotEmpty
+        ? _dbUrlController.text.trim()
+        : SupabaseConstants.url;
+    final prevKey = _apiKeyController.text.trim().isNotEmpty
+        ? _apiKeyController.text.trim()
+        : SupabaseConstants.anonKey;
+    final targetUrl =
+        imported.customServer ? imported.dbUrl! : SupabaseConstants.url;
+    final targetKey =
+        imported.customServer ? imported.apiKey! : SupabaseConstants.anonKey;
+    final serverChanged = targetUrl != prevUrl || targetKey != prevKey;
+
+    if (imported.customServer) {
+      if (mounted) {
+        setState(() => _isImportingQr = true);
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              content: Row(
+                children: [
+                  const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: Colors.white,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text('device.qr_import_verifying'.tr()),
+                  ),
+                ],
+              ),
+              duration: const Duration(seconds: 15),
+            ),
+          );
+      }
+
+      try {
+        await _supabaseService.testConnection(
+          url: targetUrl,
+          anonKey: targetKey,
+          deviceId: imported.deviceId,
+        );
+      } catch (_) {
+        if (mounted) {
+          ScaffoldMessenger.of(context)
+            ..hideCurrentSnackBar()
+            ..showSnackBar(
+              SnackBar(
+                content: Text('device.qr_import_connection_failed'.tr()),
+                backgroundColor: AppColors.redMissed,
+              ),
+            );
+        }
+        return;
+      } finally {
+        if (mounted) {
+          setState(() => _isImportingQr = false);
+        }
+      }
+
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    }
+
+    if (imported.storageMode == StorageMode.supabase) {
+      if (!await DeviceConfigService.hasKvkkConsent()) {
+        final hasConsent = await _requestKvkkConsentForCloud();
+        if (!hasConsent || !mounted) return;
+      }
+
+      if (!await syncService.hasInternetConnection()) {
+        if (mounted) {
+          ScaffoldMessenger.of(context)
+            ..hideCurrentSnackBar()
+            ..showSnackBar(
+              SnackBar(
+                content: Text('device.qr_import_connection_failed'.tr()),
+                backgroundColor: AppColors.redMissed,
+              ),
+            );
+        }
+        return;
+      }
+
+      if (serverChanged) {
+        try {
+          await _supabaseService.signOut();
+        } catch (_) {}
+        _supabaseService.updateClient(
+          targetUrl,
+          targetKey,
+          deviceId: imported.deviceId,
+        );
+      }
+
+      String? resolvedDeviceId;
+
+      if (imported.hasCredentials) {
+        try {
+          resolvedDeviceId = await _supabaseService.signInWithEmail(
+            email: imported.accountEmail!,
+            password: imported.accountPassword!,
+            deviceId: imported.deviceId,
+          );
+          await DeviceConfigService.saveRegisteredDevice(
+            resolvedDeviceId,
+            imported.accountPassword!,
+            email: imported.accountEmail!,
+          );
+        } catch (_) {
+          resolvedDeviceId = null;
+          if (mounted) {
+            ScaffoldMessenger.of(context)
+              ..hideCurrentSnackBar()
+              ..showSnackBar(
+                SnackBar(
+                  content: Text('device.qr_auto_login_failed'.tr()),
+                  backgroundColor: AppColors.amberAccent,
+                ),
+              );
+          }
+        }
+      }
+
+      if (resolvedDeviceId == null) {
+        if (!mounted) return;
+        final authResult = await CloudAuthDialog.show(
+          context,
+          initialDeviceId: imported.deviceId,
+        );
+
+        if (authResult == null) {
+          if (serverChanged) {
+            _supabaseService.updateClient(
+              prevUrl,
+              prevKey,
+              deviceId: prevDeviceId,
+            );
+          }
+          if (mounted) {
+            ScaffoldMessenger.of(context)
+              ..hideCurrentSnackBar()
+              ..showSnackBar(
+                SnackBar(
+                  content: Text('device.qr_import_auth_cancelled'.tr()),
+                ),
+              );
+          }
+          return;
+        }
+        resolvedDeviceId = authResult.deviceId;
+      }
+
+      await DeviceConfigService.saveConfig(
+        deviceId: resolvedDeviceId,
+        dbUrl: targetUrl,
+        apiKey: targetKey,
+      );
+      _supabaseService.setDeviceId(resolvedDeviceId);
+      await syncService.setStorageMode(StorageMode.supabase);
+      await syncService.refreshStatus();
+      if (mounted) {
+        setState(() {
+          _savedDeviceId = resolvedDeviceId!;
+          _dbUrlController.text = targetUrl;
+          _apiKeyController.text = targetKey;
+        });
+      }
+      await _loadToothbrushesForDevice(resolvedDeviceId);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text('device.qr_import_success'.tr()),
+            backgroundColor: AppColors.greenSuccess,
+          ),
+        );
+      await _promptPostCloudSwitchSync(showLaterSnackBar: false);
+      return;
+    }
+
+    if (imported.customServer) {
+      await DeviceConfigService.saveConfig(
+        deviceId: imported.deviceId,
+        dbUrl: targetUrl,
+        apiKey: targetKey,
+      );
+      _supabaseService.updateClient(
+        targetUrl,
+        targetKey,
+        deviceId: imported.deviceId,
+      );
+    } else {
+      await DeviceConfigService.saveDeviceId(imported.deviceId);
+      _supabaseService.setDeviceId(imported.deviceId);
+    }
+    if (syncService.storageMode != StorageMode.local) {
+      await syncService.setStorageMode(StorageMode.local);
+    }
+    await syncService.refreshStatus();
+    await _loadInitialSettings();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text('device.qr_import_success'.tr()),
+          backgroundColor: AppColors.greenSuccess,
+        ),
+      );
   }
 
   Future<void> _pushLocalToSupabase() async {
@@ -1166,92 +1430,164 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
           color: AppColors.primary.withValues(alpha: 0.25),
         ),
       ),
-      child: Row(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: AppColors.primary.withValues(alpha: 0.15),
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(
-              Icons.memory_rounded,
-              color: AppColors.primary,
-              size: 28,
-            ),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: AppColors.primary.withValues(alpha: 0.15),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.memory_rounded,
+                  color: AppColors.primary,
+                  size: 28,
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    Row(
+                      children: [
+                        Text(
+                          'device.device_info_title'.tr(),
+                          style:
+                              Theme.of(context).textTheme.titleMedium?.copyWith(
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                        ),
+                        const SizedBox(width: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: modeColor.withValues(alpha: 0.15),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Text(
+                            isLocal
+                                ? 'device.mode_local_short'.tr()
+                                : 'Supabase',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                              color: modeColor,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
                     Text(
-                      'device.device_info_title'.tr(),
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.bold,
+                      _savedDeviceId.isNotEmpty
+                          ? 'device.active_device'.tr(args: [_savedDeviceId])
+                          : 'device.no_device_id'.tr(),
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                            fontWeight: FontWeight.w600,
                           ),
                     ),
-                    const SizedBox(width: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: modeColor.withValues(alpha: 0.15),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Text(
-                        isLocal ? 'device.mode_local_short'.tr() : 'Supabase',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.bold,
-                          color: modeColor,
-                        ),
-                      ),
+                    const SizedBox(height: 2),
+                    Text(
+                      _isLoadingBrushes
+                          ? 'device.loading_users'.tr()
+                          : 'device.active_users_ratio'.tr(
+                              args: [
+                                '$activeUserCount',
+                                '${_toothbrushes.length}',
+                              ],
+                            ),
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: mutedColor,
+                          ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  _savedDeviceId.isNotEmpty
-                      ? 'device.active_device'.tr(args: [_savedDeviceId])
-                      : 'device.no_device_id'.tr(),
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  _isLoadingBrushes
-                      ? 'device.loading_users'.tr()
-                      : 'device.active_users_ratio'.tr(
-                          args: ['$activeUserCount', '${_toothbrushes.length}'],
-                        ),
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: mutedColor,
-                      ),
-                ),
-              ],
-            ),
-          ),
-          if (_isLoadingBrushes)
-            const Padding(
-              padding: EdgeInsets.all(10),
-              child: SizedBox(
-                width: 18,
-                height: 18,
-                child: CircularProgressIndicator(strokeWidth: 2),
               ),
-            )
-          else if (_savedDeviceId.isNotEmpty)
-            IconButton(
-              icon: const Icon(Icons.sync_rounded, color: AppColors.primary),
-              tooltip: 'device.refresh_users'.tr(),
-              onPressed: () => _loadToothbrushesForDevice(_savedDeviceId),
-            ),
+              if (_isLoadingBrushes)
+                const Padding(
+                  padding: EdgeInsets.all(10),
+                  child: SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+                )
+              else if (_savedDeviceId.isNotEmpty)
+                IconButton(
+                  icon:
+                      const Icon(Icons.sync_rounded, color: AppColors.primary),
+                  tooltip: 'device.refresh_users'.tr(),
+                  onPressed: () => _loadToothbrushesForDevice(_savedDeviceId),
+                ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Divider(
+            height: 1,
+            color: AppColors.primary.withValues(alpha: isDark ? 0.28 : 0.18),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: (_isSaving ||
+                          _isTesting ||
+                          _isLoading ||
+                          _isImportingQr)
+                      ? null
+                      : _handleShareQr,
+                  icon: const Icon(Icons.qr_code_2_rounded, size: 18),
+                  label: Text(
+                    'device.qr_share_btn'.tr(),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  style: AppButtonStyles.outlined(
+                    context,
+                    size: AppButtonSize.compact,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: ElevatedButton.icon(
+                  onPressed: (_isSaving ||
+                          _isTesting ||
+                          _isLoading ||
+                          _isImportingQr)
+                      ? null
+                      : _handleScanAndImportQr,
+                  icon: _isImportingQr
+                      ? const SizedBox(
+                          width: 15,
+                          height: 15,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : const Icon(Icons.qr_code_scanner_rounded, size: 18),
+                  label: Text(
+                    'device.qr_scan_btn'.tr(),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  style: AppButtonStyles.primary(
+                    context,
+                    size: AppButtonSize.compact,
+                  ),
+                ),
+              ),
+            ],
+          ),
         ],
       ),
     );
@@ -1578,7 +1914,8 @@ class _DeviceSettingsScreenState extends State<DeviceSettingsScreen> {
                                             ),
                                             Switch.adaptive(
                                               value: isBrushActive,
-                                              activeThumbColor: AppColors.primary,
+                                              activeThumbColor: Colors.white,
+                                              activeTrackColor: AppColors.primary,
                                               onChanged: (val) async {
                                                 setState(() {
                                                   _activeStatusMap[brush.fircaId] = val;

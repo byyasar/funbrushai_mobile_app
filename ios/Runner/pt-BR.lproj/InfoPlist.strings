@@ -1,4 +1,4 @@
-"NSCameraUsageDescription" = "É necessário acesso à câmera para tirar fotos do seu perfil e avatar.";
+"NSCameraUsageDescription" = "É necessário acesso à câmera para tirar fotos do seu perfil e avatar, e para escanear códigos QR a fim de importar as configurações do dispositivo.";
 "NSMicrophoneUsageDescription" = "É necessário acesso ao microfone para gravar áudio e usar a orientação por voz.";
 "NSPhotoLibraryUsageDescription" = "É necessário acesso à biblioteca de fotos para escolher uma foto de perfil ou avatar.";
 "NSPhotoLibraryAddUsageDescription" = "É necessária permissão para salvar imagens de perfil na sua galeria.";

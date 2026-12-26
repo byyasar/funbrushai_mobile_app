@@ -1,4 +1,4 @@
-"NSCameraUsageDescription" = "プロフィールとアバター用の写真を撮影するためにカメラへのアクセスが必要です。";
+"NSCameraUsageDescription" = "プロフィールやアバター用の写真を撮影したり、デバイス設定をインポートするためにQRコードをスキャンしたりするにはカメラへのアクセスが必要です。";
 "NSMicrophoneUsageDescription" = "音声録音および音声ガイド機能のためにマイクへのアクセスが必要です。";
 "NSPhotoLibraryUsageDescription" = "プロフィールやアバター写真を選択するために写真ライブラリへのアクセスが必要です。";
 "NSPhotoLibraryAddUsageDescription" = "プロフィール画像を保存するために写真ライブラリへの追加権限が必要です。";

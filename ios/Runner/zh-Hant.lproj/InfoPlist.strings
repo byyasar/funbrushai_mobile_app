@@ -1,4 +1,4 @@
-"NSCameraUsageDescription" = "需要相機權限以拍攝個人資料與頭像照片。";
+"NSCameraUsageDescription" = "需要相機權限以拍攝個人資料與頭像照片，以及掃描 QR 碼以匯入裝置設定。";
 "NSMicrophoneUsageDescription" = "需要麥克風權限以錄製音訊並使用語音引導功能。";
 "NSPhotoLibraryUsageDescription" = "需要相簿權限以選擇個人資料或頭像照片。";
 "NSPhotoLibraryAddUsageDescription" = "需要相簿寫入權限以將頭像儲存至您的相簿。";

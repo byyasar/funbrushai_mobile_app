@@ -1,4 +1,4 @@
-"NSCameraUsageDescription" = "L'accès à l'appareil photo est requis pour prendre des photos de profil et d'avatar.";
+"NSCameraUsageDescription" = "L'accès à l'appareil photo est requis pour prendre des photos de profil et d'avatar, ainsi que pour scanner des codes QR afin d'importer les paramètres de l'appareil.";
 "NSMicrophoneUsageDescription" = "L'accès au microphone est requis pour enregistrer de l'audio et le guidage vocal.";
 "NSPhotoLibraryUsageDescription" = "L'accès à la photothèque est requis pour choisir une photo de profil ou d'avatar.";
 "NSPhotoLibraryAddUsageDescription" = "L'autorisation d'ajout est requise pour enregistrer les images de profil dans votre galerie.";

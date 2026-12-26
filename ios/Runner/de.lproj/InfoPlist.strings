@@ -1,4 +1,4 @@
-"NSCameraUsageDescription" = "Kamerazugriff wird benötigt, um Fotos für Ihr Profil und Ihren Avatar aufzunehmen.";
+"NSCameraUsageDescription" = "Kamerazugriff wird benötigt, um Fotos für Ihr Profil und Ihren Avatar aufzunehmen sowie QR-Codes zum Importieren von Geräteeinstellungen zu scannen.";
 "NSMicrophoneUsageDescription" = "Mikrofonzugriff wird für Sprachaufnahmen und Sprachführung benötigt.";
 "NSPhotoLibraryUsageDescription" = "Zugriff auf die Fotomediathek wird benötigt, um ein Profil- oder Avatarbild auszuwählen.";
 "NSPhotoLibraryAddUsageDescription" = "Zugriff zum Hinzufügen von Fotos wird benötigt, um Profilbilder zu speichern.";

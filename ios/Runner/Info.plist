@@ -57,7 +57,7 @@
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
-	<string>Kullanıcı profili ve avatar oluşturmak için fotoğraf çekebilmeniz amacıyla kameraya erişim izni gereklidir.</string>
+	<string>Kullanıcı profili ve avatar oluşturmak için fotoğraf çekebilmeniz ve cihaz ayarlarını içe aktarmak üzere QR kod tarayabilmeniz amacıyla kameraya erişim izni gereklidir.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Bu uygulama ses kaydetmek ve sesli komutlar için mikrofon erişimine ihtiyaç duyar.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
